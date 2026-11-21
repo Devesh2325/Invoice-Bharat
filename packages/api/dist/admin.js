@@ -1,4 +1,4 @@
-import { PLANS, APP_CONFIG, } from "@invoice/core";
+import { PLANS, APP_CONFIG, resolveTemplateId, } from "@invoice/core";
 export class AdminApi {
     // Dashboard KPIs
     static getDashboardMetrics() {
@@ -188,303 +188,31 @@ export class AdminApi {
         }
         return true;
     }
-    // Template Management
-    static getTemplates() {
-        const seeds = [
-            {
-                id: "cleartax_gst",
-                name: "GST Standard",
-                category: "GST & Tax Compliant (India)",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 1420,
-                description: "Modern GST-compliant tax invoice with HSN/SAC, Place of Supply, and CGST/SGST/IGST split.",
-                primaryColor: "#1D4ED8",
-            },
-            {
-                id: "tally_prime",
-                name: "GST Ledger Grid",
-                category: "GST & Tax Compliant (India)",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 980,
-                description: "Traditional Indian accounting bordered box layout with GSTIN, State Code, HSN/SAC & Signatory.",
-                primaryColor: "#0F172A",
-            },
-            {
-                id: "vyapar_classic",
-                name: "GST Business",
-                category: "GST & Tax Compliant (India)",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 1150,
-                description: "High-clarity commercial distributor & wholesale GST layout with bold accent header.",
-                primaryColor: "#EA580C",
-            },
-            {
-                id: "modern",
-                name: "Modern Fintech",
-                category: "SaaS & Modern Fintech",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 2340,
-                description: "Clean high-contrast layout with elegant colored accents and modern cards.",
-                primaryColor: "#3157D5",
-            },
-            {
-                id: "stripe_clean",
-                name: "SaaS Billing",
-                category: "SaaS & Modern Fintech",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 1890,
-                description: "Developer-first, hyper-minimal tech invoice inspired by Stripe Invoicing.",
-                primaryColor: "#6366F1",
-            },
-            {
-                id: "zoho_standard",
-                name: "Books Standard",
-                category: "Corporate & Enterprise",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 1220,
-                description: "Classic corporate invoice with formal grid layout and balanced typography.",
-                primaryColor: "#0284C7",
-            },
-            {
-                id: "freshbooks_cloud",
-                name: "Cloud Retainer",
-                category: "Corporate & Enterprise",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 760,
-                description: "Friendly, polished freelance & agency billing format with prominent payment terms.",
-                primaryColor: "#059669",
-            },
-            {
-                id: "bold_header",
-                name: "Bold Color Block Header",
-                category: "SaaS & Modern Fintech",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 1040,
-                description: "Full-bleed primary color header banner for maximum brand recognition.",
-                primaryColor: "#4F46E5",
-            },
-            {
-                id: "professional",
-                name: "Executive Professional",
-                category: "Corporate & Enterprise",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 1650,
-                description: "Conservative, highly structured layout for enterprise B2B vendors.",
-                primaryColor: "#1E293B",
-            },
-            {
-                id: "corporate",
-                name: "Corporate Standard",
-                category: "Corporate & Enterprise",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 890,
-                description: "Traditional corporate invoice with full-width section headers and formal ledger table.",
-                primaryColor: "#1E40AF",
-            },
-            {
-                id: "classic",
-                name: "Classic Heritage Serif",
-                category: "Corporate & Enterprise",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 650,
-                description: "Timeless black-and-white layout with double borders and classic typography.",
-                primaryColor: "#0F172A",
-            },
-            {
-                id: "elegant",
-                name: "Luxury Boutique Serif",
-                category: "Creative & Agency",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 820,
-                description: "Sophisticated editorial aesthetic tailored for high-end consulting and premium brands.",
-                primaryColor: "#78350F",
-            },
-            {
-                id: "creative",
-                name: "Creative Studio Gradient",
-                category: "Creative & Agency",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 1490,
-                description: "Vibrant and expressive design for design agencies, video editors, and creators.",
-                primaryColor: "#7C3AED",
-            },
-            {
-                id: "canva_studio",
-                name: "Canva Studio Agency",
-                category: "Creative & Agency",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 1820,
-                description: "Contemporary creative agency invoice with rounded soft cards and pastel badges.",
-                primaryColor: "#06B6D4",
-            },
-            {
-                id: "agency_retainer",
-                name: "Digital Marketing Retainer",
-                category: "Creative & Agency",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 1100,
-                description: "Multi-service agency retainer layout with milestone tracking and deliverable notes.",
-                primaryColor: "#EC4899",
-            },
-            {
-                id: "minimal",
-                name: "Minimal Monochrome",
-                category: "Minimal & Industry Specialty",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 3100,
-                description: "Stripped-back typographic layout with zero visual clutter and maximum whitespace.",
-                primaryColor: "#18181B",
-            },
-            {
-                id: "compact",
-                name: "Dense Compact Ledger",
-                category: "Minimal & Industry Specialty",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 680,
-                description: "High-density multi-item invoice layout designed for long item catalogs.",
-                primaryColor: "#334155",
-            },
-            {
-                id: "retail",
-                name: "Retail POS Receipt",
-                category: "Minimal & Industry Specialty",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 920,
-                description: "Clean thermal slip receipt format for counter sales, retail stores, and pop-ups.",
-                primaryColor: "#059669",
-            },
-            {
-                id: "service_business",
-                name: "Trades & Field Services",
-                category: "Minimal & Industry Specialty",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 750,
-                description: "Job-site and contractor layout with labor vs parts itemization and signature line.",
-                primaryColor: "#D97706",
-            },
-            {
-                id: "in-gst",
-                name: "Standard Indian GST Tax Invoice",
-                category: "GST & Tax Compliant (India)",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 2200,
-                description: "Comprehensive Indian tax compliance format with e-invoice QR code and reverse charge notes.",
-                primaryColor: "#2563EB",
-            },
-            {
-                id: "uk-vat",
-                name: "UK HMRC Compliant VAT",
-                category: "Corporate & Enterprise",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 840,
-                description: "Standard British VAT invoice format compliant with HMRC Making Tax Digital rules.",
-                primaryColor: "#065F46",
-            },
-            {
-                id: "eu-reverse-charge",
-                name: "EU Cross-Border Reverse Charge",
-                category: "Corporate & Enterprise",
-                isPro: true,
-                enabled: true,
-                downloadsCount: 610,
-                description: "European cross-border invoice with intra-community Article 194 VAT reverse charge clause.",
-                primaryColor: "#1E3A8A",
-            },
-            {
-                id: "us-sales-tax",
-                name: "US Multi-Jurisdiction Sales Tax",
-                category: "Corporate & Enterprise",
-                isPro: false,
-                enabled: true,
-                downloadsCount: 1540,
-                description: "American corporate invoice supporting combined State, County, and City sales tax lines.",
-                primaryColor: "#0284C7",
-            },
-        ];
+    // Template availability. Only templates switched off are stored.
+    static getDisabledTemplateIds() {
         if (typeof window === "undefined")
-            return seeds;
+            return [];
         try {
-            const stored = localStorage.getItem("billcraft_admin_templates");
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                if (Array.isArray(parsed) && parsed.length > 0) {
-                    // Merge seeds that might not exist in parsed to ensure 100% coverage
-                    const existingIds = new Set(parsed.map((p) => p.id));
-                    const missing = seeds.filter((s) => !existingIds.has(s.id));
-                    return [...parsed, ...missing];
-                }
-            }
-            localStorage.setItem("billcraft_admin_templates", JSON.stringify(seeds));
+            const parsed = JSON.parse(localStorage.getItem("billcraft_admin_templates") || "[]");
+            return parsed
+                .filter((t) => t.enabled === false)
+                .map((t) => resolveTemplateId(t.id));
         }
-        catch { }
-        return seeds;
+        catch {
+            return [];
+        }
     }
-    static updateTemplate(templateId, patch) {
-        const templates = this.getTemplates();
-        const updated = templates.map((t) => t.id === templateId ? { ...t, ...patch } : t);
-        if (typeof window !== "undefined") {
-            localStorage.setItem("billcraft_admin_templates", JSON.stringify(updated));
-            window.dispatchEvent(new Event("invoxa-templates-updated"));
-            this.recordAuditLog("UPDATE_TEMPLATE", `Template: ${templateId}`, "Super Admin");
-        }
-        return true;
-    }
-    static saveTemplate(tpl) {
-        const templates = this.getTemplates();
-        const existingIndex = templates.findIndex((t) => t.id === tpl.id);
-        let updated;
-        if (existingIndex >= 0) {
-            updated = [...templates];
-            updated[existingIndex] = { ...updated[existingIndex], ...tpl };
-        }
-        else {
-            updated = [
-                {
-                    ...tpl,
-                    id: tpl.id || `tpl_${Date.now()}`,
-                    downloadsCount: tpl.downloadsCount || 0,
-                },
-                ...templates,
-            ];
-        }
-        if (typeof window !== "undefined") {
-            localStorage.setItem("billcraft_admin_templates", JSON.stringify(updated));
-            window.dispatchEvent(new Event("invoxa-templates-updated"));
-            this.recordAuditLog("SAVE_TEMPLATE", `Template: ${tpl.id} (${tpl.name})`, "Super Admin");
-        }
-        return tpl;
-    }
-    static deleteTemplate(templateId) {
-        const templates = this.getTemplates();
-        const filtered = templates.filter((t) => t.id !== templateId);
-        if (typeof window !== "undefined") {
-            localStorage.setItem("billcraft_admin_templates", JSON.stringify(filtered));
-            window.dispatchEvent(new Event("invoxa-templates-updated"));
-            this.recordAuditLog("DELETE_TEMPLATE", `Deleted Template: ${templateId}`, "Super Admin");
-            return true;
-        }
-        return false;
+    static setTemplateEnabled(templateId, enabled) {
+        if (typeof window === "undefined")
+            return;
+        const disabled = new Set(this.getDisabledTemplateIds());
+        if (enabled)
+            disabled.delete(templateId);
+        else
+            disabled.add(templateId);
+        localStorage.setItem("billcraft_admin_templates", JSON.stringify([...disabled].map((id) => ({ id, enabled: false }))));
+        window.dispatchEvent(new Event("invoxa-templates-updated"));
+        this.recordAuditLog(enabled ? "ENABLE_TEMPLATE" : "DISABLE_TEMPLATE", `Template: ${templateId}`, "Super Admin");
     }
     // Teams & Workspaces Management - Starts empty
     static getTeams() {
@@ -533,6 +261,11 @@ export class AdminApi {
             isWhiteLabel: Boolean(params.isWhiteLabel),
             companyDisplayName: params.companyDisplayName,
             logoUrl: params.logoUrl,
+            primaryColor: params.primaryColor,
+            supportEmail: params.supportEmail,
+            websiteUrl: params.websiteUrl,
+            footerText: params.footerText,
+            customDomain: params.customDomain,
             ownerPassword: params.ownerPassword,
         };
         const updated = [newTeam, ...teams];
@@ -561,17 +294,20 @@ export class AdminApi {
             if (params.isWhiteLabel &&
                 (params.companyDisplayName || params.logoUrl)) {
                 try {
-                    const brandKey = `billcraft_brand_${newTeam.id}`;
-                    const brandSettings = {
+                    const brands = JSON.parse(localStorage.getItem("billcraft_tenant_brand") || "{}");
+                    brands[newTeam.id] = {
                         tenantId: newTeam.id,
                         businessName: params.companyDisplayName || params.name,
                         logoUrl: params.logoUrl || "",
                         whiteLabelEnabled: true,
-                        primaryColor: "#3B82F6",
+                        primaryColor: params.primaryColor || "#3B82F6",
                         secondaryColor: "#64748B",
-                        fontFamily: "Inter",
+                        fontFamily: "sans",
+                        supportEmail: params.supportEmail || "",
+                        websiteUrl: params.websiteUrl || "",
+                        footerText: params.footerText,
                     };
-                    localStorage.setItem(brandKey, JSON.stringify(brandSettings));
+                    localStorage.setItem("billcraft_tenant_brand", JSON.stringify(brands));
                 }
                 catch { }
             }
@@ -658,9 +394,8 @@ export class AdminApi {
             catch { }
             // Sync brand settings
             try {
-                const brandKey = `billcraft_brand_${teamId}`;
-                const existingBrand = localStorage.getItem(brandKey);
-                const currentBrand = existingBrand ? JSON.parse(existingBrand) : {};
+                const brands = JSON.parse(localStorage.getItem("billcraft_tenant_brand") || "{}");
+                const currentBrand = brands[teamId] || {};
                 const updatedBrand = {
                     ...currentBrand,
                     tenantId: teamId,
@@ -669,8 +404,13 @@ export class AdminApi {
                     whiteLabelEnabled: patch.isWhiteLabel !== undefined
                         ? patch.isWhiteLabel
                         : currentBrand.whiteLabelEnabled,
+                    primaryColor: patch.primaryColor || currentBrand.primaryColor,
+                    supportEmail: patch.supportEmail ?? currentBrand.supportEmail,
+                    websiteUrl: patch.websiteUrl ?? currentBrand.websiteUrl,
+                    footerText: patch.footerText ?? currentBrand.footerText,
                 };
-                localStorage.setItem(brandKey, JSON.stringify(updatedBrand));
+                brands[teamId] = updatedBrand;
+                localStorage.setItem("billcraft_tenant_brand", JSON.stringify(brands));
             }
             catch { }
             // Sync with registered users
@@ -738,41 +478,6 @@ export class AdminApi {
             this.recordAuditLog("DELETE_INQUIRY", `Inquiry #${inquiryId}`, "Super Admin");
         }
         return true;
-    }
-    // Site Settings
-    static getSiteSettings() {
-        const defaults = {
-            announcementBanner: {
-                enabled: true,
-                text: "⚡ New: Real ISO/IEC 18004 UPI QR codes and 8+ Structural Layout Templates live!",
-                variant: "info",
-            },
-            maintenanceMode: false,
-            defaultCurrency: "INR",
-            allowPublicSignups: true,
-            seoDefaults: {
-                title: "BillCraft — Professional Invoicing Studio",
-                description: "Decimal-safe calculations, India GST engine, and verified UPI QR codes.",
-            },
-        };
-        if (typeof window === "undefined")
-            return defaults;
-        try {
-            const stored = localStorage.getItem("billcraft_admin_settings");
-            if (stored) {
-                return JSON.parse(stored);
-            }
-        }
-        catch { }
-        return defaults;
-    }
-    static updateSiteSettings(settings) {
-        if (typeof window !== "undefined") {
-            localStorage.setItem("billcraft_admin_settings", JSON.stringify(settings));
-            this.recordAuditLog("UPDATE_SITE_SETTINGS", "Site Configuration", "Super Admin");
-            return true;
-        }
-        return false;
     }
     // System Audit Logs - Starts empty
     static getSystemAuditLogs() {

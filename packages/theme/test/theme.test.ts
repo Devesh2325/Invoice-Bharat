@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { describe, it, expect } from 'vitest';
 import { isTemplateAllowedForPlan, getCurrencyTaxProfile, CURRENCIES, TEMPLATE_CURRENCIES, templateForCurrency } from '@invoice/core';
-import { getInvoiceTemplate, getTemplate, getTemplatesByCategory, INVOICE_TEMPLATES, mapCanonicalDocumentToTemplateInv, TEMPLATES } from '../src/index';
+import { getInvoiceTemplate, getTemplate, getTemplatesByCategory, INVOICE_TEMPLATES, mapCanonicalDocumentToTemplateInv, renderInvoice, TEMPLATES } from '../src/index';
 
 describe('Document Theme & Templates', () => {
   it('offers each design once, in one of three categories', () => {
@@ -94,5 +93,64 @@ describe('country templates', () => {
     expect(templateForCurrency('in-gst', 'SGD')).toBe('sg-gst');
     expect(templateForCurrency('creative', 'SGD')).toBe('creative');
     expect(templateForCurrency('credit-note', 'JPY')).toBe('credit-note');
+  });
+
+  it.each([
+    ['in-gst', 'INR'],
+    ['us-sales-tax', 'USD'],
+    ['uk-vat', 'GBP'],
+    ['eu-vat', 'EUR'],
+    ['ca-hst', 'CAD'],
+    ['au-gst', 'AUD'],
+    ['ae-vat', 'AED'],
+    ['sg-gst', 'SGD'],
+    ['jp-qualified', 'JPY'],
+    ['ch-sidebar', 'CHF'],
+  ])('correctly maps canonical document for country template %s (%s)', (templateId, currency) => {
+    const doc = {
+      id: `doc_${templateId}`,
+      documentNumber: `INV-${currency}-1001`,
+      currency,
+      type: 'invoice',
+      items: [
+        {
+          id: 'i1',
+          description: 'Software Engineering Services',
+          quantity: 1,
+          unitPrice: 1000,
+          taxRate: 10,
+          lineGross: 1000,
+          lineDiscount: 0,
+          lineNet: 1000,
+          taxAmount: 100,
+          lineTotal: 1100,
+        },
+      ],
+      sender: { name: 'Acme International Corp', taxId: 'TAX-001' },
+      client: { id: 'c1', name: 'Global Client LLC' },
+      summary: {
+        subtotal: 1000,
+        discountTotal: 0,
+        taxableSubtotal: 1000,
+        totalTax: 100,
+        taxBreakdown: [{ rate: 10, taxableAmount: 1000, taxAmount: 100 }],
+        grandTotal: 1100,
+        amountPaid: 0,
+        balanceDue: 1100,
+      },
+    } as any;
+
+    const mapped = mapCanonicalDocumentToTemplateInv(doc);
+    expect(mapped).toBeDefined();
+    expect(mapped.number).toBe(`INV-${currency}-1001`);
+    expect(mapped.items).toHaveLength(1);
+    expect(mapped.calculatedTotals?.final).toBe(1100);
+
+    const template = getInvoiceTemplate(templateId);
+    expect(template).toBeDefined();
+    const rendered = renderInvoice(mapped, templateId);
+    expect(rendered).toBeDefined();
+    expect(typeof rendered).toBe('string');
+    expect(rendered.length).toBeGreaterThan(100);
   });
 });

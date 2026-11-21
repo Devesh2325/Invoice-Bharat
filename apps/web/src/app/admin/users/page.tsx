@@ -87,7 +87,7 @@ export default function AdminUsersPage() {
         user: window.localStorage.getItem('billcraft_current_user'),
         userId: window.localStorage.getItem('billcraft_current_user_id'),
         activeTenantId: window.localStorage.getItem('billcraft_active_tenant_id'),
-        adminEmail: 'dmchaturvedi@gmail.com',
+        adminEmail: 'admin@invoxa.io',
         timestamp: Date.now(),
       };
       window.localStorage.setItem('billcraft_impersonator_backup', JSON.stringify(backup));

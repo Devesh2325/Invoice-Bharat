@@ -32,4 +32,6 @@ export interface CurrencyTaxProfile {
     defaultNotes: string;
 }
 export declare function getCurrencyTaxProfile(currencyCode?: string): CurrencyTaxProfile;
+/** A starting currency for someone with no saved settings. They can change it, so a wrong guess costs one click. */
+export declare function detectCurrency(timeZone?: string, language?: string): string;
 export declare function formatCurrency(amount: number | string, currencyCode?: string, options?: FormatCurrencyOptions): string;

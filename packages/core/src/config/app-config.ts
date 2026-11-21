@@ -178,7 +178,7 @@ export const APP_CONFIG: AppConfig = {
   trialInvoiceLimit: 7,
   trialWarningThresholds: [5, 6],
   superAdmin: {
-    email: 'dmchaturvedi@gmail.com',
+    email: 'admin@invoxa.io',
     role: 'super_admin',
   },
   appwrite: {

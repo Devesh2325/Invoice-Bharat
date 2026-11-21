@@ -1,5 +1,5 @@
 /**
- * invoice-templates.ts — 18 config-driven, print-ready (A4) invoice templates.
+ * invoice-templates.ts — config-driven, print-ready (A4) invoice templates.
  * Zero external dependencies. Works in Node, browsers, React / Next.
  */
 import { CanonicalDocument } from '@invoice/core';
@@ -55,10 +55,12 @@ export declare function computeTotals(inv: any, tpl: string | TemplatePreset): a
 export declare function renderInvoice(inv: any, templateId?: string, opts?: {
     preview?: boolean;
     override?: any;
+    watermark?: boolean;
 }): string;
 /** Complete, print-ready HTML document (A4, fonts, colour-exact printing). */
 export declare function renderInvoiceDocument(inv: any, templateId?: string, opts?: {
     preview?: boolean;
     override?: any;
+    watermark?: boolean;
 }): string;
 export declare function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any;

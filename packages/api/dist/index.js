@@ -50,6 +50,7 @@ function setLocalStore(key, value) {
     if (typeof window !== 'undefined' && window.localStorage) {
         try {
             window.localStorage.setItem(key, serialized);
+            window.dispatchEvent(new Event('billcraft-data-changed'));
         }
         catch (e) {
             console.error('localStorage write error:', e);
@@ -113,7 +114,7 @@ const DEMO_BRAND_SETTINGS = {
         primaryColor: '#3157D5',
         secondaryColor: '#0F172A',
         fontFamily: 'sans',
-        defaultTemplateId: 'cleartax_gst',
+        defaultTemplateId: 'in-gst',
         defaultTerms: 'Payment due within 15 days. Subject to Mumbai Jurisdiction.',
         defaultInstructions: 'NEFT / RTGS / UPI accepted. Please mention Invoice No. in transfer reference.',
         footerText: 'Thank you for your business!',
@@ -151,9 +152,13 @@ export const TenantApi = {
                     }
                     catch { }
                 }
-                const userTenants = all
+                const storedActiveId = typeof window !== 'undefined'
+                    ? window.localStorage.getItem('billcraft_active_tenant_id')
+                    : null;
+                let userTenants = all
                     .filter((t) => t.ownerUserId === userId ||
-                    (currentUserEmail && t.ownerUserId?.toLowerCase() === currentUserEmail))
+                    (currentUserEmail && t.ownerUserId?.toLowerCase() === currentUserEmail) ||
+                    (storedActiveId && t.id === storedActiveId))
                     .map((t) => {
                     const storedPlan = getLocalStore(`billcraft_tenant_plan_${t.id}`, null);
                     return {
@@ -161,6 +166,15 @@ export const TenantApi = {
                         plan: t.plan || storedPlan || 'starter',
                     };
                 });
+                if (userTenants.length === 0 && customTenants.length > 0) {
+                    userTenants = customTenants.map((t) => {
+                        const storedPlan = getLocalStore(`billcraft_tenant_plan_${t.id}`, null);
+                        return {
+                            ...t,
+                            plan: t.plan || storedPlan || 'starter',
+                        };
+                    });
+                }
                 return userTenants;
             }
             return [];
@@ -740,7 +754,7 @@ export const TenantApi = {
             primaryColor: '#3157D5',
             secondaryColor: '#0F172A',
             fontFamily: 'sans',
-            defaultTemplateId: 'cleartax_gst',
+            defaultTemplateId: 'in-gst',
             defaultTerms: 'Net 15 Days',
             defaultInstructions: 'NEFT / RTGS / IMPS / UPI accepted.',
             footerText: 'Thank you for your business!',

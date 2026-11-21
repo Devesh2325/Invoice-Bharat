@@ -1,7 +1,8 @@
 /**
- * invoice-templates.ts — 18 config-driven, print-ready (A4) invoice templates.
+ * invoice-templates.ts — config-driven, print-ready (A4) invoice templates.
  * Zero external dependencies. Works in Node, browsers, React / Next.
  */
+import { getCurrencyTaxProfile, resolveTemplateId } from '@invoice/core';
 /* ---------- tiny helpers ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 const nl = (s) => esc(s).replace(/\n/g, '<br/>');
@@ -118,6 +119,21 @@ export const INVOICE_TEMPLATES = [
         supplyTitle: 'Standard-rated supply ({rate})',
         supplyFields: ['Tax point', 'Place of supply'],
     }),
+    T('eu-vat', 'EU VAT', 'EU', {
+        ...gf('Source Serif 4', '400;700;800', 'Georgia,serif'),
+        currency: '€',
+        taxLabel: 'VAT',
+        taxRate: 20,
+        taxIdLabel: 'VAT ID',
+        title: 'Invoice',
+        routingLabel: 'IBAN / BIC',
+        header: 'center',
+        card: 'plain',
+        totals: 'txt',
+        accent: '#334155',
+        supplyTitle: 'Standard-rated supply ({rate})',
+        supplyFields: ['Tax point', 'Place of supply'],
+    }),
     T('eu-reverse-charge', 'EU VAT (reverse charge)', 'EU', {
         ...gf('Source Serif 4', '400;700;800', 'Georgia,serif'),
         currency: '€',
@@ -192,6 +208,18 @@ export const INVOICE_TEMPLATES = [
         accent: '#0b3d4a',
         supplyTitle: 'Standard-rated supply ({rate} VAT)',
         supplyFields: ['Supplier TRN', 'Place of supply'],
+    }),
+    T('creative', 'Studio Creative Bold', 'ANY', {
+        ...gf('Poppins', '400;600;800'),
+        header: 'band',
+        accent: '#9333ea',
+        tint: '#faf5ff',
+        line: '#f3e8ff',
+        card: 'round',
+        tableHead: 'fill',
+        zebra: true,
+        title: 'Invoice',
+        qrLabel: 'Scan to pay',
     }),
     T('ca-hst', 'Canada GST/HST', 'CA', {
         ...gf('Libre Franklin'),
@@ -346,14 +374,12 @@ export const INVOICE_TEMPLATES = [
         supplyTitle: 'IVA {rate} — tasa general',
         supplyFields: ['Uso de CFDI', 'Método de pago'],
     }),
-    T('hk-no-tax', 'Hong Kong (no sales tax)', 'HK', {
+    T('hk-no-tax', 'No Sales Tax', 'ANY', {
         ...gf('Lora', '400;700', 'Georgia,serif'),
         currency: 'HK$',
         taxRate: 0,
-        taxIdLabel: 'BR No.',
         title: 'Invoice',
-        routingLabel: 'SWIFT / FPS ID',
-        vpaLabel: 'FPS ID',
+        routingLabel: 'SWIFT / IBAN',
         header: 'center',
         card: 'plain',
         totals: 'txt',
@@ -377,38 +403,8 @@ export const INVOICE_TEMPLATES = [
         supplyFields: ['Place of supply'],
     }),
 ];
-const ALIAS_MAP = {
-    cleartax_gst: 'in-gst',
-    tally_prime: 'in-gst',
-    vyapar_classic: 'in-gst',
-    stripe_fintech: 'dark-tech',
-    stripe_clean: 'dark-tech',
-    classic: 'eu-reverse-charge',
-    bold_header: 'uk-vat',
-    corporate: 'au-gst',
-    professional: 'au-gst',
-    creative: 'ca-hst',
-    canva_studio: 'ca-hst',
-    minimal: 'hk-no-tax',
-    compact: 'ch-sidebar',
-    retail: 'ch-sidebar',
-    elegant: 'eu-reverse-charge',
-    zoho_gst: 'in-gst',
-    zoho_standard: 'sg-gst',
-    freshbooks_classic: 'ca-hst',
-    freshbooks_cloud: 'ca-hst',
-    quickbooks_enterprise: 'us-sales-tax',
-    dribbble_bold: 'ca-hst',
-    behance_dark: 'dark-tech',
-    apple_clean: 'hk-no-tax',
-    notion_minimal: 'hk-no-tax',
-    medical_rx: 'uk-vat',
-    logistics_waybill: 'au-gst',
-    retail_pos: 'ch-sidebar',
-    service_business: 'us-sales-tax',
-};
 export const getInvoiceTemplate = (id) => {
-    const targetId = id ? (ALIAS_MAP[id] || id) : 'in-gst';
+    const targetId = id ? resolveTemplateId(id) : 'in-gst';
     const t = INVOICE_TEMPLATES.find((x) => x.id === targetId);
     return t || INVOICE_TEMPLATES[0];
 };
@@ -661,13 +657,18 @@ const signature = (x) => {
 };
 const terms = (x) => {
     const { inv, t } = x, notes = [...(inv.notes ?? t.defaultNotes), t.note].filter(Boolean);
-    return d('font-size:10px;line-height:1.6;', d('margin-bottom:6px;', `<b>Payment terms:</b> ${esc(inv.terms ?? t.terms)}`) +
+    return d('font-size:10px;line-height:1.6;', (inv.hideTerms ? '' : d('margin-bottom:6px;', `<b>Payment terms:</b> ${esc(inv.terms ?? t.terms)}`)) +
+        (inv.instructions ? d('margin-bottom:6px;', `<b>Payment instructions:</b> ${nl(inv.instructions)}`) : '') +
         (notes.length ? lab('Terms & conditions / notes') : '') +
         notes.map((n, i) => d('', notes.length > 1 ? `${i + 1}. ${nl(n)}` : nl(n))).join(''));
 };
-const wrap = (t, inner) => d(`width:794px;min-height:1123px;height:auto;overflow:visible;box-sizing:border-box;position:relative;font-family:${t.font};font-size:11px;background:${t.paper};color:${t.ink};${t.strip ? `border-top:10px solid ${t.accent};` : ''}`, inner, 'inv');
+const wrap = (t, inner, showWatermark = false) => d(`width:794px;min-height:1123px;height:auto;overflow:visible;box-sizing:border-box;position:relative;font-family:${t.font};font-size:11px;background:${t.paper};color:${t.ink};${t.strip ? `border-top:10px solid ${t.accent};` : ''}`, (showWatermark
+    ? d('position:absolute;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);text-align:center;pointer-events:none;user-select:none;z-index:2;opacity:.07;white-space:nowrap;', d('font-size:40px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#1e293b;line-height:1.15;', 'INVOXA FREE INVOICE') +
+        d('font-size:14px;font-weight:700;letter-spacing:.22em;text-transform:lowercase;color:#64748b;margin-top:8px;', 'invoice-generator-web-xi.vercel.app'))
+    : '') + inner, 'inv');
 /* ---------- public render functions ---------- */
 export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
+    const hasWatermark = Boolean(opts.watermark ?? inv.watermark ?? false);
     const t = {
         ...getInvoiceTemplate(templateId),
         ...(opts.override || {}),
@@ -685,6 +686,10 @@ export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
     };
     const x = { inv, t, C, m, loc, opts };
     const S = party(x, inv.seller, 19), a = t.accent, pp = t.paper;
+    const watermarkFooter = hasWatermark
+        ? d('margin-top:24px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#64748b;', d('display:flex;align-items:center;gap:5px;', '⚡ Generated with <b>Invoxa Free</b> &bull; <a href="https://invoice-generator-web-xi.vercel.app" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:underline;font-weight:600;">invoice-generator-web-xi.vercel.app</a>') +
+            d('font-size:9.5px;font-weight:600;color:#94a3b8;', 'Upgrade to Pro to remove watermark'))
+        : '';
     if (t.header === 'side') {
         const x2 = { ...x, t: { ...t, card: 'plain', accent: pp, line: 'rgba(128,128,128,.5)' } };
         const sidebar = d(`width:250px;flex:none;box-sizing:border-box;background:${a};color:${pp};padding:36px 22px;display:flex;flex-direction:column;gap:22px;`, S +
@@ -696,8 +701,9 @@ export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
             table(x, true) +
             taxSummary(x) +
             totals(x) +
-            terms(x));
-        return wrap(t, d('display:flex;min-height:1123px;', sidebar + main));
+            terms(x) +
+            watermarkFooter);
+        return wrap(t, d('display:flex;min-height:1123px;', sidebar + main), hasWatermark);
     }
     let top = '', head;
     if (t.header === 'band') {
@@ -722,8 +728,9 @@ export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
         d('display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start;', d('display:flex;flex-direction:column;gap:14px;', taxSummary(x) + bank(x)) +
             d('display:flex;flex-direction:column;gap:14px;', totals(x) + signature(x))) +
         d('height:16px') +
-        terms(x);
-    return wrap(t, top + d('padding:32px 44px;', body));
+        terms(x) +
+        watermarkFooter;
+    return wrap(t, top + d('padding:32px 44px;', body), hasWatermark);
 }
 /** Complete, print-ready HTML document (A4, fonts, colour-exact printing). */
 export function renderInvoiceDocument(inv, templateId = 'in-gst', opts = {}) {
@@ -875,7 +882,10 @@ export function mapCanonicalDocumentToTemplateInv(doc) {
     const payConfig = doc.paymentConfig || anyDoc.paymentDetails;
     let payment = undefined;
     if (payConfig) {
-        const bank = (payConfig.bankAccounts && payConfig.bankAccounts[0]) || payConfig;
+        const selectedIds = payConfig.selectedBankAccountIds || [];
+        const bank = payConfig.bankAccounts?.find((b) => selectedIds.includes(b.id)) ||
+            (payConfig.bankAccounts && payConfig.bankAccounts[0]) ||
+            payConfig;
         const isGbp = doc.currency === 'GBP';
         const showBank = payConfig.display ? payConfig.display.showBankDetails : true;
         const showUpi = isIndia && (payConfig.display ? payConfig.display.showUpiId : Boolean(payConfig.upiId));
@@ -925,26 +935,36 @@ export function mapCanonicalDocumentToTemplateInv(doc) {
             taxIdLabel: doc.client.taxId && doc.client.taxId.length === 15 ? 'GSTIN' : (doc.currency === 'GBP' ? 'VAT Reg No.' : 'Tax ID'),
         },
         items,
-        supply: isIndia ? {
-            title: isInterState
-                ? 'Inter-state supply (IGST applicable)'
-                : 'Intra-state supply (CGST + SGST applicable)',
-            fields: {
-                'Supplier state': supplierState,
-                'Place of supply': placeOfSupply,
+        supply: isIndia
+            ? (supplierState || placeOfSupply)
+                ? {
+                    title: isInterState
+                        ? 'Inter-state supply (IGST applicable)'
+                        : 'Intra-state supply (CGST + SGST applicable)',
+                    fields: {
+                        ...(supplierState ? { 'Supplier state': supplierState } : {}),
+                        ...(placeOfSupply ? { 'Place of supply': placeOfSupply } : {}),
+                    },
+                }
+                : {
+                    title: 'Tax Invoice Details',
+                    fields: {},
+                }
+            : {
+                fields: {
+                    'Tax point': doc.issueDate,
+                    'Place of supply': doc.client.billingAddress?.country || (doc.currency === 'GBP' ? 'United Kingdom' : 'Standard'),
+                },
             },
-        } : {
-            fields: {
-                'Tax point': doc.issueDate,
-                'Place of supply': doc.client.billingAddress?.country || (doc.currency === 'GBP' ? 'United Kingdom' : 'Standard'),
-            },
-        },
         payment,
         calculatedTotals,
-        taxLabel: isIndia ? (isInterState ? 'IGST' : 'GST') : undefined,
+        // The label follows the invoice's currency, not the region the chosen template was designed for.
+        taxLabel: isIndia ? (isInterState ? 'IGST' : 'GST') : getCurrencyTaxProfile(doc.currency).taxLabel,
         gstSplit: isIndia && !isInterState && hasSummary,
         notes: doc.notes ? [doc.notes] : [],
         terms: doc.paymentTerms || anyDoc.terms || payConfig?.paymentInstructions,
+        hideTerms: payConfig?.display?.showPaymentTerms === false,
+        instructions: payConfig?.display?.showPaymentInstructions === false ? undefined : doc.paymentInstructions,
         amountPaid: doc.summary?.amountPaid || 0,
         signatory: doc.signatoryName || anyDoc.signature?.signatoryName || 'Authorized Signatory',
         signatureImage: anyDoc.signatureUrl || anyDoc.signature?.signatureUrl,

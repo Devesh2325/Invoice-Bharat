@@ -82,9 +82,9 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
           window.localStorage.setItem(
             'billcraft_current_user',
             JSON.stringify({
-              id: 'admin_devesh',
-              email: 'dmchaturvedi@gmail.com',
-              name: 'Devesh Chaturvedi (Super Admin)',
+              id: 'admin_master',
+              email: 'admin@invoxa.io',
+              name: 'Platform Administrator',
             })
           );
         }

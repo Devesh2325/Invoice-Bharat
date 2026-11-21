@@ -91,6 +91,8 @@ export interface TenantBrandSettings {
     roundingMode?: RoundingMode;
     paymentConfig?: DocumentPaymentConfig;
     whiteLabelEnabled?: boolean;
+    supportEmail?: string;
+    websiteUrl?: string;
     customDomain?: string;
     isDomainVerified?: boolean;
 }

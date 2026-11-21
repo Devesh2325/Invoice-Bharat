@@ -30,5 +30,11 @@ export interface PlanLimits {
     canRemoveWatermark: boolean;
     canUseCustomDomain: boolean;
     hasPrioritySupport: boolean;
+    hasIntegrationDocs: boolean;
+    hasWhiteLabel: boolean;
 }
 export declare const PLANS: Record<PlanId, PlanLimits>;
+/** Document limits at or above this count as unlimited. */
+export declare const UNLIMITED_DOCUMENTS = 99999;
+/** Whether a plan includes the Integration Docs. Unknown plans don't. */
+export declare function canUseIntegrationDocs(planId: string | null | undefined): boolean;

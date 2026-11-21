@@ -1,54 +1,28 @@
-import { z } from 'zod';
-export declare const ThemeTokensSchema: z.ZodObject<{
-    primaryColor: z.ZodDefault<z.ZodString>;
-    secondaryColor: z.ZodDefault<z.ZodString>;
-    backgroundColor: z.ZodDefault<z.ZodString>;
-    textColor: z.ZodDefault<z.ZodString>;
-    subtextColor: z.ZodDefault<z.ZodString>;
-    borderColor: z.ZodDefault<z.ZodString>;
-    fontFamily: z.ZodDefault<z.ZodEnum<["sans", "serif", "mono"]>>;
-    headerLayout: z.ZodDefault<z.ZodEnum<["split", "centered", "stacked", "banner", "grid", "sidebar"]>>;
-    borderRadius: z.ZodDefault<z.ZodEnum<["none", "sm", "md", "lg"]>>;
-}, "strip", z.ZodTypeAny, {
-    primaryColor: string;
-    secondaryColor: string;
-    backgroundColor: string;
-    textColor: string;
-    subtextColor: string;
-    borderColor: string;
-    fontFamily: "sans" | "serif" | "mono";
-    headerLayout: "split" | "centered" | "stacked" | "banner" | "grid" | "sidebar";
-    borderRadius: "none" | "sm" | "md" | "lg";
-}, {
-    primaryColor?: string | undefined;
-    secondaryColor?: string | undefined;
-    backgroundColor?: string | undefined;
-    textColor?: string | undefined;
-    subtextColor?: string | undefined;
-    borderColor?: string | undefined;
-    fontFamily?: "sans" | "serif" | "mono" | undefined;
-    headerLayout?: "split" | "centered" | "stacked" | "banner" | "grid" | "sidebar" | undefined;
-    borderRadius?: "none" | "sm" | "md" | "lg" | undefined;
-}>;
-export type ThemeTokens = z.infer<typeof ThemeTokensSchema>;
-export type TemplateCategory = 'gst_india' | 'modern' | 'corporate' | 'creative' | 'minimal';
-export type StructuralLayout = 'classic' | 'modern' | 'minimal' | 'bold_header' | 'corporate' | 'creative' | 'compact' | 'elegant';
+import { DocumentType } from '@invoice/core';
+export type TemplateCategory = 'international' | 'style' | 'documents';
 export interface DocumentTemplateMeta {
     id: string;
     name: string;
-    competitorStyle: string;
     description: string;
     category: TemplateCategory;
     categoryLabel: string;
-    layoutStyle: StructuralLayout;
-    isPro?: boolean;
-    defaultTokens: ThemeTokens;
+    defaultTokens: {
+        primaryColor: string;
+        fontFamily: 'sans' | 'serif' | 'mono';
+    };
 }
 export declare const TEMPLATE_CATEGORIES: {
     id: TemplateCategory;
     label: string;
 }[];
+/**
+ * The templates people can choose. Each one is a different design in INVOICE_TEMPLATES.
+ * Older IDs are mapped in LEGACY_TEMPLATE_IDS, and retired designs stay in INVOICE_TEMPLATES,
+ * so saved invoices keep rendering. To add a template, add it to both lists.
+ */
 export declare const TEMPLATES: Record<string, DocumentTemplateMeta>;
+/** Templates made for one document type. Choosing one sets the type, so the two can't contradict each other. */
+export declare const TEMPLATE_DOCUMENT_TYPES: Record<string, DocumentType>;
 export declare function getTemplate(id?: string): DocumentTemplateMeta;
 export declare function getTemplatesByCategory(): {
     category: TemplateCategory;
