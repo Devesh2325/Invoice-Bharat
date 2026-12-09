@@ -32,6 +32,9 @@ const GROUPS = [
       { label: 'About Us', href: '/about' },
       { label: 'Terms of Service', href: '/terms' },
       { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Refund Policy', href: '/refund-policy' },
+      { label: 'Acceptable Use', href: '/acceptable-use' },
+      { label: 'Report Abuse', href: '/acceptable-use#report-abuse' },
     ],
   },
 ];
@@ -68,10 +71,17 @@ export function PublicFooter() {
           </div>
         ))}
       </div>
-      <div className="mx-auto mt-8 flex flex-col gap-1 border-t border-border px-4 pt-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 max-w-6xl text-xs">
-        <span>
-          © {new Date().getFullYear()} {isWhiteLabel ? brandName : siteConfig.legalEntityName}. All rights reserved.
-        </span>
+      <div className="mx-auto mt-8 flex flex-col gap-2 border-t border-border px-4 pt-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 max-w-6xl text-xs">
+        <div className="space-y-1">
+          <div>
+            © {new Date().getFullYear()} {isWhiteLabel ? brandName : siteConfig.legalEntityName}. All rights reserved.
+          </div>
+          {!isWhiteLabel && (
+            <div className="text-[11px] text-muted-foreground/85">
+              Invoice formatting &amp; calculation tool only; does not file GST returns or issue IRNs. Verify with your CA / tax advisor.
+            </div>
+          )}
+        </div>
         {!isWhiteLabel && !isTodoPlaceholder(siteConfig.supportEmail) && (
           <a href={`mailto:${siteConfig.supportEmail}`} className="hover:text-foreground">
             {siteConfig.supportEmail}

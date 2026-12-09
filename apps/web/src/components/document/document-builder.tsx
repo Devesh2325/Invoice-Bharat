@@ -2190,7 +2190,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               {/* 3. UPI ID & QR Code Configuration */}
               <div className="space-y-3 border-t border-slate-200 dark:border-slate-800 pt-4">
                 <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                  {getCurrencyTaxProfile(currency).supportsUpi ? '3. UPI ID & Verified QR Code' : '3. Payment QR Code'}
+                  {getCurrencyTaxProfile(currency).supportsUpi ? '3. UPI ID & Payment QR Code' : '3. Payment QR Code'}
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                   <div className="md:col-span-2 space-y-3 text-xs">
@@ -2214,7 +2214,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                       )}
                       {paymentConfig.upiId && upiValidation.valid && (
                         <p className="text-xs text-emerald-600 mt-1">
-                          ✓ Valid UPI ID format verified.
+                          ✓ Valid UPI ID format.
                         </p>
                       )}
                     </div>
@@ -2247,7 +2247,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                             }))
                           }
                         />
-                        <span>Auto-generate verified UPI QR</span>
+                        <span>Auto-generate UPI QR</span>
                       </label>
                       )}
 
@@ -2284,11 +2284,11 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                       <>
                         <img
                           src={liveQrPreviewUrl}
-                          alt="Verified QR Preview"
+                          alt="Payment QR Preview"
                           className="h-24 w-24 object-contain bg-white dark:bg-slate-900 p-1.5 rounded border border-slate-200 dark:border-slate-800"
                         />
                         <span className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold mt-1.5">
-                          ✓ Verified Payment QR Ready
+                          ✓ Payment QR Ready
                         </span>
                       </>
                     ) : (

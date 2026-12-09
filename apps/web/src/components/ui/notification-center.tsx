@@ -31,7 +31,7 @@ export const NotificationCenter: React.FC = () => {
       id: 'notif_2',
       type: 'info',
       title: 'UPI Payment QR Ready',
-      message: 'Verified NPCI UPI QR code generation active for current workspace.',
+      message: 'NPCI UPI QR code generation active for current workspace.',
       timestamp: '1h ago',
       read: false,
     },

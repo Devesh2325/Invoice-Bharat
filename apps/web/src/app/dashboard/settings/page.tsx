@@ -790,7 +790,7 @@ export default function TenantSettingsPage() {
                         <div className="mt-1 text-xs">
                           {upiValidation.valid ? (
                             <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                              <CheckCircle2 className="h-3 w-3" /> Verified VPA format
+                              <CheckCircle2 className="h-3 w-3" /> Valid VPA format
                             </span>
                           ) : (
                             <span className="text-red-600 dark:text-red-400 font-semibold flex items-center gap-1">
@@ -824,7 +824,7 @@ export default function TenantSettingsPage() {
                         checked={qrMode === 'auto_upi'}
                         onChange={() => setQrMode('auto_upi')}
                       />
-                      <span>Auto-generate from verified UPI ID</span>
+                      <span>Auto-generate from UPI ID</span>
                     </label>
                     <label className="flex items-center gap-1.5 text-xs cursor-pointer text-slate-800 dark:text-slate-200">
                       <input
@@ -855,11 +855,11 @@ export default function TenantSettingsPage() {
                     <>
                       <img
                         src={verifiedQrPreviewUrl}
-                        alt="Verified Payment QR Preview"
+                        alt="Payment QR Preview"
                         className="h-28 w-28 object-contain border border-slate-100 dark:border-slate-800 bg-white rounded p-1"
                       />
                       <span className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold mt-1.5">
-                        ✓ Verified & Ready for Invoices
+                        ✓ Ready for Invoices
                       </span>
                     </>
                   ) : (

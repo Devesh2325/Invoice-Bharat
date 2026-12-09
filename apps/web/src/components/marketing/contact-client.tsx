@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,6 +21,12 @@ export default function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [website, setWebsite] = useState('');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const prefilled = new URLSearchParams(window.location.search).get('subject');
+    if (prefilled) setSubject((prev) => prev || prefilled);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

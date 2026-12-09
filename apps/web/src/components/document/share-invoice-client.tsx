@@ -352,7 +352,7 @@ export default function PublicShareInvoicePage() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 flex-shrink-0" />
             <span>
-              Official Read-Only Invoice Link &bull; Verified Digital Copy issued via{' '}
+              Read-Only Shared Invoice &bull; Generated via{' '}
               <strong>{brandSettings?.whiteLabelEnabled ? senderName : APP_CONFIG.brandName}</strong>
             </span>
           </div>
@@ -364,6 +364,9 @@ export default function PublicShareInvoicePage() {
             <span>
               Total: <strong>{formatCurrency(totalAmount, currency)}</strong>
             </span>
+            <Link href="/acceptable-use#report-abuse" className="text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline">
+              Report abuse
+            </Link>
           </div>
         </div>
       </div>
@@ -452,7 +455,7 @@ export default function PublicShareInvoicePage() {
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Direct Bank Wire / Transfer</h3>
             </div>
             <p className="text-xs text-slate-500">
-              Please transfer <strong className="text-slate-900 dark:text-slate-100">{formatCurrency(balanceDue, currency)}</strong> to any of the verified bank accounts below:
+              Please transfer <strong className="text-slate-900 dark:text-slate-100">{formatCurrency(balanceDue, currency)}</strong> to the bank account details provided by the sender below:
             </p>
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
               {bankAccounts.map((b) => (

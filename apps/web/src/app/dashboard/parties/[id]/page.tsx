@@ -905,7 +905,7 @@ export default function CustomerDetailPage() {
                   </select>
                   {payTargetDocId === 'advance' && (
                     <p className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1">
-                      Direct payment will be recorded as a verified payment receipt and credited to {customer.name}&apos;s ledger.
+                      Direct payment will be recorded as a payment receipt and credited to {customer.name}&apos;s ledger.
                     </p>
                   )}
                 </div>
