@@ -43,6 +43,8 @@ import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { getAllDocuments, saveDocument } from '@/lib/storage/indexed-db';
 import { exportDocumentToPdf, triggerPrint } from '@/lib/pdf/export-pdf';
 import { exportDocumentToCsv, exportDocumentToExcel, exportDocumentToPng } from '@/lib/export/export-document';
+import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
+import { checkClientExportRateLimit } from '@/lib/security/bot-protection';
 import dynamic from 'next/dynamic';
 import { DocumentPreview } from './document-preview';
 import { InlineDocumentCanvas } from './inline-document-canvas';
@@ -1228,13 +1230,30 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   // Actions
+  useEffect(() => {
+    trackAnalyticsEvent('create_start', { templateId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleDownload = async (format: DownloadFormat) => {
+    const rate = checkClientExportRateLimit();
+    if (!rate.allowed) {
+      toast({
+        title: 'Export rate limit reached',
+        description: `Please wait ${rate.retryAfterSec}s before exporting again.`,
+        variant: 'destructive',
+      });
+      return;
+    }
     try {
       setIsExportingPdf(true);
       if (format === 'excel') await exportDocumentToExcel(documentModel);
       else if (format === 'csv') exportDocumentToCsv(documentModel);
       else if (format === 'png') await exportDocumentToPng(documentModel);
-      else await exportDocumentToPdf('invoice-pdf-export-sheet', `${docNumber || 'tax-invoice'}`);
+      else {
+        await exportDocumentToPdf('invoice-pdf-export-sheet', `${docNumber || 'tax-invoice'}`);
+        trackAnalyticsEvent('pdf_download', { templateId, currency });
+      }
     } catch (err) {
       console.error('Download error:', err);
       toast({ title: 'Could not create the file', description: 'Please try again, or use Print and save as PDF instead.', variant: 'destructive' });
@@ -1667,7 +1686,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="z-50 w-56 border-border bg-popover p-1.5 shadow-xl">
-              <DropdownMenuItem onClick={() => setShareModalOpen(true)} className="flex cursor-pointer items-center gap-2.5 py-2 text-sm">
+              <DropdownMenuItem
+                onClick={() => {
+                  trackAnalyticsEvent('share_click', { source: 'builder_menu' });
+                  setShareModalOpen(true);
+                }}
+                className="flex cursor-pointer items-center gap-2.5 py-2 text-sm"
+              >
                 <Share2 className="h-4 w-4 text-muted-foreground" /> Send or share
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleSaveDraft} className="flex cursor-pointer items-center gap-2.5 py-2 text-sm">

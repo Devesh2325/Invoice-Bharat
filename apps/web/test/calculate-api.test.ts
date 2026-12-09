@@ -12,7 +12,8 @@ function createPostRequest(body: any): NextRequest {
 
 describe('Server-Side Calculation API (/api/calculate)', () => {
   it('responds with active status on GET', async () => {
-    const res = await GET();
+    const req = new NextRequest('http://localhost:3000/api/calculate');
+    const res = await GET(req);
     const data = await res.json();
     expect(res.status).toBe(200);
     expect(data.ok).toBe(true);

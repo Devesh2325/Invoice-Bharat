@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { TenantApi } from '@invoice/api';
@@ -15,6 +15,7 @@ import { APP_CONFIG, detectCurrency, getCurrencyTaxProfile } from '@invoice/core
 import { siteConfig } from '@/config/site';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { hashPassword } from '@/lib/auth/password';
+import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 
 export default function SignUpPage() {
   usePlatformPlans();
@@ -25,13 +26,28 @@ export default function SignUpPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [website, setWebsite] = useState('');
+  const formLoadedAtRef = useRef<number>(Date.now());
+  const signupStartedRef = useRef(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  useEffect(() => {
+    formLoadedAtRef.current = Date.now();
+  }, []);
+
+  const markSignupStart = () => {
+    if (!signupStartedRef.current) {
+      signupStartedRef.current = true;
+      trackAnalyticsEvent('signup_start', { location: 'signup_page' });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    markSignupStart();
 
     if (!workspaceName.trim() || !fullName.trim() || !email.trim() || password.length < 8) {
       setErrorMsg('Please complete all fields (password must be at least 8 characters).');
@@ -64,10 +80,23 @@ export default function SignUpPage() {
       const registered = await fetch('/api/workspaces/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: tenantId, name: workspaceName.trim(), ownerEmail: newUser.email, ownerPasswordHash: passwordHash }),
+        body: JSON.stringify({
+          id: tenantId,
+          name: workspaceName.trim(),
+          ownerEmail: newUser.email,
+          ownerPasswordHash: passwordHash,
+          website,
+          formLoadedAtMs: formLoadedAtRef.current,
+        }),
       }).catch(() => null);
       if (registered?.status === 409) {
         setErrorMsg('An account with this email already exists. Please sign in instead.');
+        setLoading(false);
+        return;
+      }
+      if (registered && registered.status >= 400 && registered.status < 500) {
+        const errPayload = await registered.json().catch(() => null);
+        setErrorMsg(errPayload?.error || 'Could not complete registration. Please check your details.');
         setLoading(false);
         return;
       }
@@ -118,6 +147,7 @@ export default function SignUpPage() {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new Event('billcraft-auth-updated'));
       }
+      trackAnalyticsEvent('signup_complete', { currency: startingCurrency });
 
       router.push('/onboarding');
     } catch (err: any) {
@@ -168,6 +198,20 @@ export default function SignUpPage() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
+              {/* Honeypot field hidden from human users to trap automated form bots */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="signup-company-website">Website</label>
+                <input
+                  id="signup-company-website"
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+              </div>
+
               <div>
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                   Company / Business Name
@@ -177,6 +221,7 @@ export default function SignUpPage() {
                   <Input
                     required
                     value={workspaceName}
+                    onFocus={markSignupStart}
                     onChange={(e) => setWorkspaceName(e.target.value)}
                     className="pl-9 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                     placeholder="e.g. Northwind Trading"

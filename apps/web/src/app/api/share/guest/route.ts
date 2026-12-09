@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createSignedToken, getSessionSecret } from '@/lib/auth/admin-session';
-import { handleErrors, json } from '@/lib/server/api-helpers';
+import { handleErrors, isRateLimited, json } from '@/lib/server/api-helpers';
 import { getItem, putItem } from '@/lib/server/workspace-data';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +15,9 @@ const GuestShareSchema = z.object({
 
 /** Stores an anonymous/guest invoice and returns a signed share token so any recipient can open it */
 export async function POST(request: NextRequest) {
+  if (isRateLimited(request, 'share-guest-post', 30, 10 * 60 * 1000)) {
+    return json({ error: 'Too many share requests. Please try again in a few minutes.' }, 429);
+  }
   const body = await request.json().catch(() => null);
   const parsed = GuestShareSchema.safeParse(body);
   if (!parsed.success) {
@@ -51,6 +54,9 @@ export async function POST(request: NextRequest) {
 
 /** Looks up an anonymous guest invoice directly by docId (for legacy or fallback share tokens) */
 export async function GET(request: NextRequest) {
+  if (isRateLimited(request, 'share-guest-get', 120, 60 * 1000)) {
+    return json({ error: 'Too many requests. Please wait a moment.' }, 429);
+  }
   const docId = new URL(request.url).searchParams.get('docId') || '';
   if (!docId) {
     return json({ error: 'Missing document ID.' }, 400);

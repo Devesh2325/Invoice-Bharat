@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { getSessionSecret, readSignedToken } from '@/lib/auth/admin-session';
-import { handleErrors, json } from '@/lib/server/api-helpers';
+import { handleErrors, isRateLimited, json } from '@/lib/server/api-helpers';
 import { getItem } from '@/lib/server/workspace-data';
 import { cleanBranding, getWorkspace } from '@/lib/server/workspaces';
 
@@ -8,6 +8,9 @@ export const dynamic = 'force-dynamic';
 
 /** Opens a shared invoice from a signed link. No sign-in, because the customer doesn't have an account. */
 export async function GET(request: NextRequest) {
+  if (isRateLimited(request, 'share-get', 120, 60 * 1000)) {
+    return json({ error: 'Too many requests. Please wait a moment.' }, 429);
+  }
   const token = new URL(request.url).searchParams.get('token') || '';
   const payload = token.startsWith('sv1.')
     ? await readSignedToken<{ role?: string; t?: string; d?: string }>(token.slice(4), getSessionSecret())

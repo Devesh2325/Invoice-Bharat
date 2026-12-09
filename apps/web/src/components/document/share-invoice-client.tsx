@@ -13,6 +13,9 @@ import { decodePublicShareToken } from '@/components/modals/share-invoice-modal'
 import { getDocumentById } from '@/lib/storage/indexed-db';
 import { DocumentPreview } from '@/components/document/document-preview';
 import { exportDocumentToPdf } from '@/lib/pdf/export-pdf';
+import { VIRAL_ATTRIBUTION_CONFIG } from '@/config/plans';
+import { siteConfig } from '@/config/site';
+import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 import { Button } from '@/components/ui/button';
 import {
   Download,
@@ -193,6 +196,7 @@ export default function PublicShareInvoicePage() {
         'invoice-pdf-export-sheet',
         document.documentNumber || 'invoice'
       );
+      trackAnalyticsEvent('pdf_download', { location: 'share_page', currency: document.currency });
     } catch (err) {
       console.error('PDF export failed, using print fallback:', err);
       window.print();
@@ -510,13 +514,26 @@ export default function PublicShareInvoicePage() {
               )}
             </p>
           </div>
-        ) : (
-          <p>
-            Generated securely via{' '}
-            <Link href="/" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-              {APP_CONFIG.brandName}
+        ) : !canRemoveWatermark && VIRAL_ATTRIBUTION_CONFIG.enabledOnFreeTier ? (
+          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <span>
+              <Link href="/create" className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                {VIRAL_ATTRIBUTION_CONFIG.label}
+              </Link>
+              {' '}— Free GST &amp; Multi-Currency Invoice Generator
+            </span>
+            <span aria-hidden="true">&bull;</span>
+            <Link href="/acceptable-use#report-abuse" className="underline hover:text-slate-700 dark:hover:text-slate-200">
+              Report abuse
             </Link>
-            .
+          </p>
+        ) : (
+          <p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <span>Shared invoice viewer</span>
+            <span aria-hidden="true">&bull;</span>
+            <Link href="/acceptable-use#report-abuse" className="underline hover:text-slate-700 dark:hover:text-slate-200">
+              Report abuse
+            </Link>
           </p>
         )}
       </footer>

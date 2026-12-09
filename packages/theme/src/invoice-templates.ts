@@ -929,6 +929,7 @@ export function renderInvoice(
     siteUrl?: string;
     brandName?: string;
     watermarkText?: string;
+    viralFooter?: boolean;
   } = {}
 ): string {
   const hasWatermark = Boolean(opts.watermark ?? inv.watermark ?? false);
@@ -959,8 +960,9 @@ export function renderInvoice(
     a = t.accent,
     pp = t.paper;
 
-  const watermarkFooter = hasWatermark
-    ? d(
+  const watermarkFooter =
+    hasWatermark && opts.viralFooter !== false
+      ? d(
         'margin-top:24px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#64748b;',
         d(
           'display:flex;align-items:center;gap:5px;',
@@ -1050,6 +1052,7 @@ export function renderInvoiceDocument(
     siteUrl?: string;
     brandName?: string;
     watermarkText?: string;
+    viralFooter?: boolean;
   } = {}
 ): string {
   const t = getInvoiceTemplate(templateId);

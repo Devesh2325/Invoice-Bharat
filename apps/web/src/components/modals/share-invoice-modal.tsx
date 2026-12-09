@@ -7,6 +7,7 @@ import {
   APP_CONFIG,
 } from '@invoice/core';
 import { getSiteUrl, siteConfig } from '@/config/site';
+import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -145,12 +146,14 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
   const handleCopyLink = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(publicShareUrl);
+      trackAnalyticsEvent('share_click', { channel: 'copy_link' });
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
   };
 
   const handleNativeShare = async () => {
+    trackAnalyticsEvent('share_click', { channel: 'native_share' });
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
@@ -245,6 +248,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
               href={whatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackAnalyticsEvent('share_click', { channel: 'whatsapp' })}
               className="p-3 rounded-xl border border-border bg-emerald-500/10 hover:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 transition-all text-center flex flex-col items-center justify-center gap-1.5 group"
             >
               <MessageCircle className="h-5 w-5 text-emerald-600 group-hover:scale-110 transition-transform" />
@@ -254,6 +258,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
             {/* Email */}
             <a
               href={mailtoUrl}
+              onClick={() => trackAnalyticsEvent('share_click', { channel: 'email' })}
               className="p-3 rounded-xl border border-border bg-blue-500/10 hover:bg-blue-500/15 text-blue-700 dark:text-blue-300 transition-all text-center flex flex-col items-center justify-center gap-1.5 group"
             >
               <Mail className="h-5 w-5 text-blue-600 group-hover:scale-110 transition-transform" />
@@ -263,6 +268,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
             {/* SMS */}
             <a
               href={smsUrl}
+              onClick={() => trackAnalyticsEvent('share_click', { channel: 'sms' })}
               className="p-3 rounded-xl border border-border bg-amber-500/10 hover:bg-amber-500/15 text-amber-700 dark:text-amber-300 transition-all text-center flex flex-col items-center justify-center gap-1.5 group"
             >
               <Smartphone className="h-5 w-5 text-amber-600 group-hover:scale-110 transition-transform" />
@@ -274,6 +280,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
               href={telegramUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackAnalyticsEvent('share_click', { channel: 'telegram' })}
               className="p-3 rounded-xl border border-border bg-sky-500/10 hover:bg-sky-500/15 text-sky-700 dark:text-sky-300 transition-all text-center flex flex-col items-center justify-center gap-1.5 group"
             >
               <Send className="h-5 w-5 text-sky-600 group-hover:scale-110 transition-transform" />

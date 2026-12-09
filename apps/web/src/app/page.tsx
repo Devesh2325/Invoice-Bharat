@@ -2,12 +2,11 @@ import type { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
-  APP_CONFIG,
   CURRENCIES,
-  PLANS,
   isTemplateAllowedForPlan,
 } from '@invoice/core';
 import { TEMPLATES } from '@invoice/theme';
+import { formatPlanInr, getVisiblePublicPlans } from '@/config/plans';
 import { siteConfig } from '@/config/site';
 import { resolveRequestSiteUrl } from '@/lib/seo/request-origin';
 import { buildPublicMetadata } from '@/lib/seo/metadata';
@@ -105,10 +104,6 @@ const HIGHLIGHTED_FEATURES = [
   },
 ];
 
-function formatPrice(price: number) {
-  return `₹${price.toLocaleString('en-IN')}`;
-}
-
 export default function LandingPage() {
   const siteUrl = resolveRequestSiteUrl();
 
@@ -120,60 +115,16 @@ export default function LandingPage() {
     )
     .slice(0, 8);
 
-  const plans = [
-    {
-      name: 'Free Starter',
-      price: formatPrice(0),
-      note: 'Ideal for instant invoicing without signing in',
-      badge: '100% Free',
-      features: [
-        `${APP_CONFIG.trialInvoiceLimit} saved documents per signed-in workspace`,
-        'Instant PDF generation & browser printing',
-        'Automatic GST (CGST/SGST/IGST) math',
-        'UPI QR code scan-and-pay support',
-        `Standard ${siteConfig.brandName} watermark`,
-        '1 Workspace user',
-      ],
-      cta: 'Start Free — No Card Needed',
-      href: '/create',
-      featured: false,
-    },
-    {
-      name: 'Professional',
-      price: formatPrice(APP_CONFIG.plans.pro.price),
-      note: 'For freelancers, agencies & growing businesses',
-      badge: 'Most Popular',
-      features: [
-        'Unlimited invoices, estimates & credit notes',
-        'All template layouts unlocked',
-        'No watermark on exported PDFs',
-        'Product & inventory barcode tracking',
-        'Customer address book & balance tracking',
-        'Priority email & WhatsApp support',
-        `Up to ${PLANS.pro.maxMembers} team members`,
-      ],
-      cta: 'Choose Professional',
-      href: '/signup',
-      featured: true,
-    },
-    {
-      name: 'Enterprise',
-      price: formatPrice(APP_CONFIG.plans.enterprise.price),
-      note: 'For high-volume companies & established businesses',
-      badge: 'Maximum Scale',
-      features: [
-        'Everything included in Professional',
-        'Custom brand styling & accent themes',
-        'High-volume bulk invoice processing',
-        'Full financial audit trails & reporting',
-        'Dedicated account manager',
-        'Unlimited workspace members',
-      ],
-      cta: 'Choose Enterprise',
-      href: '/signup',
-      featured: false,
-    },
-  ];
+  const plans = getVisiblePublicPlans().map((plan) => ({
+    name: plan.name,
+    price: formatPlanInr(plan.priceMonthly),
+    note: plan.description,
+    badge: plan.badge,
+    features: plan.highlights,
+    cta: plan.cta,
+    href: plan.ctaHref,
+    featured: plan.featured,
+  }));
 
   return (
     <div className="flex min-h-screen flex-col text-foreground overflow-x-hidden selection:bg-primary/20 selection:text-primary">

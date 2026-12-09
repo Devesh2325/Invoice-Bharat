@@ -16,6 +16,10 @@ const CommandPalette = dynamic(
   () => import('@/components/ui/command-palette').then((mod) => mod.CommandPalette),
   { ssr: false }
 );
+const AnalyticsScripts = dynamic(
+  () => import('@/components/analytics/analytics-scripts').then((mod) => mod.AnalyticsScripts),
+  { ssr: false }
+);
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
@@ -100,6 +104,7 @@ export default function RootLayout({
               <PlatformProvider>
                 {children}
                 <CommandPalette />
+                <AnalyticsScripts />
                 <Toaster />
               </PlatformProvider>
             </TenantProvider>

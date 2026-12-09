@@ -1,14 +1,16 @@
 import { APP_CONFIG } from '@invoice/core';
 import type { FaqEntry } from '@/lib/seo/schema';
 
+import { FREE_LIMIT_CLARIFICATION, FREE_TEMPLATE_COUNT, TOTAL_TEMPLATE_COUNT } from '@/config/plans';
+
 export const HOME_FAQS: FaqEntry[] = [
   {
     q: 'Can I create an invoice without signing up or creating an account?',
-    a: `Yes, absolutely! You can immediately use ${APP_CONFIG.brandName} without signing in. Simply enter your bill-to details, line items, and taxes, and click Download PDF or Print. Create a free account only when you want to save customer profiles, product catalogs, and invoice history.`,
+    a: `Yes, absolutely! You can immediately use ${APP_CONFIG.brandName} without signing in. Simply enter your bill-to details, line items, and taxes, and click Download PDF or Print. Anonymous drafts stay locally in your browser unless you create a Share link. Create a free account when you want cloud saved customer profiles, product catalogs, and invoice history.`,
   },
   {
     q: `How does Indian GST calculation work in ${APP_CONFIG.brandName}?`,
-    a: `When billing in INR, ${APP_CONFIG.brandName} checks the supplier state and customer state. If both states match, it splits the tax into 50% CGST and 50% SGST. If they differ, it applies IGST. You can also customize HSN codes, discount modes, and round-offs.`,
+    a: `When billing in INR, ${APP_CONFIG.brandName} checks the supplier state and customer state. If both states match, it splits the tax into 50% CGST and 50% SGST. If they differ, it applies IGST. Note that ${APP_CONFIG.brandName} formats invoices and calculates math but does not file GST returns or issue NIC IRNs—always verify statutory details with your CA.`,
   },
   {
     q: 'What happens after I sign up for an account?',
@@ -16,22 +18,22 @@ export const HOME_FAQS: FaqEntry[] = [
   },
   {
     q: 'Can customers pay me via UPI through the invoice?',
-    a: `Yes! When you input your UPI ID or VPA (e.g. yourname@upi), ${APP_CONFIG.brandName} generates a scannable UPI QR code embedded directly onto the PDF. Customers on mobile or paper can scan it with GPay, PhonePe, Paytm, or BHIM to pay immediately.`,
+    a: `Yes! When you input your UPI ID or VPA (e.g. yourname@upi), ${APP_CONFIG.brandName} encodes a scannable UPI QR code directly inside your browser onto the PDF. Customers on mobile or paper can scan it with GPay, PhonePe, Paytm, or BHIM to pay straight to your bank.`,
   },
   {
     q: `Can I remove the ${APP_CONFIG.brandName} watermark from my invoices?`,
-    a: 'Free invoices include a discreet watermark. When you upgrade to our Professional or Enterprise plan, watermarks are completely removed from all generated PDFs and shared links.',
+    a: `Free invoices include a watermark and attribution link using our ${FREE_TEMPLATE_COUNT} free templates. Upgrading to Professional (₹799/mo) or Enterprise (₹2,499/mo) removes the watermark and unlocks all ${TOTAL_TEMPLATE_COUNT} templates.`,
   },
 ];
 
 export const PAGE_FAQS: FaqEntry[] = [
   {
     q: 'Do I need an account to create an invoice?',
-    a: 'No. You can create and download an invoice straight away. Create a free account to save your customers, items and invoice history.',
+    a: 'No. You can create and download invoices straight away in your browser without signing in. Create a free account when you want to save customers, products, and cloud invoice history.',
   },
   {
-    q: `Is ${APP_CONFIG.brandName} free?`,
-    a: `The free workspace plan includes ${APP_CONFIG.trialInvoiceLimit} saved documents per month and a starter set of templates. Anonymous visitors can generate and download invoices right in the browser without signing up. Paid plans add unlimited workspace documents, every template and watermark removal.`,
+    q: `Is ${APP_CONFIG.brandName} free and how does the 7-document limit work?`,
+    a: `${FREE_LIMIT_CLARIFICATION.anonymousSummary} ${FREE_LIMIT_CLARIFICATION.signedInSummary} Paid plans start at ₹799/month (Professional) and ₹2,499/month (Enterprise).`,
   },
   {
     q: 'How is tax worked out?',

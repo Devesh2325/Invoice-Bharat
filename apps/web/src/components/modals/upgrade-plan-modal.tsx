@@ -3,6 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { APP_CONFIG } from '@invoice/core';
+import { TOTAL_TEMPLATE_COUNT } from '@/config/plans';
+import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Sparkles, Check, ArrowRight, ShieldCheck, Zap, Lock } from 'lucide-react';
@@ -79,7 +81,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>All 10+ Premium PDF Templates</span>
+                <span>All {TOTAL_TEMPLATE_COUNT} PDF Templates</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
@@ -95,7 +97,13 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
               </li>
             </ul>
 
-            <Link href="/dashboard/billing" onClick={() => onOpenChange(false)}>
+            <Link
+              href="/dashboard/billing"
+              onClick={() => {
+                trackAnalyticsEvent('upgrade_click', { plan: 'pro', location: 'upgrade_modal' });
+                onOpenChange(false);
+              }}
+            >
               <Button className="w-full text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-sm mt-2">
                 Upgrade to Pro <ArrowRight className="h-3.5 w-3.5 ml-1" />
               </Button>
@@ -119,11 +127,11 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
             <ul className="space-y-1.5 text-xs text-muted-foreground">
               <li className="flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                <span className="font-semibold text-foreground">Full White-Label Multi-Tenant</span>
+                <span className="font-semibold text-foreground">Custom Brand Themes</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>White-Label Logo & Branding</span>
+                <span>Custom Logo &amp; Branding</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
@@ -135,11 +143,17 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
               </li>
               <li className="flex items-center gap-2">
                 <Zap className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                <span>Automated Stock Deductions</span>
+                <span>Unlimited Team Members</span>
               </li>
             </ul>
 
-            <Link href="/dashboard/billing" onClick={() => onOpenChange(false)}>
+            <Link
+              href="/dashboard/billing"
+              onClick={() => {
+                trackAnalyticsEvent('upgrade_click', { plan: 'enterprise', location: 'upgrade_modal' });
+                onOpenChange(false);
+              }}
+            >
               <Button variant="outline" className="w-full text-xs font-bold border-border shadow-xs mt-2">
                 Choose Enterprise
               </Button>

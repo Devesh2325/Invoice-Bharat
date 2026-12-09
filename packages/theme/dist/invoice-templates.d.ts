@@ -59,6 +59,7 @@ export declare function renderInvoice(inv: any, templateId?: string, opts?: {
     siteUrl?: string;
     brandName?: string;
     watermarkText?: string;
+    viralFooter?: boolean;
 }): string;
 /** Complete, print-ready HTML document (A4, fonts, colour-exact printing). */
 export declare function renderInvoiceDocument(inv: any, templateId?: string, opts?: {
@@ -68,5 +69,6 @@ export declare function renderInvoiceDocument(inv: any, templateId?: string, opt
     siteUrl?: string;
     brandName?: string;
     watermarkText?: string;
+    viralFooter?: boolean;
 }): string;
 export declare function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any;

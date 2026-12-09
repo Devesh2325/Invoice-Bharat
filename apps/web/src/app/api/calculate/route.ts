@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { calculateDocument, DiscountType, RoundingMode } from '@invoice/core';
-import { handleErrors, json } from '@/lib/server/api-helpers';
+import { handleErrors, isRateLimited, json } from '@/lib/server/api-helpers';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +37,10 @@ const CalculationRequestSchema = z.object({
 /**
  * Public calculation status check.
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  if (isRateLimited(request, 'calculate-get', 60, 60 * 1000)) {
+    return json({ error: 'Too many requests. Please slow down.' }, 429);
+  }
   return json({
     ok: true,
     status: 'active',
@@ -52,6 +55,9 @@ export async function GET() {
  * Computes exact financial totals, line items, and GST/tax breakdown using decimal.js on the backend.
  */
 export async function POST(request: NextRequest) {
+  if (isRateLimited(request, 'calculate-post', 120, 60 * 1000)) {
+    return json({ error: 'Calculation rate limit exceeded. Please try again shortly.' }, 429);
+  }
   return handleErrors(async () => {
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== 'object') {

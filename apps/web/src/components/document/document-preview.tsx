@@ -3,6 +3,7 @@
 import React, { useRef, useMemo, useState, useEffect } from 'react';
 import { DocumentModel, getCurrencyTaxProfile, PLANS, PlanId } from '@invoice/core';
 import { getBrandDisplayHost, getSiteUrl, siteConfig } from '@/config/site';
+import { VIRAL_ATTRIBUTION_CONFIG } from '@/config/plans';
 import { useTenant } from '@/lib/auth/tenant-context';
 import {
   renderInvoiceDocument,
@@ -91,6 +92,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       preview: !isPrintOnly,
       override: customAccent ? { accent: customAccent } : undefined,
       watermark: effectiveShowWatermark,
+      viralFooter: VIRAL_ATTRIBUTION_CONFIG.enabledOnFreeTier,
       siteUrl: getSiteUrl(),
       brandName: siteConfig.brandName,
     };

@@ -691,7 +691,7 @@ export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
     };
     const x = { inv, t, C, m, loc, opts };
     const S = party(x, inv.seller, 19), a = t.accent, pp = t.paper;
-    const watermarkFooter = hasWatermark
+    const watermarkFooter = hasWatermark && opts.viralFooter !== false
         ? d('margin-top:24px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#64748b;', d('display:flex;align-items:center;gap:5px;', `Made with <b>${esc(brandName)} Free</b> &bull; <a href="${esc(resolvedUrl)}" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:underline;font-weight:600;">${esc(displayHost)}</a>`) +
             d('font-size:9.5px;font-weight:600;color:#94a3b8;', 'Upgrade to remove watermark'))
         : '';
