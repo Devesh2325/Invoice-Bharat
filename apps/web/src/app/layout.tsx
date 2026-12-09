@@ -1,15 +1,21 @@
 import type { Metadata, Viewport } from 'next';
+import dynamic from 'next/dynamic';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { siteConfig, isTodoPlaceholder } from '@/config/site';
 import { resolveRequestSiteUrl } from '@/lib/seo/request-origin';
+import { fitMetaDescription } from '@/lib/seo/metadata';
 import { TenantProvider } from '@/lib/auth/tenant-context';
 import { PlatformProvider } from '@/lib/platform/platform-provider';
 import { ThemeProvider } from '@/lib/theme/theme-provider';
 import { I18nProvider } from '@/lib/i18n/i18n-context';
 import { Toaster } from '@/components/ui/toaster';
-import { CommandPalette } from '@/components/ui/command-palette';
 import { NavigationProgress } from '@/components/layout/navigation-progress';
+
+const CommandPalette = dynamic(
+  () => import('@/components/ui/command-palette').then((mod) => mod.CommandPalette),
+  { ssr: false }
+);
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
@@ -19,6 +25,7 @@ export function generateMetadata(): Metadata {
   const authorName = isTodoPlaceholder(siteConfig.legalEntityName)
     ? `${siteConfig.brandName} Team`
     : siteConfig.legalEntityName;
+  const desc = fitMetaDescription(siteConfig.description, 160);
 
   return {
     metadataBase: new URL(siteUrl),
@@ -27,7 +34,7 @@ export function generateMetadata(): Metadata {
       default: titleDefault,
       template: `%s | ${siteConfig.brandName}`,
     },
-    description: siteConfig.description,
+    description: desc,
     keywords: [
       'invoice generator',
       'gst invoice',
@@ -37,12 +44,9 @@ export function generateMetadata(): Metadata {
       'pdf invoice',
     ],
     authors: [{ name: authorName }],
-    alternates: {
-      canonical: '/',
-    },
     openGraph: {
       title: titleDefault,
-      description: siteConfig.description,
+      description: desc,
       url: siteUrl,
       siteName: siteConfig.brandName,
       type: 'website',
@@ -58,7 +62,7 @@ export function generateMetadata(): Metadata {
     twitter: {
       card: 'summary_large_image',
       title: titleDefault,
-      description: siteConfig.description,
+      description: desc,
       images: ['/opengraph-image'],
     },
   };

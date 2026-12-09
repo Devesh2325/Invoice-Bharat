@@ -43,12 +43,20 @@ import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { getAllDocuments, saveDocument } from '@/lib/storage/indexed-db';
 import { exportDocumentToPdf, triggerPrint } from '@/lib/pdf/export-pdf';
 import { exportDocumentToCsv, exportDocumentToExcel, exportDocumentToPng } from '@/lib/export/export-document';
+import dynamic from 'next/dynamic';
 import { DocumentPreview } from './document-preview';
 import { InlineDocumentCanvas } from './inline-document-canvas';
 import { InvoiceOptionsBar } from './invoice-options-bar';
 import { DocumentTypeSelector } from './document-type-selector';
-import { ShareInvoiceModal } from '@/components/modals/share-invoice-modal';
-import { UpgradePlanModal } from '@/components/modals/upgrade-plan-modal';
+
+const ShareInvoiceModal = dynamic(
+  () => import('@/components/modals/share-invoice-modal').then((mod) => mod.ShareInvoiceModal),
+  { ssr: false }
+);
+const UpgradePlanModal = dynamic(
+  () => import('@/components/modals/upgrade-plan-modal').then((mod) => mod.UpgradePlanModal),
+  { ssr: false }
+);
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';

@@ -1,16 +1,34 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { ADMIN_COOKIE, getSessionSecret, isValidAdminSession } from '@/lib/auth/admin-session';
+import { getCanonicalRedirectUrl } from '@/lib/seo/canonical-redirect';
 
-/** Blocks every admin page on the server unless the request has a valid signed session. */
+/** Handles canonical host redirects (when env-enabled in prod), embed CSP headers, and admin authentication. */
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+
+  const canonicalTarget = getCanonicalRedirectUrl({
+    method: request.method,
+    pathname,
+    search,
+    hostHeader: request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.host,
+    env: process.env,
+  });
+  if (canonicalTarget) {
+    return NextResponse.redirect(canonicalTarget, 308);
+  }
+
   if (pathname === '/embed') return embedResponse(request);
-  if (pathname === '/admin/login') return NextResponse.next();
 
-  const authorized = await isValidAdminSession(request.cookies.get(ADMIN_COOKIE)?.value, getSessionSecret());
-  if (authorized) return NextResponse.next();
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    if (pathname === '/admin/login') return NextResponse.next();
 
-  return NextResponse.redirect(new URL('/admin/login', request.url));
+    const authorized = await isValidAdminSession(request.cookies.get(ADMIN_COOKIE)?.value, getSessionSecret());
+    if (authorized) return NextResponse.next();
+
+    return NextResponse.redirect(new URL('/admin/login', request.url));
+  }
+
+  return NextResponse.next();
 }
 
 /**
@@ -36,5 +54,5 @@ async function embedResponse(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin', '/admin/:path*', '/embed'],
+  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico).*)'],
 };

@@ -1,8 +1,6 @@
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
-
 /** Renders the finished invoice to a canvas, after its template's font has loaded. */
 export async function captureInvoice(elementId: string): Promise<HTMLCanvasElement> {
+  const html2canvas = (await import('html2canvas')).default;
   const element =
     document.getElementById(elementId) ||
     document.getElementById('invoice-pdf-export-sheet') ||
@@ -46,7 +44,10 @@ export async function captureInvoice(elementId: string): Promise<HTMLCanvasEleme
 }
 
 export async function exportDocumentToPdf(elementId: string, filename: string): Promise<void> {
-  const canvas = await captureInvoice(elementId);
+  const [{ jsPDF }, canvas] = await Promise.all([
+    import('jspdf'),
+    captureInvoice(elementId),
+  ]);
 
   const imgData = canvas.toDataURL('image/png');
   const pdf = new jsPDF({

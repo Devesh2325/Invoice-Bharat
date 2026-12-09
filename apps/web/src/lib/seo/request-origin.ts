@@ -3,7 +3,8 @@ import { getSiteUrl } from '@/config/site';
 
 /** Resolves the public origin for metadata, canonical links, sitemap and robots. */
 export function resolveRequestSiteUrl(): string {
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
+  const isPreview = process.env.VERCEL_ENV === 'preview';
+  if (!isPreview && process.env.NEXT_PUBLIC_SITE_URL) {
     return getSiteUrl();
   }
   try {

@@ -77,7 +77,7 @@ export const SITE_CONFIG = {
     shortName: SHORT_NAME,
     tagline: envTagline || 'GST & Multi-Currency Invoice Generator',
     description: envDescription ||
-        'Create tax invoices, estimates, purchase orders and credit notes with automatic GST, VAT or sales tax calculations, UPI payment QR codes, and PDF/Excel downloads.',
+        'Create GST, VAT & sales tax invoices, estimates, and purchase orders with UPI payment QR codes and instant PDF/Excel export.',
     legalEntityName: envLegalEntity || 'TODO_OWNER: Legal Entity Name',
     siteUrl: getSiteUrl(),
     brandDomain: getBrandDisplayHost(),
