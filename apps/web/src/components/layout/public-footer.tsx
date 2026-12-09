@@ -17,8 +17,10 @@ const GROUPS = [
     ],
   },
   {
-    title: 'Resources',
+    title: 'Resources & Tools',
     links: [
+      { label: 'GST Calculator', href: '/tools/gst-calculator' },
+      { label: 'Invoice Number Generator', href: '/tools/invoice-number-generator' },
       { label: 'Blog', href: '/blog' },
       { label: 'FAQ', href: '/faq' },
       { label: 'Contact Support', href: '/contact' },

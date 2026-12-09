@@ -3,33 +3,42 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { BlogApi, SEEDED_BLOG_POSTS } from '@invoice/api';
-import { BlogPost } from '@invoice/core';
+import { APP_CONFIG, BlogPost } from '@invoice/core';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { Sparkles, Search, Clock, ArrowRight, User, FilePlus } from 'lucide-react';
-import { APP_CONFIG } from '@invoice/core';
+import { Card } from '@/components/ui/card';
+import { Search, Clock, ArrowRight, FilePlus } from 'lucide-react';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { loadPublishedBlog } from '@/lib/platform/blog-sync';
 
-export default function BlogIndexPage() {
-  const [posts, setPosts] = useState<BlogPost[]>(() => {
-    try {
-      return BlogApi.getPublishedPosts();
-    } catch {
-      return SEEDED_BLOG_POSTS;
-    }
-  });
+const DEPRECATED_SEED_IDS = new Set(SEEDED_BLOG_POSTS.map((p) => p.id));
 
+function mergePosts(base: BlogPost[], runtime: BlogPost[]): BlogPost[] {
+  const bySlug = new Map<string, BlogPost>();
+  for (const post of base) {
+    bySlug.set(post.slug, post);
+  }
+  for (const post of runtime) {
+    if (DEPRECATED_SEED_IDS.has(post.id)) continue;
+    if (!bySlug.has(post.slug)) {
+      bySlug.set(post.slug, post);
+    }
+  }
+  return Array.from(bySlug.values());
+}
+
+export default function BlogIndexClient({ initialPosts = [] }: { initialPosts?: BlogPost[] }) {
+  const [posts, setPosts] = useState<BlogPost[]>(initialPosts);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [search, setSearch] = useState<string>('');
 
   useEffect(() => {
     const refresh = () => {
       try {
-        setPosts(BlogApi.getPublishedPosts());
+        const dynamicPosts = BlogApi.getPublishedPosts();
+        setPosts(mergePosts(initialPosts, dynamicPosts));
       } catch {}
     };
     refresh();
@@ -40,18 +49,22 @@ export default function BlogIndexPage() {
       window.removeEventListener('invoice-blog-updated', refresh);
       window.removeEventListener('storage', refresh);
     };
-  }, []);
+  }, [initialPosts]);
 
-  const categories = ['all', 'GST & Taxes', 'Fintech & Payments', 'Billing Guides', 'Business Growth'];
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(posts.map((p) => p.category)));
+    return ['all', ...unique];
+  }, [posts]);
 
   const filteredPosts = useMemo(() => {
     return posts.filter((p) => {
       const matchCat = selectedCategory === 'all' || p.category === selectedCategory;
+      const q = search.trim().toLowerCase();
       const matchSearch =
-        search === '' ||
-        p.title.toLowerCase().includes(search.toLowerCase()) ||
-        p.excerpt.toLowerCase().includes(search.toLowerCase()) ||
-        p.tags.some((t) => t.toLowerCase().includes(search.toLowerCase()));
+        q === '' ||
+        p.title.toLowerCase().includes(q) ||
+        p.excerpt.toLowerCase().includes(q) ||
+        p.tags.some((t) => t.toLowerCase().includes(q));
       return matchCat && matchSearch;
     });
   }, [posts, selectedCategory, search]);
@@ -66,23 +79,23 @@ export default function BlogIndexPage() {
         <div className="text-center space-y-3 max-w-2xl mx-auto">
           <Badge variant="outline" className="text-sm">{APP_CONFIG.brandName} Knowledge Base</Badge>
           <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-foreground">
-            Invoicing, Tax Compliance & Fintech Guides
+            Invoicing, GST &amp; Small-Business Guides
           </h1>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Practical insights on GST law, digital payment rails, multi-currency accounting, and business cash-flow management.
+            Practical tutorials on Indian GST invoice rules, CGST/SGST vs IGST splits, HSN/SAC codes, invoice numbering, and UPI QR billing.
           </p>
         </div>
 
-        {/* Featured Post Card */}
         {featured && (
           <div className="rounded-xl border border-border bg-card p-6 sm:p-10 shadow-xl relative overflow-hidden group hover:border-primary/50 transition-all">
             <div className="max-w-3xl space-y-4">
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <Badge variant="default" className="text-sm font-bold">
                   Featured Guide
                 </Badge>
                 <span className="text-sm text-primary font-semibold">{featured.category}</span>
-                <span className="text-sm text-muted-foreground">• {featured.readingTimeMinutes} min read</span>
+                <span className="text-sm text-muted-foreground">&bull; {featured.readingTimeMinutes} min read</span>
+                <span className="text-sm text-muted-foreground">&bull; {featured.publishedAt}</span>
               </div>
 
               <Link href={`/blog/${featured.slug}`}>
@@ -116,14 +129,14 @@ export default function BlogIndexPage() {
           </div>
         )}
 
-        {/* Filters & Search */}
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-border">
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             {categories.map((cat) => (
               <button
                 key={cat}
+                type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all capitalize ${
+                className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${
                   selectedCategory === cat
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -135,8 +148,9 @@ export default function BlogIndexPage() {
           </div>
 
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <Input
+              aria-label="Search blog guides"
               placeholder="Search guides, tags..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -145,7 +159,6 @@ export default function BlogIndexPage() {
           </div>
         </div>
 
-        {/* Posts Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredPosts.map((post) => (
             <Card
@@ -156,7 +169,7 @@ export default function BlogIndexPage() {
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-semibold text-primary">{post.category}</span>
                   <span className="text-muted-foreground flex items-center gap-1">
-                    <Clock className="h-3 w-3" /> {post.readingTimeMinutes}m
+                    <Clock className="h-3 w-3" aria-hidden="true" /> {post.readingTimeMinutes} min
                   </span>
                 </div>
 
@@ -171,36 +184,38 @@ export default function BlogIndexPage() {
                 </p>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-border flex items-center justify-between text-sm">
-                <div className="text-muted-foreground text-sm">
-                  By {post.author.name}
-                </div>
+              <div className="pt-4 mt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+                <div>{post.author.name} &bull; {post.publishedAt}</div>
                 <Link
                   href={`/blog/${post.slug}`}
                   className="text-primary font-bold flex items-center gap-1 group-hover:underline text-sm"
                 >
-                  Read <ArrowRight className="h-3 w-3" />
+                  Read <ArrowRight className="h-3 w-3" aria-hidden="true" />
                 </Link>
               </div>
             </Card>
           ))}
         </div>
 
-        {/* Clear Next-Step Action Banner */}
         <div className="p-8 sm:p-10 rounded-xl bg-muted/30 border border-border text-center space-y-4">
           <h2 className="text-2xl font-semibold text-foreground">Put these guides into practice</h2>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            Create high-precision GST invoices with automatic tax splitting and verified UPI QR codes right now.
+            Create formatted GST invoices with automatic tax splitting and browser-generated UPI QR codes right now.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link href="/create">
               <Button size="sm" className="font-bold text-sm bg-primary text-primary-foreground">
-                <FilePlus className="w-3.5 h-3.5 mr-1.5" /> Create Invoice Free
+                <FilePlus className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" /> Create Invoice Free
               </Button>
             </Link>
-            <Link href="/templates">
+            <Link href="/tools/gst-calculator">
               <Button variant="outline" size="sm" className="font-bold text-sm">
-                Browse Templates
+                Open GST Calculator
+              </Button>
+            </Link>
+            <Link href="/tools/invoice-number-generator">
+              <Button variant="outline" size="sm" className="font-bold text-sm">
+                Invoice Number Generator
               </Button>
             </Link>
           </div>

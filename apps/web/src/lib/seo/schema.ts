@@ -87,7 +87,9 @@ export function buildArticleSchema(siteUrl: string, post: BlogPost) {
     dateModified: post.updatedAt || post.publishedAt,
     author: {
       '@type': 'Person',
-      name: post.author || `${siteConfig.brandName} Editorial Team`,
+      name:
+        (typeof post.author === 'string' ? post.author : post.author?.name) ||
+        `${siteConfig.brandName} Editorial Team`,
     },
     publisher: {
       '@type': 'Organization',

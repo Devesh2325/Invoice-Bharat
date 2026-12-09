@@ -26,7 +26,7 @@ import {
   Layers,
 } from 'lucide-react';
 
-export default function TemplateDetailPage() {
+export default function TemplateDetailPage({ guideSlot }: { guideSlot?: React.ReactNode }) {
   const params = useParams();
   const slug = (params?.slug as string) || '';
 
@@ -40,7 +40,7 @@ export default function TemplateDetailPage() {
     // If not found in static, check if standard blank
     if (slug === 'blank' || slug === 'blank_invoice') {
       const blankMeta = TEMPLATES.modern;
-      return <TemplateDetailView template={{ ...blankMeta, name: 'Blank Invoice Template', id: 'modern' }} />;
+      return <TemplateDetailView template={{ ...blankMeta, name: 'Blank Invoice Template', id: 'modern' }} guideSlot={guideSlot} />;
     }
     return (
       <div className="min-h-screen flex flex-col font-sans">
@@ -61,10 +61,10 @@ export default function TemplateDetailPage() {
     );
   }
 
-  return <TemplateDetailView template={template} />;
+  return <TemplateDetailView template={template} guideSlot={guideSlot} />;
 }
 
-function TemplateDetailView({ template }: { template: DocumentTemplateMeta }) {
+function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplateMeta; guideSlot?: React.ReactNode }) {
   const router = useRouter();
   const isFree = isTemplateAllowedForPlan('starter', template.id);
   const primaryColor = template.defaultTokens.primaryColor || '#1D4ED8';
@@ -504,6 +504,8 @@ function TemplateDetailView({ template }: { template: DocumentTemplateMeta }) {
             </div>
           </div>
         </section>
+
+        {guideSlot}
       </main>
 
       <PublicFooter />
