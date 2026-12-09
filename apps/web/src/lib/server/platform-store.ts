@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import { MongoClient, type Collection as MongoCollection } from 'mongodb';
+import { SITE_CONFIG } from '@invoice/core';
 
 /**
  * Data the whole platform shares: enquiries, plan settings and the workspace directory. Unlike the
@@ -186,11 +187,14 @@ function getDriver(): Driver {
   if (driver) return driver;
   const endpoint = process.env.APPWRITE_ENDPOINT || process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || '';
   const project = process.env.APPWRITE_PROJECT_ID || process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || '';
-  const database = process.env.APPWRITE_DATABASE_ID || process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || 'invoxa_main';
+  const database =
+    process.env.APPWRITE_DATABASE_ID ||
+    process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID ||
+    SITE_CONFIG.internal.appwriteDatabaseId;
   const key = process.env.APPWRITE_API_KEY || '';
 
   if (process.env.MONGODB_URI) {
-    driver = mongoDriver(process.env.MONGODB_URI, process.env.MONGODB_DB || 'invoxa');
+    driver = mongoDriver(process.env.MONGODB_URI, process.env.MONGODB_DB || SITE_CONFIG.internal.mongoDatabase);
   } else if (endpoint && project && key) {
     driver = appwriteDriver(endpoint, project, database, key);
   } else if (process.env.NODE_ENV !== 'production') {

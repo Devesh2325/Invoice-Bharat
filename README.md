@@ -1,4 +1,4 @@
-# BillCraft — Production-Ready Multi-Tenant Invoice Generator
+# Invoice Generator — Multi-Tenant GST & Global Invoicing Web App
 
 A complete, production-ready, multi-tenant, white-label Invoice Generator web application built with Next.js App Router, TypeScript, Tailwind CSS, Decimal.js, IndexedDB, and Supabase.
 

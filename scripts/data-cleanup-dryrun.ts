@@ -4,7 +4,7 @@
  * Implements Requirement 10:
  * - Takes a full backup/export before any mutation
  * - Lists all records marked for deletion (dry-run mode)
- * - Guarantees Super Admin account (admin@invoxa.io) is preserved with original ID & credentials
+ * - Guarantees Super Admin account (APP_CONFIG.superAdmin.email) is preserved with original ID & credentials
  * - Preserves core APP_CONFIG and plan matrices
  * - Prepares minimal isolated demo seed for /demo sandbox
  * - Requires explicit confirmation / --execute flag to apply deletions
@@ -108,7 +108,7 @@ export function runDataCleanupDryRun(execute: boolean = false): CleanupPlan {
     preservedConfigs: [
       'packages/core/src/config/app-config.ts (APP_CONFIG)',
       'Plans Matrix (Anonymous, Starter Free Trial, Pro, Enterprise)',
-      'Super Admin Account Credentials (admin@invoxa.io)',
+      `Super Admin Account Credentials (${APP_CONFIG.superAdmin.email})`,
       'Standard GST & HSN calculation algorithms',
       '17 Structural Invoice Templates',
     ],
@@ -143,7 +143,7 @@ const isExecute = process.argv.includes('--execute');
 const result = runDataCleanupDryRun(isExecute);
 
 console.log('================================================================');
-console.log('         INVOXA DATA CLEANUP & BACKUP REPORT (DRY-RUN)          ');
+console.log(`         ${APP_CONFIG.brandName.toUpperCase()} DATA CLEANUP & BACKUP REPORT (DRY-RUN)          `);
 console.log('================================================================');
 console.log(`Timestamp: ${result.timestamp}`);
 console.log(`Full Backup Written To: ${result.backupFilePath}`);

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('BillCraft Invoice Generator E2E Workflows', () => {
+test.describe('Invoice Generator E2E Workflows', () => {
   test('1. Anonymous user creates an invoice', async ({ page }) => {
     await page.goto('/create');
     await expect(page.getByRole('heading', { name: /Document Details/i })).toBeVisible();

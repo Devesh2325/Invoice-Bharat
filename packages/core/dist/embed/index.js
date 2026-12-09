@@ -4,15 +4,15 @@ import { getCurrencyConfig, getCurrencyTaxProfile } from '../types/currency';
 /** Messages exchanged between the /embed page and the site hosting it. */
 export const EMBED_MESSAGES = {
     /** Embed to host, sent once the editor can receive messages. Carries no invoice data. */
-    ready: 'invoxa:ready',
+    ready: 'invoice:ready',
     /** Host to embed. Names the host's origin and optionally prefills the invoice. */
-    init: 'invoxa:init',
+    init: 'invoice:init',
     /** Embed to host, after every edit. */
-    change: 'invoxa:change',
+    change: 'invoice:change',
     /** Embed to host, when the user clicks Save. */
-    save: 'invoxa:save',
+    save: 'invoice:save',
     /** Embed to host, when a prefill was rejected. */
-    error: 'invoxa:error',
+    error: 'invoice:error',
 };
 const text = (max = 300) => z.string().trim().max(max);
 const amount = z.number().finite().min(0).max(1e12);

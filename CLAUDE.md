@@ -1,6 +1,6 @@
-# Invoxa project guide
+# Project guide
 
-Invoxa (older name: BillCraft) is an invoicing SaaS for Indian GST and international tax. It is a pnpm and Turborepo monorepo with a Next.js 14 web app and a separate Flutter mobile app.
+This repository is an invoicing SaaS for Indian GST and international tax. The active brand name and site URL are centralized in `packages/core/src/config/site.ts` (re-exported by `apps/web/src/config/site.ts`). See `RENAME.md` for future brand renames. It is a pnpm and Turborepo monorepo with a Next.js 14 web app and a separate Flutter mobile app.
 
 **Trust the code over `README.md` and `docs/`.** Those files describe a Supabase and Row Level Security architecture that the app mostly does not use. See [Stale documentation](#stale-documentation).
 
@@ -68,7 +68,7 @@ Appwrite stores each record as a few indexed attributes plus the full object as 
 
 Enquiries, plan settings and the workspace directory must be the same for everyone, so they live on the server rather than in browser storage: `lib/server/platform-store.ts`, used by `app/api/inquiries`, `app/api/platform`, `app/api/workspaces` and `app/api/admin/*`.
 
-- **Storage:** MongoDB through `MONGODB_URI`, in the `platform_records` collection. `MONGODB_DB` picks the database (`invoxa` by default, so set `invoxa_dev` locally). If that isn't set it can use Appwrite through `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID` and `APPWRITE_API_KEY`, set up with `pnpm setup:platform`. With neither, it uses `apps/web/.data/platform-store.json` in development and returns 503 in production, so pages can say it isn't connected.
+- **Storage:** MongoDB through `MONGODB_URI`, in the `platform_records` collection. `MONGODB_DB` picks the database (defaults from `SITE_CONFIG.internal.mongoDatabase`, so set a separate DB locally). If that isn't set it can use Appwrite through `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID` and `APPWRITE_API_KEY`, set up with `pnpm setup:platform`. With neither, it uses `apps/web/.data/platform-store.json` in development and returns 503 in production, so pages can say it isn't connected.
 - **Env names:** setting `NEXT_PUBLIC_APPWRITE_*` on the site would also switch `TenantApi` to Appwrite in every browser, so don't.
 - **Admin routes:** middleware only guards `/admin` pages, so every `/api/admin/*` route must call `isAdminRequest` itself (except login and logout).
 - **Plans:** `applyPlanOverrides` updates `PLANS` and `APP_CONFIG.plans` in place. `PlatformProvider` loads the settings, and components that show plan values call `usePlatformPlans()` to re-render.
@@ -138,7 +138,7 @@ Pages are written in English. `lib/i18n/dom-translator.ts` swaps visible text fo
 
 ### Embedding
 
-Other sites add the editor with `public/embed.js`, which frames `/embed`. The guide is `/dashboard/developers` ("Integration Docs"), shown only on plans where `canUseIntegrationDocs` is true, with samples per code stack in `lib/integration/stacks.ts`. `/integrations` and `/white-label` are the public pages that sell these features. Access is enforced by embed keys (`lib/server/embed-keys.ts`): middleware sets `frame-ancestors` on `/embed` to the websites approved for a valid key on a plan with integrations, and to `'self'` otherwise, so browsers refuse to show it elsewhere. `DocumentBuilder` with the `embed` prop ignores the visitor's workspace and doesn't save locally. Invoice data is only posted to the origin that sent `invoxa:init`. The message names and prefill schema are in `core/src/embed`. Prefills can't set totals or unlock paid templates. There's no REST API.
+Other sites add the editor with `/embed.js` (`src/app/embed.js/route.ts`), which frames `/embed`. The guide is `/dashboard/developers` ("Integration Docs"), shown only on plans where `canUseIntegrationDocs` is true, with samples per code stack in `lib/integration/stacks.ts`. `/integrations` and `/white-label` are the public pages that sell these features. Access is enforced by embed keys (`lib/server/embed-keys.ts`): middleware sets `frame-ancestors` on `/embed` to the websites approved for a valid key on a plan with integrations, and to `'self'` otherwise, so browsers refuse to show it elsewhere. `DocumentBuilder` with the `embed` prop ignores the visitor's workspace and doesn't save locally. Invoice data is only posted to the origin that sent `invoice:init`. The message names and prefill schema are in `core/src/embed`. Prefills can't set totals or unlock paid templates. There's no REST API.
 
 ## Conventions
 
@@ -178,7 +178,7 @@ Found by reading the code. Confirm each one before relying on it or fixing it.
 | The docs say | The code does |
 | --- | --- |
 | Supabase with Row Level Security is the backend | Appwrite and `localStorage`; Supabase is partial |
-| The product is BillCraft | `APP_CONFIG` says Invoxa |
+| The product uses a single brand string | Brand/site config lives in `packages/core/src/config/site.ts` and `SITE_CONFIG` |
 | 8 templates | 18 to choose from in `TEMPLATES`, 21 designs in `INVOICE_TEMPLATES` |
 | Native mobile is deferred | `apps/mobile_flutter` exists |
 | The env reference is complete | Appwrite and super admin variables are missing from it |

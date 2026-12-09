@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { FileText, Lock, Mail, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { usePlatformPlans } from '@/lib/platform/platform-provider';
-import { APP_CONFIG } from '@invoice/core';
+import { siteConfig } from '@/config/site';
+import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { hashPassword, isHashedPassword, verifyPassword } from '@/lib/auth/password';
 import { adoptWorkspace } from '@/lib/platform/workspace-sync';
 import { syncWorkspaceData } from '@/lib/platform/data-sync';
@@ -152,9 +153,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex flex-col justify-center items-center p-6 font-sans">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <Link href="/" className="inline-flex items-center gap-2 font-semibold text-2xl text-primary tracking-tight">
-            <FileText className="h-6 w-6 text-primary" />
-            <span>{APP_CONFIG.brandName}</span>
+          <Link href="/" className="inline-flex justify-center">
+            <BrandWordmark name={siteConfig.brandName} size="lg" />
           </Link>
           <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Sign in to your Workspace</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">

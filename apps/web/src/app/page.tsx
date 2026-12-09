@@ -165,11 +165,11 @@ const HIGHLIGHTED_FEATURES = [
 const FAQS = [
   {
     q: 'Can I create an invoice without signing up or creating an account?',
-    a: 'Yes, absolutely! You can immediately use Invoxa without signing in. Simply enter your bill-to details, line items, and taxes, and click Download PDF or Print. Create a free account only when you want to save customer profiles, product catalogs, and invoice history.',
+    a: `Yes, absolutely! You can immediately use ${APP_CONFIG.brandName} without signing in. Simply enter your bill-to details, line items, and taxes, and click Download PDF or Print. Create a free account only when you want to save customer profiles, product catalogs, and invoice history.`,
   },
   {
-    q: 'How does Indian GST calculation work in Invoxa?',
-    a: 'When billing in INR, Invoxa checks the supplier state and customer state. If both states match, it splits the tax into 50% CGST and 50% SGST. If they differ, it applies IGST. You can also customize HSN codes, discount modes, and round-offs.',
+    q: `How does Indian GST calculation work in ${APP_CONFIG.brandName}?`,
+    a: `When billing in INR, ${APP_CONFIG.brandName} checks the supplier state and customer state. If both states match, it splits the tax into 50% CGST and 50% SGST. If they differ, it applies IGST. You can also customize HSN codes, discount modes, and round-offs.`,
   },
   {
     q: 'What happens after I sign up for an account?',
@@ -177,10 +177,10 @@ const FAQS = [
   },
   {
     q: 'Can customers pay me via UPI through the invoice?',
-    a: 'Yes! When you input your UPI ID or VPA (e.g. yourname@upi), Invoxa generates an interactive, compliant UPI QR code embedded directly onto the PDF. Customers on mobile or paper can scan it with GPay, PhonePe, Paytm, or BHIM to pay immediately.',
+    a: `Yes! When you input your UPI ID or VPA (e.g. yourname@upi), ${APP_CONFIG.brandName} generates a scannable UPI QR code embedded directly onto the PDF. Customers on mobile or paper can scan it with GPay, PhonePe, Paytm, or BHIM to pay immediately.`,
   },
   {
-    q: 'Can I remove the Invoxa watermark from my invoices?',
+    q: `Can I remove the ${APP_CONFIG.brandName} watermark from my invoices?`,
     a: 'Free invoices include a discreet watermark. When you upgrade to our Professional or Enterprise plan, watermarks are completely removed from all generated PDFs and shared links.',
   },
 ];
@@ -238,7 +238,7 @@ export default function LandingPage() {
         'Instant PDF generation & browser printing',
         'Automatic GST (CGST/SGST/IGST) math',
         'UPI QR code scan-and-pay support',
-        'Standard Invoxa watermark',
+        `Standard ${APP_CONFIG.brandName} watermark`,
         '1 Workspace user',
       ],
       cta: 'Start Free — No Card Needed',

@@ -4,13 +4,15 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { APP_CONFIG } from '@invoice/core';
+import { siteConfig } from '@/config/site';
+import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { useHostBrand } from '@/lib/platform/platform-provider';
 import { useTheme } from '@/lib/theme/theme-provider';
 import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
-import { FileText, Menu, X, Sun, Moon } from 'lucide-react';
+import { Menu, X, Sun, Moon } from 'lucide-react';
 
 interface PublicHeaderProps {
   className?: string;
@@ -27,7 +29,7 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
   const hostBrand = useHostBrand();
   const tenantLabel = Boolean(brandSettings?.whiteLabelEnabled && brandSettings?.businessName);
   const whiteLabel = tenantLabel || Boolean(hostBrand);
-  const brandName = tenantLabel ? brandSettings!.businessName : hostBrand?.name || APP_CONFIG.brandName;
+  const brandName = (tenantLabel ? brandSettings!.businessName : hostBrand?.name) || siteConfig.brandName;
   const brandLogo = tenantLabel ? brandSettings?.logoUrl : hostBrand?.logoUrl;
 
   const navLinks = [
@@ -42,16 +44,8 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
     <header className={`sticky top-0 z-50 border-b border-border/70 bg-background/75 backdrop-blur-xl ${className}`}>
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-8">
-          <Link href="/" className="flex shrink-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground">
-            {whiteLabel && brandLogo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={brandLogo} alt="" className="h-8 w-8 rounded-xl object-contain" />
-            ) : (
-              <span className="brand-gradient flex h-8 w-8 items-center justify-center rounded-xl text-white">
-                <FileText className="h-4 w-4" />
-              </span>
-            )}
-            <span>{brandName}</span>
+          <Link href="/" className="shrink-0">
+            <BrandWordmark name={brandName} logoUrl={whiteLabel ? brandLogo : undefined} size="md" />
           </Link>
 
           {!hideNavLinks && (

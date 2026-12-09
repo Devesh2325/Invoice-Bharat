@@ -34,13 +34,13 @@ function applySiteSettings(site?: SiteSettings) {
     const next = JSON.stringify(site.disabledTemplates.map((id) => ({ id, enabled: false })));
     if (window.localStorage.getItem('billcraft_admin_templates') !== next) {
       window.localStorage.setItem('billcraft_admin_templates', next);
-      window.dispatchEvent(new Event('invoxa-templates-updated'));
+      window.dispatchEvent(new Event('invoice-templates-updated'));
     }
   }
   if (site.generator) {
     const next = JSON.stringify(site.generator);
-    if (window.localStorage.getItem('invoxa_generator_field_settings') !== next) {
-      window.localStorage.setItem('invoxa_generator_field_settings', next);
+    if (window.localStorage.getItem('app_generator_field_settings') !== next) {
+      window.localStorage.setItem('app_generator_field_settings', next);
       window.dispatchEvent(new Event('billcraft-generator-settings-updated'));
     }
   }
@@ -110,7 +110,7 @@ export function usePlatformPlans(): number {
 }
 
 /** Announces that plan settings changed, for pages that hold their own copy. */
-export const PLANS_CHANGED_EVENT = 'invoxa-plans-changed';
+export const PLANS_CHANGED_EVENT = 'invoice-plans-changed';
 
 function hexToRgb(hex: string): [number, number, number] | null {
   const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);

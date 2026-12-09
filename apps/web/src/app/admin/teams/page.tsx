@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AdminApi, TeamApi, TenantApi } from '@invoice/api';
 import { AdminTeam, PlanId, APP_CONFIG, PLANS } from '@invoice/core';
+import { SITE_CONFIG } from '@/config/site';
 import { BrandingFields, EMPTY_BRAND, type BrandForm } from '@/components/admin/branding-fields';
 import { adminRequest, brandingOf, syncWorkspaces, updateWorkspace } from '@/lib/platform/admin-client';
 import { usePlatformPlans } from '@/lib/platform/platform-provider';
@@ -261,7 +262,7 @@ export default function AdminTeamsPage() {
         user: window.localStorage.getItem('billcraft_current_user'),
         userId: window.localStorage.getItem('billcraft_current_user_id'),
         activeTenantId: window.localStorage.getItem('billcraft_active_tenant_id'),
-        adminEmail: 'admin@invoxa.io',
+        adminEmail: SITE_CONFIG.internal.adminFallbackEmail,
         timestamp: Date.now(),
       };
       window.localStorage.setItem('billcraft_impersonator_backup', JSON.stringify(backup));

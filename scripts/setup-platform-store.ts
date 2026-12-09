@@ -8,6 +8,7 @@
  * The API key needs databases, collections, attributes, indexes and documents read and write scopes.
  */
 import { existsSync, readFileSync } from 'fs';
+import { SITE_CONFIG } from '../packages/core/src/config/site';
 
 for (const file of ['apps/web/.env.local', '.env.local']) {
   if (!existsSync(file)) continue;
@@ -19,7 +20,7 @@ for (const file of ['apps/web/.env.local', '.env.local']) {
 
 const endpoint = process.env.APPWRITE_ENDPOINT || process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT;
 const project = process.env.APPWRITE_PROJECT_ID || process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID;
-const database = process.env.APPWRITE_DATABASE_ID || process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || 'invoxa_main';
+const database = process.env.APPWRITE_DATABASE_ID || process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || SITE_CONFIG.internal.appwriteDatabaseId;
 const key = process.env.APPWRITE_API_KEY;
 const COLLECTION = 'platform_records';
 
@@ -44,7 +45,7 @@ async function ensure(label: string, path: string, body: unknown) {
 async function main() {
   const root = `/databases/${database}/collections`;
   const check = await api(`/databases/${database}`);
-  if (check.status === 404) await ensure(`database ${database}`, '/databases', { databaseId: database, name: 'Invoxa' });
+  if (check.status === 404) await ensure(`database ${database}`, '/databases', { databaseId: database, name: SITE_CONFIG.brandName });
   else if (!check.ok) throw new Error(`The API key was refused (${check.status}). Check its scopes and project.`);
 
   await ensure(`collection ${COLLECTION}`, root, {

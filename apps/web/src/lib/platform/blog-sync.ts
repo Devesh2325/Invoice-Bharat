@@ -11,7 +11,7 @@ export async function loadPublishedBlog(): Promise<void> {
     const next = JSON.stringify(posts);
     if (window.localStorage.getItem(KEY) !== next) {
       window.localStorage.setItem(KEY, next);
-      window.dispatchEvent(new Event('invoxa-blog-updated'));
+      window.dispatchEvent(new Event('invoice-blog-updated'));
     }
   } catch {
     // Keep what this browser has.

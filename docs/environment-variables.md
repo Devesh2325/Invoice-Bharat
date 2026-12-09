@@ -13,4 +13,4 @@
 | `ADMIN_SESSION_SECRET` | Signs admin sessions, at least 32 characters (server only) | Required for admin | Long random value |
 | `NODE_ENV` | Environment state (`development`, `production`, `test`) | Optional | `development` |
 
-> **Note:** When Supabase environment variables are omitted, BillCraft automatically activates its built-in development fallback adapter, enabling immediate local development and demonstration.
+> **Note:** When Supabase environment variables are omitted, the application automatically activates its built-in development fallback adapter, enabling immediate local development and demonstration.

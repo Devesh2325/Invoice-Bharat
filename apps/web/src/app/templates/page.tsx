@@ -36,8 +36,8 @@ export default function TemplateGalleryPage() {
   useEffect(() => {
     const handleUpdate = () => setDisabledIds(new Set(AdminApi.getDisabledTemplateIds()));
     handleUpdate();
-    window.addEventListener('invoxa-templates-updated', handleUpdate);
-    return () => window.removeEventListener('invoxa-templates-updated', handleUpdate);
+    window.addEventListener('invoice-templates-updated', handleUpdate);
+    return () => window.removeEventListener('invoice-templates-updated', handleUpdate);
   }, []);
 
   const activeTemplates = useMemo(() => {

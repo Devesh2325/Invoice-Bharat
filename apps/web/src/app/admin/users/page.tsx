@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AdminApi } from '@invoice/api';
 import { adminRequest, syncWorkspaces, updateWorkspace, workspaceIdForEmail } from '@/lib/platform/admin-client';
 import { AdminUser, PlanId } from '@invoice/core';
+import { SITE_CONFIG } from '@/config/site';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -87,7 +88,7 @@ export default function AdminUsersPage() {
         user: window.localStorage.getItem('billcraft_current_user'),
         userId: window.localStorage.getItem('billcraft_current_user_id'),
         activeTenantId: window.localStorage.getItem('billcraft_active_tenant_id'),
-        adminEmail: 'admin@invoxa.io',
+        adminEmail: SITE_CONFIG.internal.adminFallbackEmail,
         timestamp: Date.now(),
       };
       window.localStorage.setItem('billcraft_impersonator_backup', JSON.stringify(backup));

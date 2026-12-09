@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { APP_CONFIG } from '@invoice/core';
+import { siteConfig } from '@/config/site';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { Button } from '@/components/ui/button';
@@ -22,14 +23,14 @@ export default function TermsPage() {
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">1. Acceptance of Terms</h2>
           <p>
-            By accessing or utilizing {APP_CONFIG.brandName}, you agree to comply with and be legally bound by these Terms of Service. If you disagree with any portion of these terms, please discontinue using the platform.
+            By accessing or utilizing {siteConfig.brandName} (operated by {siteConfig.legalEntityName}), you agree to comply with and be legally bound by these Terms of Service. If you disagree with any portion of these terms, please discontinue using the platform.
           </p>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">2. Responsible Use & Accuracy</h2>
           <p>
-            You are solely responsible for ensuring the accuracy of all taxpayer identification numbers (GSTIN, PAN, VAT, SSN/EIN), billing rates, quantities, and bank account information entered on invoices generated through {APP_CONFIG.brandName}.
+            You are solely responsible for ensuring the accuracy of all taxpayer identification numbers (GSTIN, PAN, VAT, SSN/EIN), billing rates, quantities, and bank account information entered on invoices generated through {siteConfig.brandName}.
           </p>
         </section>
 
@@ -43,7 +44,7 @@ export default function TermsPage() {
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">4. Limitation of Liability</h2>
           <p>
-            {APP_CONFIG.brandName} is provided "as is" without warranty of any kind. In no event shall {APP_CONFIG.brandName} be liable for tax penalties, missed payments, or commercial disputes arising from invoice inaccuracies.
+            {siteConfig.brandName} is provided "as is" without warranty of any kind. In no event shall {siteConfig.legalEntityName} be liable for tax penalties, missed payments, or commercial disputes arising from invoice inaccuracies.
           </p>
         </section>
 

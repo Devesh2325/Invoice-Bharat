@@ -56,11 +56,17 @@ export declare function renderInvoice(inv: any, templateId?: string, opts?: {
     preview?: boolean;
     override?: any;
     watermark?: boolean;
+    siteUrl?: string;
+    brandName?: string;
+    watermarkText?: string;
 }): string;
 /** Complete, print-ready HTML document (A4, fonts, colour-exact printing). */
 export declare function renderInvoiceDocument(inv: any, templateId?: string, opts?: {
     preview?: boolean;
     override?: any;
     watermark?: boolean;
+    siteUrl?: string;
+    brandName?: string;
+    watermarkText?: string;
 }): string;
 export declare function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any;

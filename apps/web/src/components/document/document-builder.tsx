@@ -136,7 +136,7 @@ const THEME_COLOR_SWATCHES = [
   { name: 'Crimson Red', hex: '#DC2626' },
 ];
 
-const LAST_SENDER_KEY = 'invoxa_last_sender';
+const LAST_SENDER_KEY = 'app_last_sender';
 const isIndianState = (state: string) => /^\d{2} - /.test(state);
 
 const DEFAULT_PAYMENT_CONFIG: DocumentPaymentConfig = {
@@ -221,8 +221,8 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   useEffect(() => {
     const handleTplUpdate = () => setDisabledTemplateIds(new Set(AdminApi.getDisabledTemplateIds()));
     handleTplUpdate();
-    window.addEventListener('invoxa-templates-updated', handleTplUpdate);
-    return () => window.removeEventListener('invoxa-templates-updated', handleTplUpdate);
+    window.addEventListener('invoice-templates-updated', handleTplUpdate);
+    return () => window.removeEventListener('invoice-templates-updated', handleTplUpdate);
   }, []);
 
   const categorizedTemplates = useMemo(() => {
@@ -437,7 +437,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     }
     if (typeof window !== 'undefined') {
       try {
-        const stored = window.localStorage.getItem('invoxa_custom_terminology');
+        const stored = window.localStorage.getItem('app_custom_terminology');
         if (stored) return JSON.parse(stored);
       } catch {}
     }
@@ -449,7 +449,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       const updated = { ...prev, [key]: value };
       if (typeof window !== 'undefined') {
         try {
-          window.localStorage.setItem('invoxa_custom_terminology', JSON.stringify(updated));
+          window.localStorage.setItem('app_custom_terminology', JSON.stringify(updated));
         } catch {}
       }
       return updated;

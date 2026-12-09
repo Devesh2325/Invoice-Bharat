@@ -1,21 +1,17 @@
 const fs = require('fs');
 const path = require('path');
 
-// Read app-config.ts directly or parse it
-const appConfigPath = path.resolve(__dirname, '../packages/core/src/config/app-config.ts');
-let superAdminEmail = 'admin@invoxa.io';
+// Read site.ts / app-config directly
+const siteConfigPath = path.resolve(__dirname, '../packages/core/src/config/site.ts');
+let superAdminEmail = process.env.SUPER_ADMIN_EMAIL || 'admin@localhost';
 let superAdminRole = 'super_admin';
 let trialLimit = 7;
-let brandName = 'Invoxa';
+let brandName = process.env.NEXT_PUBLIC_BRAND_NAME || 'Invoice Studio';
 
 try {
-  const content = fs.readFileSync(appConfigPath, 'utf-8');
-  const emailMatch = content.match(/email:\s*'([^']+)'/);
-  if (emailMatch) superAdminEmail = emailMatch[1];
-  const brandMatch = content.match(/brandName:\s*'([^']+)'/);
+  const siteContent = fs.readFileSync(siteConfigPath, 'utf-8');
+  const brandMatch = siteContent.match(/const BRAND_NAME\s*=\s*envBrandName\s*\|\|\s*'([^']+)'/);
   if (brandMatch) brandName = brandMatch[1];
-  const limitMatch = content.match(/trialInvoiceLimit:\s*(\d+)/);
-  if (limitMatch) trialLimit = parseInt(limitMatch[1], 10);
 } catch (e) {
   // fallback defaults
 }

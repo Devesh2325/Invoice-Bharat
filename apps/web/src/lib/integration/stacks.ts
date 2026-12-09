@@ -1,3 +1,7 @@
+import { siteConfig } from '@/config/site';
+
+const SDK = siteConfig.internal.embedGlobalName;
+
 /**
  * Code samples for the Integration Docs. Every stack uses the same two steps: show the editor with
  * embed.js in the browser, then receive the finished invoice on your own server.
@@ -18,7 +22,7 @@ export const FRONTEND_STACKS: StackSample[] = [
 
 <script src="${origin}/embed.js"></script>
 <script>
-  Invoxa.mount('#invoice', {
+  ${SDK}.mount('#invoice', {
     key: 'YOUR_EMBED_KEY',
     document: {
       currency: 'USD',
@@ -47,10 +51,10 @@ const SCRIPT_URL = '${origin}/embed.js';
 
 function loadEmbed() {
   return new Promise((resolve, reject) => {
-    if (window.Invoxa) return resolve(window.Invoxa);
+    if (window.${SDK}) return resolve(window.${SDK});
     const script = document.createElement('script');
     script.src = SCRIPT_URL;
-    script.onload = () => resolve(window.Invoxa);
+    script.onload = () => resolve(window.${SDK});
     script.onerror = reject;
     document.body.appendChild(script);
   });
@@ -62,8 +66,8 @@ export function InvoiceEditor({ document: prefill, onSave }) {
   useEffect(() => {
     let instance;
     let cancelled = false;
-    loadEmbed().then((Invoxa) => {
-      if (!cancelled) instance = Invoxa.mount(container.current, { key: 'YOUR_EMBED_KEY', document: prefill, onSave });
+    loadEmbed().then((sdk) => {
+      if (!cancelled) instance = sdk.mount(container.current, { key: 'YOUR_EMBED_KEY', document: prefill, onSave });
     });
     return () => {
       cancelled = true;
@@ -88,7 +92,7 @@ export default function InvoicePage() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    const sdk = (window as any).Invoxa;
+    const sdk = (window as any).${SDK};
     if (!loaded || !sdk || !container.current) return;
     const instance = sdk.mount(container.current, {
       key: 'YOUR_EMBED_KEY',
@@ -122,7 +126,7 @@ onMounted(() => {
   const script = document.createElement('script');
   script.src = '${origin}/embed.js';
   script.onload = () => {
-    instance = window.Invoxa.mount(container.value, {
+    instance = window.${SDK}.mount(container.value, {
       key: 'YOUR_EMBED_KEY',
       document: { currency: 'USD', client: { name: 'Globex' } },
       onSave: (invoice) => emit('save', invoice),
@@ -158,7 +162,7 @@ export class InvoiceEditorComponent implements AfterViewInit, OnDestroy {
     const script = document.createElement('script');
     script.src = '${origin}/embed.js';
     script.onload = () => {
-      this.instance = (window as any).Invoxa.mount(this.container.nativeElement, {
+      this.instance = (window as any).${SDK}.mount(this.container.nativeElement, {
         key: 'YOUR_EMBED_KEY',
         document: { currency: 'USD', client: { name: 'Globex' } },
         onSave: (invoice: unknown) => this.save.emit(invoice),
@@ -181,7 +185,7 @@ export class InvoiceEditorComponent implements AfterViewInit, OnDestroy {
 add_shortcode('invoice_editor', function () {
     wp_enqueue_script('invoice-embed', '${origin}/embed.js', [], null, true);
     wp_add_inline_script('invoice-embed', "
-        Invoxa.mount('#invoice-editor', {
+        ${SDK}.mount('#invoice-editor', {
             key: 'YOUR_EMBED_KEY',
             onSave: function (invoice) {
                 fetch('" . esc_url_raw(rest_url('my-site/v1/invoices')) . "', {

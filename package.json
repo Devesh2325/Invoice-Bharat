@@ -2,8 +2,9 @@
   "name": "invoice-generator-monorepo",
   "private": true,
   "scripts": {
+    "check:brand": "node scripts/check-brand.mjs",
     "dev": "turbo run dev",
-    "build": "turbo run build",
+    "build": "pnpm check:brand && turbo run build",
     "lint": "turbo run lint",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",

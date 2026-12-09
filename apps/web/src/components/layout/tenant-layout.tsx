@@ -11,6 +11,7 @@ import { NotificationCenter } from '@/components/ui/notification-center';
 import { PlanBadge } from '@/components/ui/plan-badge';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { useTheme } from '@/lib/theme/theme-provider';
+import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { APP_CONFIG } from '@invoice/core';
 import { TeamApi } from '@invoice/api';
 import {
@@ -24,7 +25,6 @@ import {
   Settings,
   Plus,
   LogOut,
-  Sparkles,
   ChevronDown,
   Menu,
   X,
@@ -83,7 +83,7 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
             'billcraft_current_user',
             JSON.stringify({
               id: 'admin_master',
-              email: 'admin@invoxa.io',
+              email: APP_CONFIG.superAdmin.email,
               name: 'Platform Administrator',
             })
           );
@@ -207,19 +207,8 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
       <div className="flex-1 flex flex-col md:flex-row">
         {/* Mobile Top Header */}
       <div className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-50">
-        <div className="flex items-center gap-2 min-w-0">
-          {brandSettings?.logoUrl ? (
-            <img
-              src={brandSettings.logoUrl}
-              alt={brandName}
-              className="h-6 w-auto max-w-[90px] object-contain rounded"
-            />
-          ) : (
-            <Sparkles className="h-5 w-5 text-primary shrink-0" />
-          )}
-          <span className="font-semibold text-lg text-primary tracking-tight truncate">
-            {brandName}
-          </span>
+        <div className="min-w-0 truncate">
+          <BrandWordmark name={brandName} logoUrl={brandSettings?.logoUrl} size="sm" />
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <PlanBadge />
@@ -249,19 +238,8 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
         <div className="p-4 space-y-4 overflow-y-auto">
           {/* Logo & App Brand */}
           <div className="flex items-center justify-between px-2 pt-1 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <Link href="/dashboard" className="flex items-center gap-2 min-w-0">
-              {brandSettings?.logoUrl ? (
-                <img
-                  src={brandSettings.logoUrl}
-                  alt={brandName}
-                  className="h-7 w-auto max-w-[120px] object-contain rounded shrink-0"
-                />
-              ) : (
-                <Sparkles className="h-6 w-6 text-primary shrink-0" />
-              )}
-              <span className="font-semibold text-lg text-primary tracking-tight truncate">
-                {brandName}
-              </span>
+            <Link href="/dashboard" className="min-w-0 truncate">
+              <BrandWordmark name={brandName} logoUrl={brandSettings?.logoUrl} size="md" />
             </Link>
             <Badge variant="outline" className="text-xs text-slate-600 dark:text-slate-400 font-mono shrink-0">
               {tenantCurrency}

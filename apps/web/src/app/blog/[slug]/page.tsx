@@ -43,10 +43,10 @@ export default function BlogPostPage() {
     };
     refresh();
     void loadPublishedBlog();
-    window.addEventListener('invoxa-blog-updated', refresh);
+    window.addEventListener('invoice-blog-updated', refresh);
     window.addEventListener('storage', refresh);
     return () => {
-      window.removeEventListener('invoxa-blog-updated', refresh);
+      window.removeEventListener('invoice-blog-updated', refresh);
       window.removeEventListener('storage', refresh);
     };
   }, [slug]);

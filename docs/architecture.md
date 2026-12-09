@@ -1,6 +1,6 @@
 # Architecture Overview
 
-BillCraft is an enterprise-grade, multi-tenant, white-label Invoice Generator web application built on modern, resilient web architecture.
+This platform is an enterprise-grade, multi-tenant, white-label Invoice Generator web application built on modern, resilient web architecture.
 
 ## Monorepo Layout
 

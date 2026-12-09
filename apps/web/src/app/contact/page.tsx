@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Sparkles, Mail, MessageSquare, CheckCircle2, Phone, MapPin, ArrowRight, FilePlus } from 'lucide-react';
-import { APP_CONFIG } from '@invoice/core';
+import { siteConfig, isTodoPlaceholder } from '@/config/site';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 
@@ -38,7 +38,7 @@ export default function ContactPage() {
         const body = await res.json().catch(() => ({}));
         setError(
           res.status === 503 || res.status === 502
-            ? `We couldn't send your message right now. Please email us at ${APP_CONFIG.supportEmail}.`
+            ? `We couldn't send your message right now. Please email us at ${siteConfig.supportEmail}.`
             : body.error || 'Please try again.'
         );
         return;
@@ -49,7 +49,7 @@ export default function ContactPage() {
       setSubject('');
       setMessage('');
     } catch {
-      setError(`We couldn't send your message right now. Please email us at ${APP_CONFIG.supportEmail}.`);
+      setError(`We couldn't send your message right now. Please email us at ${siteConfig.supportEmail}.`);
     } finally {
       setSubmitting(false);
     }
@@ -74,16 +74,27 @@ export default function ContactPage() {
           {/* Contact Details Card */}
           <div className="space-y-4">
             <Card className="border-border bg-card p-6 rounded-xl space-y-4">
-              <h3 className="font-bold text-sm text-foreground">Email</h3>
+              <h3 className="font-bold text-sm text-foreground">Contact & Company</h3>
               <div className="space-y-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2.5">
                   <Mail className="h-4 w-4 text-primary shrink-0" />
-                  <span>{APP_CONFIG.supportEmail}</span>
+                  {isTodoPlaceholder(siteConfig.supportEmail) ? (
+                    <span>{siteConfig.supportEmail}</span>
+                  ) : (
+                    <a href={`mailto:${siteConfig.supportEmail}`} className="hover:underline text-foreground">
+                      {siteConfig.supportEmail}
+                    </a>
+                  )}
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-medium text-foreground">{siteConfig.legalEntityName}</div>
+                    <div>{siteConfig.address}</div>
+                  </div>
                 </div>
               </div>
             </Card>
-
-
           </div>
 
           {/* Contact Form */}

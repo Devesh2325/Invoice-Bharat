@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { APP_CONFIG } from '@invoice/core';
+import { siteConfig } from '@/config/site';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">1. Your data</h2>
           <p>
-            {APP_CONFIG.brandName} lets you create documents without an account. When you do, your customer lists, item descriptions and banking information are stored in your browser. We do not sell your data.
+            {siteConfig.brandName} ({siteConfig.legalEntityName}) lets you create documents without an account. When you do, your customer lists, item descriptions and banking information are stored in your browser. We do not sell your data.
           </p>
         </section>
 
@@ -36,14 +36,14 @@ export default function PrivacyPage() {
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">3. Payments and UPI</h2>
           <p>
-            {APP_CONFIG.brandName} creates payment QR codes in your browser. We do not hold your money: UPI payments go directly from your customer’s bank to yours.
+            {siteConfig.brandName} creates payment QR codes in your browser. We do not hold your money: UPI payments go directly from your customer’s bank to yours.
           </p>
         </section>
 
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">4. Contact Information</h2>
           <p>
-            For privacy inquiries or data deletion requests, contact us at {APP_CONFIG.supportEmail}.
+            For privacy inquiries or data deletion requests, contact us at {siteConfig.supportEmail} or write to {siteConfig.legalEntityName}, {siteConfig.address}.
           </p>
         </section>
 

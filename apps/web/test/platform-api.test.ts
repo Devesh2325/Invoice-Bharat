@@ -27,7 +27,7 @@ import { GET as readBlog } from '../src/app/api/platform/blog/route';
 import { PUT as saveSettings } from '../src/app/api/admin/settings/route';
 import { GET as readAudit } from '../src/app/api/admin/audit/route';
 
-const dir = mkdtempSync(join(tmpdir(), 'invoxa-store-'));
+const dir = mkdtempSync(join(tmpdir(), 'platform-store-'));
 let counter = 0;
 let cookie = '';
 

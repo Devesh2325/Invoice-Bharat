@@ -1,6 +1,7 @@
 import * as nodeAppwrite from 'node-appwrite';
 import * as fs from 'fs';
 import * as path from 'path';
+import { SITE_CONFIG } from '../packages/core/src/config/site';
 
 function loadEnvFile(filePath: string) {
   if (fs.existsSync(filePath)) {
@@ -27,12 +28,12 @@ loadEnvFile(path.resolve(process.cwd(), '.env'));
 const ENDPOINT = process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || process.env.APPWRITE_ENDPOINT || 'https://cloud.appwrite.io/v1';
 const PROJECT_ID = process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || process.env.APPWRITE_PROJECT_ID || '';
 const API_KEY = process.env.APPWRITE_API_KEY || '';
-const DATABASE_ID = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || process.env.APPWRITE_DATABASE_ID || 'invoxa_main';
-const BUCKET_ID = process.env.NEXT_PUBLIC_APPWRITE_BUCKET_ID || process.env.APPWRITE_BUCKET_ID || 'invoxa_assets';
+const DATABASE_ID = process.env.NEXT_PUBLIC_APPWRITE_DATABASE_ID || process.env.APPWRITE_DATABASE_ID || SITE_CONFIG.internal.appwriteDatabaseId;
+const BUCKET_ID = process.env.NEXT_PUBLIC_APPWRITE_BUCKET_ID || process.env.APPWRITE_BUCKET_ID || SITE_CONFIG.internal.appwriteBucketId;
 
 async function main() {
   console.log('='.repeat(70));
-  console.log('INVOXA APPWRITE DATABASE & STORAGE PROVISIONING SCRIPT');
+  console.log(`${SITE_CONFIG.brandName.toUpperCase()} APPWRITE DATABASE & STORAGE PROVISIONING SCRIPT`);
   console.log('='.repeat(70));
 
   if (!PROJECT_ID || !API_KEY) {
@@ -63,7 +64,7 @@ async function main() {
   } catch (err: any) {
     if (err?.code === 404) {
       console.log(`Creating database "${DATABASE_ID}"...`);
-      await databases.create(DATABASE_ID, 'Invoxa Main Database');
+      await databases.create(DATABASE_ID, `${SITE_CONFIG.brandName} Main Database`);
       console.log(`✓ Database "${DATABASE_ID}" created successfully.`);
     } else {
       throw err;
@@ -279,7 +280,7 @@ async function main() {
       console.log(`Creating storage bucket "${BUCKET_ID}"...`);
       await storage.createBucket(
         BUCKET_ID,
-        'Invoxa Assets & Documents',
+        `${SITE_CONFIG.brandName} Assets & Documents`,
         [
           nodeAppwrite.Permission.read(nodeAppwrite.Role.any()),
           nodeAppwrite.Permission.write(nodeAppwrite.Role.any()),
@@ -297,7 +298,7 @@ async function main() {
 
   console.log('\n' + '='.repeat(70));
   console.log('✓ APPWRITE PROVISIONING COMPLETE!');
-  console.log('Your Appwrite project is fully configured for Invoxa multi-tenant operations.');
+  console.log(`Your Appwrite project is fully configured for ${SITE_CONFIG.brandName} multi-tenant operations.`);
   console.log('='.repeat(70));
 }
 

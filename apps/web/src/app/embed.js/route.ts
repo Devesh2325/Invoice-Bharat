@@ -1,12 +1,21 @@
-/*
- * Invoxa embed. Usage and options: /dashboard/developers
+import { NextResponse } from 'next/server';
+import { EMBED_MESSAGES, SITE_CONFIG } from '@invoice/core';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  const globalName = SITE_CONFIG.internal.embedGlobalName;
+  const brandName = SITE_CONFIG.brandName;
+
+  const script = `/*
+ * ${brandName} embed. Usage and options: /dashboard/developers
  *
  *   <div id="invoice"></div>
- *   <script src="https://YOUR-INVOXA-DOMAIN/embed.js"></script>
+ *   <script src="/embed.js"></script>
  *   <script>
- *     Invoxa.mount('#invoice', {
+ *     ${globalName}.mount('#invoice', {
  *       key: 'YOUR_EMBED_KEY',
- *       document: { client: { name: 'Globex' } },
+ *       document: { client: { name: 'Acme Corp' } },
  *       onSave: function (invoice) { console.log(invoice); },
  *     });
  *   </script>
@@ -20,7 +29,7 @@
   function mount(target, options) {
     options = options || {};
     var container = typeof target === 'string' ? document.querySelector(target) : target;
-    if (!container) throw new Error('Invoxa.mount: could not find ' + target);
+    if (!container) throw new Error('${globalName}.mount: could not find ' + target);
 
     var iframe = document.createElement('iframe');
     iframe.src = origin + '/embed' + (options.key ? '?key=' + encodeURIComponent(options.key) : '');
@@ -34,36 +43,33 @@
     var ready = false;
 
     function onMessage(event) {
-      // Only believe messages from this iframe, on the domain this script was loaded from.
       if (event.source !== iframe.contentWindow || event.origin !== origin || !event.data) return;
       switch (event.data.type) {
-        case 'invoxa:ready':
-          // Sent again if the iframe reloads, so it gets its prefill and the host's origin back.
-          iframe.contentWindow.postMessage({ type: 'invoxa:init', document: options.document }, origin);
+        case '${EMBED_MESSAGES.ready}':
+          iframe.contentWindow.postMessage({ type: '${EMBED_MESSAGES.init}', document: options.document }, origin);
           if (!ready && options.onReady) options.onReady();
           ready = true;
           break;
-        case 'invoxa:change':
+        case '${EMBED_MESSAGES.change}':
           latest = event.data.document;
           if (options.onChange) options.onChange(latest);
           break;
-        case 'invoxa:save':
+        case '${EMBED_MESSAGES.save}':
           latest = event.data.document;
           if (options.onSave) options.onSave(latest);
           break;
-        case 'invoxa:error':
+        case '${EMBED_MESSAGES.error}':
           if (options.onError) options.onError(event.data.message);
-          else console.error('Invoxa: ' + event.data.message);
+          else console.error('${brandName}: ' + event.data.message);
           break;
       }
     }
 
     function refuse(message) {
       if (options.onError) options.onError(message);
-      else console.error('Invoxa: ' + message);
+      else console.error('${brandName}: ' + message);
     }
 
-    // The browser blocks the editor on sites the key doesn't allow, without saying why, so explain it here.
     if (window.location.origin !== origin) {
       if (!options.key) {
         refuse('An embed key is required. Create one under Integration Docs in your dashboard.');
@@ -96,5 +102,14 @@
     };
   }
 
-  window.Invoxa = { mount: mount };
+  window[${JSON.stringify(globalName)}] = { mount: mount };
 })();
+`;
+
+  return new NextResponse(script, {
+    headers: {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+    },
+  });
+}

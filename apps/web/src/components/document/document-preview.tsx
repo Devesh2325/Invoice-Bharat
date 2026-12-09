@@ -2,6 +2,7 @@
 
 import React, { useRef, useMemo, useState, useEffect } from 'react';
 import { DocumentModel, getCurrencyTaxProfile, PLANS, PlanId } from '@invoice/core';
+import { getBrandDisplayHost, getSiteUrl, siteConfig } from '@/config/site';
 import { useTenant } from '@/lib/auth/tenant-context';
 import {
   renderInvoiceDocument,
@@ -90,6 +91,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       preview: !isPrintOnly,
       override: customAccent ? { accent: customAccent } : undefined,
       watermark: effectiveShowWatermark,
+      siteUrl: getSiteUrl(),
+      brandName: siteConfig.brandName,
     };
   }, [document.customTheme?.primaryColor, isPrintOnly, effectiveShowWatermark]);
 
@@ -293,8 +296,18 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
       {!isPrintOnly && effectiveShowWatermark && (
         <div className="mb-2 px-3 py-1.5 rounded-lg bg-indigo-50/80 dark:bg-slate-900/80 border border-indigo-200/60 dark:border-indigo-900/60 text-xs text-slate-700 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
           <div className="flex items-center gap-1.5">
-            <span className="font-bold text-indigo-600 dark:text-indigo-400">⚡ Invoxa Free Preview</span>
-            <span className="text-slate-500 hidden sm:inline">&bull; Generated at <a href="https://invoice-generator-web-xi.vercel.app" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-primary hover:text-primary-hover">invoice-generator-web-xi.vercel.app</a></span>
+            <span className="font-bold text-indigo-600 dark:text-indigo-400">⚡ {siteConfig.brandName} Free Preview</span>
+            <span className="text-slate-500 hidden sm:inline">
+              &bull; Generated at{' '}
+              <a
+                href={getSiteUrl()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-primary hover:text-primary-hover"
+              >
+                {getBrandDisplayHost()}
+              </a>
+            </span>
           </div>
           <a
             href="/pricing"

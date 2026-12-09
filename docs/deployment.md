@@ -2,7 +2,7 @@
 
 ## Production Build
 
-To generate the optimized production build of BillCraft:
+To generate the optimized production build of the web application:
 
 ```bash
 pnpm --filter web build

@@ -1,3 +1,4 @@
+import { APP_CONFIG } from '@invoice/core';
 export const SEEDED_BLOG_POSTS = [
     {
         id: 'post_gst_guide_2026',
@@ -70,9 +71,9 @@ Under Section 31 of the CGST Act, your invoice must clearly feature:
 
 ---
 
-## 3. How BillCraft Automates GST Compliance
+## 3. How ${APP_CONFIG.brandName} Automates GST Calculations
 
-With BillCraft, you never have to manually calculate intra-state or inter-state taxes. 
+With ${APP_CONFIG.brandName}, you never have to manually calculate intra-state or inter-state tax splits.
 
 When you select your state and your client's state from the verified Indian States dropdown:
 1. The system **automatically detects intra-state vs inter-state supply**.
@@ -132,7 +133,7 @@ When a smartphone camera or payment app (Google Pay, PhonePe, Paytm, CRED, BHIM)
 
 Many naive invoice tools simply draw decorative squares or generate low-resolution raster images that fail to scan under dim lighting or when printed on monochrome laser printers.
 
-BillCraft embeds a full **ISO/IEC 18004 QR encoder** with **Reed-Solomon Error Correction**:
+${APP_CONFIG.brandName} embeds a full **ISO/IEC 18004 QR encoder** with **Reed-Solomon Error Correction**:
 - High-contrast SVG vector rendering that remains razor-sharp at any zoom or print scale.
 - 15% error correction margin: scannable even if the printed invoice has light fold marks or creases.
 - Strict format validation preventing broken or fraudulent VPAs from ever generating an invalid code.
@@ -179,7 +180,7 @@ Every transaction follows a lifecycle: from pitching the project to confirming t
 - **Purpose:** Proposed pricing and scope sent to the prospective client before work begins.
 - **Legal Weight:** An offer, not a debt demand.
 - **Key Fields:** "Valid Until" date, estimated line items, terms of scope.
-- **Workflow in BillCraft:** With 1 click, you can convert an approved Estimate directly into a Tax Invoice without re-entering line items.
+- **Workflow in ${APP_CONFIG.brandName}:** With 1 click, you can convert an approved Estimate directly into a Tax Invoice without re-entering line items.
 
 ---
 
@@ -271,7 +272,7 @@ export class BlogApi {
         if (typeof window !== 'undefined') {
             try {
                 localStorage.setItem(this.getStorageKey(), JSON.stringify(updated));
-                window.dispatchEvent(new CustomEvent('invoxa-blog-updated', { detail: { action: 'save', post } }));
+                window.dispatchEvent(new CustomEvent('invoice-blog-updated', { detail: { action: 'save', post } }));
             }
             catch (e) {
                 console.error('Failed to save blog post to storage:', e);
@@ -285,7 +286,7 @@ export class BlogApi {
         if (typeof window !== 'undefined') {
             try {
                 localStorage.setItem(this.getStorageKey(), JSON.stringify(filtered));
-                window.dispatchEvent(new CustomEvent('invoxa-blog-updated', { detail: { action: 'delete', id } }));
+                window.dispatchEvent(new CustomEvent('invoice-blog-updated', { detail: { action: 'delete', id } }));
                 return true;
             }
             catch (e) {

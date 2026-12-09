@@ -1,6 +1,6 @@
 # Testing Strategy & Execution
 
-BillCraft uses a layered testing strategy consisting of unit tests, integration tests, and end-to-end browser specifications.
+The repository uses a layered testing strategy consisting of unit tests, integration tests, and end-to-end browser specifications.
 
 ## 1. Unit & Calculation Tests (Vitest)
 

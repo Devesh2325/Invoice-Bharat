@@ -6,6 +6,7 @@ import {
   formatCurrency,
   APP_CONFIG,
 } from '@invoice/core';
+import { getSiteUrl, siteConfig } from '@/config/site';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,7 +83,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
   const clientName = document.client?.name || 'Customer';
   const clientEmail = document.client?.email || '';
   const clientPhone = document.client?.phone || '';
-  const senderName = document.sender?.name || APP_CONFIG.brandName;
+  const senderName = document.sender?.name || siteConfig.brandName;
   const grandTotal = document.summary?.grandTotal || 0;
   const currency = document.currency || 'INR';
   const dueDate = document.dueDate || 'On Receipt';
@@ -127,10 +128,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
   }, [signedToken, tenantId, docId]);
 
   const publicShareUrl = useMemo(() => {
-    if (typeof window !== 'undefined') {
-      return `${window.location.origin}/share/${shareToken}`;
-    }
-    return `https://${APP_CONFIG.brandDomain}/share/${shareToken}`;
+    return `${getSiteUrl()}/share/${shareToken}`;
   }, [shareToken]);
 
   const shareMessage = `Hello ${clientName}, please find your invoice #${docNumber} for ${formatCurrency(

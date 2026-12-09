@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { FileText, Building, Mail, Lock, User, CheckCircle2, AlertCircle, Sun, Moon, Eye, EyeOff } from 'lucide-react';
 import { usePlatformPlans } from '@/lib/platform/platform-provider';
 import { APP_CONFIG, detectCurrency, getCurrencyTaxProfile } from '@invoice/core';
+import { siteConfig } from '@/config/site';
+import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { hashPassword } from '@/lib/auth/password';
 
 export default function SignUpPage() {
@@ -141,9 +143,8 @@ export default function SignUpPage() {
 
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
-          <Link href="/" className="inline-flex items-center gap-2 font-semibold text-2xl text-primary tracking-tight">
-            <FileText className="h-6 w-6 text-primary" />
-            <span>{APP_CONFIG.brandName}</span>
+          <Link href="/" className="inline-flex justify-center">
+            <BrandWordmark name={siteConfig.brandName} size="lg" />
           </Link>
           <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Create your Business Workspace</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">

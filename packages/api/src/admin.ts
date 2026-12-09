@@ -254,7 +254,7 @@ export class AdminApi {
       "billcraft_admin_templates",
       JSON.stringify([...disabled].map((id) => ({ id, enabled: false }))),
     );
-    window.dispatchEvent(new Event("invoxa-templates-updated"));
+    window.dispatchEvent(new Event("invoice-templates-updated"));
     this.recordAuditLog(
       enabled ? "ENABLE_TEMPLATE" : "DISABLE_TEMPLATE",
       `Template: ${templateId}`,
@@ -638,7 +638,7 @@ export class AdminApi {
     };
     if (typeof window === "undefined") return defaults;
     try {
-      const stored = localStorage.getItem("invoxa_generator_field_settings");
+      const stored = localStorage.getItem("app_generator_field_settings");
       if (stored) {
         return { ...defaults, ...JSON.parse(stored) };
       }
@@ -653,10 +653,10 @@ export class AdminApi {
     const updated = { ...current, ...settings };
     if (typeof window !== "undefined") {
       localStorage.setItem(
-        "invoxa_generator_field_settings",
+        "app_generator_field_settings",
         JSON.stringify(updated),
       );
-      window.dispatchEvent(new Event("invoxa-generator-settings-updated"));
+      window.dispatchEvent(new Event("invoice-generator-settings-updated"));
       window.dispatchEvent(new Event("billcraft-generator-settings-updated"));
       this.recordAuditLog(
         "UPDATE_GENERATOR_FIELDS",

@@ -2,7 +2,7 @@
  * invoice-templates.ts — config-driven, print-ready (A4) invoice templates.
  * Zero external dependencies. Works in Node, browsers, React / Next.
  */
-import { getCurrencyTaxProfile, resolveTemplateId } from '@invoice/core';
+import { SITE_CONFIG, getBrandDisplayHost, getCurrencyTaxProfile, getSiteUrl, getWatermarkText, resolveTemplateId, } from '@invoice/core';
 /* ---------- tiny helpers ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 const nl = (s) => esc(s).replace(/\n/g, '<br/>');
@@ -662,13 +662,18 @@ const terms = (x) => {
         (notes.length ? lab('Terms & conditions / notes') : '') +
         notes.map((n, i) => d('', notes.length > 1 ? `${i + 1}. ${nl(n)}` : nl(n))).join(''));
 };
-const wrap = (t, inner, showWatermark = false) => d(`width:794px;min-height:1123px;height:auto;overflow:visible;box-sizing:border-box;position:relative;font-family:${t.font};font-size:11px;background:${t.paper};color:${t.ink};${t.strip ? `border-top:10px solid ${t.accent};` : ''}`, (showWatermark
-    ? d('position:absolute;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);text-align:center;pointer-events:none;user-select:none;z-index:2;opacity:.07;white-space:nowrap;', d('font-size:40px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#1e293b;line-height:1.15;', 'INVOXA FREE INVOICE') +
-        d('font-size:14px;font-weight:700;letter-spacing:.22em;text-transform:lowercase;color:#64748b;margin-top:8px;', 'invoice-generator-web-xi.vercel.app'))
+const wrap = (t, inner, watermarkOverlay = null) => d(`width:794px;min-height:1123px;height:auto;overflow:visible;box-sizing:border-box;position:relative;font-family:${t.font};font-size:11px;background:${t.paper};color:${t.ink};${t.strip ? `border-top:10px solid ${t.accent};` : ''}`, (watermarkOverlay
+    ? d('position:absolute;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-30deg);text-align:center;pointer-events:none;user-select:none;z-index:2;opacity:.07;white-space:nowrap;', d('font-size:40px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:#1e293b;line-height:1.15;', esc(watermarkOverlay.label)) +
+        d('font-size:14px;font-weight:700;letter-spacing:.22em;text-transform:lowercase;color:#64748b;margin-top:8px;', esc(watermarkOverlay.host)))
     : '') + inner, 'inv');
 /* ---------- public render functions ---------- */
 export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
     const hasWatermark = Boolean(opts.watermark ?? inv.watermark ?? false);
+    const brandName = opts.brandName || SITE_CONFIG.brandName;
+    const resolvedUrl = getSiteUrl(opts.siteUrl);
+    const displayHost = getBrandDisplayHost(opts.siteUrl);
+    const watermarkLabel = opts.watermarkText || getWatermarkText(brandName);
+    const watermarkOverlay = hasWatermark ? { label: watermarkLabel, host: displayHost } : null;
     const t = {
         ...getInvoiceTemplate(templateId),
         ...(opts.override || {}),
@@ -687,8 +692,8 @@ export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
     const x = { inv, t, C, m, loc, opts };
     const S = party(x, inv.seller, 19), a = t.accent, pp = t.paper;
     const watermarkFooter = hasWatermark
-        ? d('margin-top:24px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#64748b;', d('display:flex;align-items:center;gap:5px;', '⚡ Generated with <b>Invoxa Free</b> &bull; <a href="https://invoice-generator-web-xi.vercel.app" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:underline;font-weight:600;">invoice-generator-web-xi.vercel.app</a>') +
-            d('font-size:9.5px;font-weight:600;color:#94a3b8;', 'Upgrade to Pro to remove watermark'))
+        ? d('margin-top:24px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#64748b;', d('display:flex;align-items:center;gap:5px;', `Made with <b>${esc(brandName)} Free</b> &bull; <a href="${esc(resolvedUrl)}" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:underline;font-weight:600;">${esc(displayHost)}</a>`) +
+            d('font-size:9.5px;font-weight:600;color:#94a3b8;', 'Upgrade to remove watermark'))
         : '';
     if (t.header === 'side') {
         const x2 = { ...x, t: { ...t, card: 'plain', accent: pp, line: 'rgba(128,128,128,.5)' } };
@@ -703,7 +708,7 @@ export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
             totals(x) +
             terms(x) +
             watermarkFooter);
-        return wrap(t, d('display:flex;min-height:1123px;', sidebar + main), hasWatermark);
+        return wrap(t, d('display:flex;min-height:1123px;', sidebar + main), watermarkOverlay);
     }
     let top = '', head;
     if (t.header === 'band') {
@@ -730,7 +735,7 @@ export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
         d('height:16px') +
         terms(x) +
         watermarkFooter;
-    return wrap(t, top + d('padding:32px 44px;', body), hasWatermark);
+    return wrap(t, top + d('padding:32px 44px;', body), watermarkOverlay);
 }
 /** Complete, print-ready HTML document (A4, fonts, colour-exact printing). */
 export function renderInvoiceDocument(inv, templateId = 'in-gst', opts = {}) {

@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
-import { APP_CONFIG } from '@invoice/core';
+import { siteConfig, isTodoPlaceholder } from '@/config/site';
+import { resolveRequestSiteUrl } from '@/lib/seo/request-origin';
 import { TenantProvider } from '@/lib/auth/tenant-context';
 import { PlatformProvider } from '@/lib/platform/platform-provider';
 import { ThemeProvider } from '@/lib/theme/theme-provider';
@@ -12,35 +13,56 @@ import { NavigationProgress } from '@/components/layout/navigation-progress';
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
-export const metadata: Metadata = {
-  title: `${APP_CONFIG.brandName} — Invoice generator for every country`,
-  description:
-    'Create invoices, estimates and purchase orders with automatic GST, VAT or sales tax, in your currency, with PDF and Excel downloads.',
-  keywords: [
-    'invoice generator',
-    'gst invoice',
-    'purchase order',
-    'estimate generator',
-    'upi payment qr',
-    'saas billing',
-    'pdf invoice',
-  ],
-  authors: [{ name: `${APP_CONFIG.brandName} Team` }],
-  metadataBase: new URL(`https://${APP_CONFIG.brandDomain}`),
-  openGraph: {
-    title: `${APP_CONFIG.brandName} — Invoice generator for every country`,
-    description:
-      'Create invoices with automatic GST, VAT or sales tax, in your currency, with PDF and Excel downloads.',
-    url: `https://${APP_CONFIG.brandDomain}`,
-    siteName: APP_CONFIG.brandName,
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: `${APP_CONFIG.brandName} — Invoice generator for every country`,
-    description: 'Create invoices with automatic GST, VAT or sales tax, in your currency, with PDF and Excel downloads.',
-  },
-};
+export function generateMetadata(): Metadata {
+  const siteUrl = resolveRequestSiteUrl();
+  const titleDefault = `${siteConfig.brandName} — ${siteConfig.tagline}`;
+  const authorName = isTodoPlaceholder(siteConfig.legalEntityName)
+    ? `${siteConfig.brandName} Team`
+    : siteConfig.legalEntityName;
+
+  return {
+    metadataBase: new URL(siteUrl),
+    applicationName: siteConfig.brandName,
+    title: {
+      default: titleDefault,
+      template: `%s | ${siteConfig.brandName}`,
+    },
+    description: siteConfig.description,
+    keywords: [
+      'invoice generator',
+      'gst invoice',
+      'purchase order',
+      'estimate generator',
+      'upi payment qr',
+      'pdf invoice',
+    ],
+    authors: [{ name: authorName }],
+    alternates: {
+      canonical: '/',
+    },
+    openGraph: {
+      title: titleDefault,
+      description: siteConfig.description,
+      url: siteUrl,
+      siteName: siteConfig.brandName,
+      type: 'website',
+      images: [
+        {
+          url: '/opengraph-image',
+          width: 1200,
+          height: 630,
+          alt: `${siteConfig.brandName} — ${siteConfig.ogImageText}`,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: titleDefault,
+      description: siteConfig.description,
+      images: ['/opengraph-image'],
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [

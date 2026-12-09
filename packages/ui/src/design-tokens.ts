@@ -1,5 +1,5 @@
 /**
- * BillCraft Design System Tokens
+ * Invoice Generator Design System Tokens
  * 8px Spacing Grid, Semantic Color Tokens, Typography Scale & Elevation
  */
 

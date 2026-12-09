@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { APP_CONFIG } from '@invoice/core';
+import { siteConfig } from '@/config/site';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ export default function AboutPage() {
         <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Invoicing should be the easy part</h1>
         <div className="mt-6 space-y-4 text-lg leading-relaxed text-muted-foreground">
           <p>
-            We built {APP_CONFIG.brandName} so small businesses and freelancers can send a correct, professional invoice without
+            We built {siteConfig.brandName} ({siteConfig.legalEntityName}) so small businesses and freelancers can send a correct, professional invoice without
             wrestling with spreadsheets or complicated accounting software.
           </p>
           <p>

@@ -3,15 +3,15 @@ import type { DocumentModel } from '../types/document';
 /** Messages exchanged between the /embed page and the site hosting it. */
 export declare const EMBED_MESSAGES: {
     /** Embed to host, sent once the editor can receive messages. Carries no invoice data. */
-    readonly ready: "invoxa:ready";
+    readonly ready: "invoice:ready";
     /** Host to embed. Names the host's origin and optionally prefills the invoice. */
-    readonly init: "invoxa:init";
+    readonly init: "invoice:init";
     /** Embed to host, after every edit. */
-    readonly change: "invoxa:change";
+    readonly change: "invoice:change";
     /** Embed to host, when the user clicks Save. */
-    readonly save: "invoxa:save";
+    readonly save: "invoice:save";
     /** Embed to host, when a prefill was rejected. */
-    readonly error: "invoxa:error";
+    readonly error: "invoice:error";
 };
 export declare const EmbedPrefillSchema: z.ZodObject<{
     type: z.ZodOptional<z.ZodEnum<["invoice", "estimate", "purchase_order", "pro_forma", "receipt", "credit_note", "debit_note"]>>;

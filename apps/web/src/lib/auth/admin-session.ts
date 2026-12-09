@@ -3,7 +3,7 @@
  * and middleware. The secret lives only on the server (ADMIN_SESSION_SECRET).
  */
 
-export const ADMIN_COOKIE = 'invoxa_admin_session';
+export const ADMIN_COOKIE = 'app_admin_session';
 export const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
 
 const encoder = new TextEncoder();
@@ -50,7 +50,7 @@ export async function readSignedToken<T>(token: string | undefined, secret: stri
   }
 }
 
-export const WORKSPACE_COOKIE = 'invoxa_workspace_session';
+export const WORKSPACE_COOKIE = 'app_workspace_session';
 export const WORKSPACE_SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 export function createWorkspaceSession(workspaceId: string, secret: string, now = Date.now()): Promise<string> {
@@ -62,7 +62,7 @@ export async function readWorkspaceSession(token: string | undefined, secret: st
   return data?.role === 'workspace_owner' && data.wid ? data.wid : null;
 }
 
-const FALLBACK_SESSION_SECRET = 'invoxa_default_secure_public_signing_secret_key_v1_2026_production';
+const FALLBACK_SESSION_SECRET = 'default_dev_signing_secret_change_in_production_min_32_chars';
 
 export function getSessionSecret(): string {
   const secret = process.env.ADMIN_SESSION_SECRET || '';

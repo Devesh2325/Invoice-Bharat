@@ -1,5 +1,6 @@
 import { PLANS, UNLIMITED_DOCUMENTS } from '../types/team';
 import { getCurrencyTaxProfile } from '../types/currency';
+import { SITE_CONFIG } from './site';
 /**
  * Every country template is free, because each is the default for its currency and free users must
  * be able to save with it. Paid plans add dark-tech, reverse charge and the special documents.
@@ -82,20 +83,20 @@ export function templateForCurrency(templateId, currency) {
     return owner && owner !== currency.toUpperCase() ? getCurrencyTaxProfile(currency).defaultTemplateId : resolved;
 }
 export const APP_CONFIG = {
-    brandName: 'Invoxa',
-    brandTagline: 'Intelligent Invoicing & Financial Operations Platform',
-    brandDescription: 'High-precision invoicing, purchase orders, estimates, inventory management, and white-label client billing.',
-    brandDomain: 'invoxa.io',
-    supportEmail: 'support@invoxa.io',
+    brandName: SITE_CONFIG.brandName,
+    brandTagline: SITE_CONFIG.tagline,
+    brandDescription: SITE_CONFIG.description,
+    brandDomain: SITE_CONFIG.brandDomain,
+    supportEmail: SITE_CONFIG.supportEmail,
     trialInvoiceLimit: 7,
     trialWarningThresholds: [5, 6],
     superAdmin: {
-        email: 'admin@invoxa.io',
+        email: SITE_CONFIG.internal.adminFallbackEmail,
         role: 'super_admin',
     },
     appwrite: {
         defaultEndpoint: 'https://cloud.appwrite.io/v1',
-        defaultDatabaseId: 'invoxa_main',
+        defaultDatabaseId: SITE_CONFIG.internal.appwriteDatabaseId,
         collections: {
             tenants: 'tenants',
             parties: 'parties',
@@ -106,7 +107,7 @@ export const APP_CONFIG = {
             brandSettings: 'brand_settings',
         },
         buckets: {
-            assets: 'invoxa_assets',
+            assets: SITE_CONFIG.internal.appwriteBucketId,
         },
     },
     plans: {

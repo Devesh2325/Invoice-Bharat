@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { FileText } from 'lucide-react';
-import { APP_CONFIG } from '@invoice/core';
+import { siteConfig, isTodoPlaceholder } from '@/config/site';
+import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { useHostBrand } from '@/lib/platform/platform-provider';
 
@@ -37,16 +37,19 @@ const GROUPS = [
 export function PublicFooter() {
   const { brandSettings } = useTenant();
   const hostBrand = useHostBrand();
-  const brandName = (brandSettings?.whiteLabelEnabled && brandSettings.businessName) || hostBrand?.name || APP_CONFIG.brandName;
+  const isWhiteLabel = Boolean((brandSettings?.whiteLabelEnabled && brandSettings.businessName) || hostBrand?.name);
+  const brandName =
+    (brandSettings?.whiteLabelEnabled && brandSettings.businessName) || hostBrand?.name || siteConfig.brandName;
+  const brandLogo = brandSettings?.whiteLabelEnabled ? brandSettings?.logoUrl : hostBrand?.logoUrl;
+
   return (
     <footer className="mt-auto border-t border-border py-10 text-sm text-muted-foreground">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-8 px-4 sm:px-6 md:grid-cols-4">
         <div className="col-span-2 md:col-span-1">
-          <Link href="/" className="flex items-center gap-2 font-semibold text-foreground">
-            <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
-            {brandName}
+          <Link href="/">
+            <BrandWordmark name={brandName} logoUrl={isWhiteLabel ? brandLogo : undefined} size="sm" />
           </Link>
-          <p className="mt-2">Invoices for businesses in any country.</p>
+          <p className="mt-2">{isWhiteLabel ? 'Invoices for businesses in any country.' : siteConfig.tagline}</p>
         </div>
         {GROUPS.map((group) => (
           <div key={group.title}>
@@ -63,8 +66,15 @@ export function PublicFooter() {
           </div>
         ))}
       </div>
-      <div className="mx-auto mt-8 max-w-6xl border-t border-border px-4 pt-6 sm:px-6">
-        © {new Date().getFullYear()} {brandName}. All rights reserved.
+      <div className="mx-auto mt-8 flex flex-col gap-1 border-t border-border px-4 pt-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 max-w-6xl text-xs">
+        <span>
+          © {new Date().getFullYear()} {isWhiteLabel ? brandName : siteConfig.legalEntityName}. All rights reserved.
+        </span>
+        {!isWhiteLabel && !isTodoPlaceholder(siteConfig.supportEmail) && (
+          <a href={`mailto:${siteConfig.supportEmail}`} className="hover:text-foreground">
+            {siteConfig.supportEmail}
+          </a>
+        )}
       </div>
     </footer>
   );

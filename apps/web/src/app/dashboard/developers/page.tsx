@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
 import { TeamApi } from '@invoice/api';
-import { canUseIntegrationDocs } from '@invoice/core';
+import { canUseIntegrationDocs, SITE_CONFIG } from '@invoice/core';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Check, Copy, Lock } from 'lucide-react';
@@ -109,7 +109,8 @@ function Guide({ tenantId }: { tenantId: string }) {
   useEffect(() => setOrigin(window.location.origin), []);
 
   useEffect(() => {
-    const sdk = (window as unknown as { Invoxa?: { mount: Function } }).Invoxa;
+    const globalName = SITE_CONFIG.internal.embedGlobalName;
+    const sdk = (window as unknown as Record<string, { mount: Function }>)[globalName];
     if (!scriptLoaded || !sdk || !demo.current) return;
     const instance = sdk.mount(demo.current, {
       height: '820px',
@@ -158,7 +159,7 @@ function Guide({ tenantId }: { tenantId: string }) {
         <h2 className="mb-4 text-2xl font-bold tracking-tight">Options</h2>
         <Rows rows={OPTIONS} />
         <p className="mt-3 text-sm text-muted-foreground">
-          <code className="font-mono">Invoxa.mount</code> returns an object with <code className="font-mono">getDocument()</code> and <code className="font-mono">destroy()</code>.
+          <code className="font-mono">InvoiceEmbed.mount</code> returns an object with <code className="font-mono">getDocument()</code> and <code className="font-mono">destroy()</code>.
         </p>
       </section>
 

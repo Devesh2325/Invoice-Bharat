@@ -8,7 +8,7 @@ import { DocumentBuilder } from '@/components/document/document-builder';
  * The invoice editor for other sites to place in an iframe. See /dashboard/developers for the host's side.
  *
  * It never reads the visitor's workspace or saves locally. Invoice data only goes to the origin
- * that sent `invoxa:init`, so a page that merely frames this one receives nothing.
+ * that sent `invoice:init`, so a page that merely frames this one receives nothing.
  */
 export default function EmbedPage() {
   const hostOrigin = useRef<string | null>(null);

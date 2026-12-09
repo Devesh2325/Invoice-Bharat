@@ -1,28 +1,48 @@
-import { MetadataRoute } from 'next';
-import { APP_CONFIG } from '@invoice/core';
+import type { MetadataRoute } from 'next';
+import { TEMPLATES } from '@invoice/theme';
+import { SEEDED_BLOG_POSTS } from '@invoice/api';
+import { resolveRequestSiteUrl } from '@/lib/seo/request-origin';
+
+export const dynamic = 'force-dynamic';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = `https://${APP_CONFIG.brandDomain}`;
-  const routes = [
+  const baseUrl = resolveRequestSiteUrl();
+  const now = new Date().toISOString();
+
+  const staticRoutes = [
     '',
+    '/create',
+    '/templates',
     '/features',
     '/pricing',
-    '/templates',
+    '/faq',
     '/blog',
     '/about',
     '/contact',
-    '/faq',
     '/privacy',
     '/terms',
-    '/login',
-    '/signup',
-    '/create',
   ];
 
-  return routes.map((route) => ({
+  const staticEntries: MetadataRoute.Sitemap = staticRoutes.map((route) => ({
     url: `${baseUrl}${route}`,
-    lastModified: new Date().toISOString(),
+    lastModified: now,
     changeFrequency: route === '' ? 'daily' : 'weekly',
     priority: route === '' ? 1.0 : route === '/create' ? 0.9 : 0.7,
   }));
+
+  const templateEntries: MetadataRoute.Sitemap = Object.keys(TEMPLATES).map((slug) => ({
+    url: `${baseUrl}/templates/${slug}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.8,
+  }));
+
+  const blogEntries: MetadataRoute.Sitemap = SEEDED_BLOG_POSTS.filter((post) => post.isPublished).map((post) => ({
+    url: `${baseUrl}/blog/${post.slug}`,
+    lastModified: post.updatedAt || post.publishedAt || now,
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  }));
+
+  return [...staticEntries, ...templateEntries, ...blogEntries];
 }
