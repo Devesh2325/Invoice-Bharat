@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Calculator, FileText, Hash, ShieldAlert } from 'lucide-react';
 import { CURRENCIES } from '@invoice/core';
 import { FaqAccordion } from '@/components/marketing/faq-accordion';
+import { AdSlot } from '@/components/ads/ad-slot';
 import type { FaqEntry } from '@/lib/seo/schema';
 
 export const CREATE_PAGE_FAQS: FaqEntry[] = [
@@ -97,6 +98,8 @@ export function CreateGuideSection() {
           <h3 className="text-lg font-semibold text-foreground">Quick Questions About the Studio</h3>
           <FaqAccordion items={CREATE_PAGE_FAQS} />
         </div>
+
+        <AdSlot placement="create-guide" />
       </div>
     </section>
   );

@@ -5,6 +5,7 @@ import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { InvoiceNumberGeneratorClient } from '@/components/tools/invoice-number-generator-client';
 import { FaqAccordion } from '@/components/marketing/faq-accordion';
+import { AdSlot } from '@/components/ads/ad-slot';
 import { JsonLd } from '@/components/seo/json-ld';
 import { buildPublicMetadata } from '@/lib/seo/metadata';
 import { resolveRequestSiteUrl } from '@/lib/seo/request-origin';
@@ -102,6 +103,8 @@ export default function InvoiceNumberGeneratorPage() {
             <h2 className="text-xl font-semibold text-foreground">Frequently Asked Questions</h2>
             <FaqAccordion items={NUMBER_TOOL_FAQS} />
           </div>
+
+          <AdSlot placement="tool-numbering" />
         </section>
       </main>
 

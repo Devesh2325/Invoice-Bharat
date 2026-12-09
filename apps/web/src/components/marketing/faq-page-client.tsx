@@ -8,6 +8,7 @@ import { ChevronDown, Search } from 'lucide-react';
 import { PAGE_FAQS } from '@/content/faqs';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
+import { AdSlot } from '@/components/ads/ad-slot';
 
 export default function FaqPageClient() {
   const [search, setSearch] = useState('');
@@ -88,6 +89,10 @@ export default function FaqPageClient() {
           </Link>
         </div>
       </main>
+
+      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6 pb-8">
+        <AdSlot placement="faq" />
+      </div>
 
       <PublicFooter />
     </div>

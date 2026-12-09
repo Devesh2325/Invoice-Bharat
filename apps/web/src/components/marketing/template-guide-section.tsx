@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, HelpCircle, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AdSlot } from '@/components/ads/ad-slot';
 import type { TemplateGuide } from '@/content/template-guides';
 
 interface TemplateGuideSectionProps {
@@ -117,6 +118,8 @@ export function TemplateGuideSection({ guide, templateId }: TemplateGuideSection
           ))}
         </div>
       </div>
+
+      <AdSlot placement="template-guide" />
 
       <div className="rounded-2xl bg-slate-900 text-white p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">

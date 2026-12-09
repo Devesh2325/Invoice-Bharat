@@ -8,6 +8,7 @@ import { BlogApi } from '@invoice/api';
 import { APP_CONFIG, BlogPost } from '@invoice/core';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
+import { AdSlot } from '@/components/ads/ad-slot';
 import { MarkdownContent } from '@/components/content/markdown-content';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -136,6 +137,8 @@ export default function BlogPostClient({ initialPost, initialRelated = [] }: Blo
         <article className="border-y border-border py-8">
           <MarkdownContent content={post.content} />
         </article>
+
+        <AdSlot placement="blog-post" />
 
         <div className="p-6 sm:p-8 rounded-xl bg-primary/10 border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">

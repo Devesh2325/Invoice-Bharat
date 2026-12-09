@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Search, Clock, ArrowRight, FilePlus } from 'lucide-react';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
+import { AdSlot } from '@/components/ads/ad-slot';
 import { loadPublishedBlog } from '@/lib/platform/blog-sync';
 
 const DEPRECATED_SEED_IDS = new Set(SEEDED_BLOG_POSTS.map((p) => p.id));
@@ -196,6 +197,8 @@ export default function BlogIndexClient({ initialPosts = [] }: { initialPosts?: 
             </Card>
           ))}
         </div>
+
+        <AdSlot placement="blog-index" />
 
         <div className="p-8 sm:p-10 rounded-xl bg-muted/30 border border-border text-center space-y-4">
           <h2 className="text-2xl font-semibold text-foreground">Put these guides into practice</h2>

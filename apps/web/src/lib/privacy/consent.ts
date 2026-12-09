@@ -5,6 +5,7 @@
 
 export const CONSENT_STORAGE_KEY = 'app_privacy_consent_v1';
 export const CONSENT_UPDATED_EVENT = 'app-privacy-consent-updated';
+export const OPEN_COOKIE_PREFERENCES_EVENT = 'app-open-cookie-preferences';
 
 export interface ConsentState {
   decided: boolean;

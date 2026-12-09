@@ -359,3 +359,9 @@
 html.white-label .brand-gradient,
 html.white-label .card-3d__icon { background-image: none; background-color: rgb(var(--brand-primary)); box-shadow: none; }
 html.white-label .brand-text { background-image: none; color: rgb(var(--brand-primary)); -webkit-text-fill-color: currentColor; }
+
+@media print {
+  .ad-slot {
+    display: none !important;
+  }
+}

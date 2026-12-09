@@ -20,6 +20,14 @@ const AnalyticsScripts = dynamic(
   () => import('@/components/analytics/analytics-scripts').then((mod) => mod.AnalyticsScripts),
   { ssr: false }
 );
+const AdScript = dynamic(
+  () => import('@/components/ads/ad-script').then((mod) => mod.AdScript),
+  { ssr: false }
+);
+const CookieConsentBanner = dynamic(
+  () => import('@/components/privacy/cookie-consent-banner').then((mod) => mod.CookieConsentBanner),
+  { ssr: false }
+);
 
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 
@@ -105,6 +113,8 @@ export default function RootLayout({
                 {children}
                 <CommandPalette />
                 <AnalyticsScripts />
+                <AdScript />
+                <CookieConsentBanner />
                 <Toaster />
               </PlatformProvider>
             </TenantProvider>

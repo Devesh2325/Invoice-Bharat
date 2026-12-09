@@ -5,6 +5,7 @@ import { siteConfig, isTodoPlaceholder } from '@/config/site';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { useHostBrand } from '@/lib/platform/platform-provider';
+import { OPEN_COOKIE_PREFERENCES_EVENT } from '@/lib/privacy/consent';
 
 const GROUPS = [
   {
@@ -82,11 +83,26 @@ export function PublicFooter() {
             </div>
           )}
         </div>
-        {!isWhiteLabel && !isTodoPlaceholder(siteConfig.supportEmail) && (
-          <a href={`mailto:${siteConfig.supportEmail}`} className="hover:text-foreground">
-            {siteConfig.supportEmail}
-          </a>
-        )}
+        <div className="flex flex-wrap items-center gap-4">
+          {!isWhiteLabel && (
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event(OPEN_COOKIE_PREFERENCES_EVENT));
+                }
+              }}
+              className="hover:text-foreground underline-offset-2 hover:underline"
+            >
+              Cookie Settings
+            </button>
+          )}
+          {!isWhiteLabel && !isTodoPlaceholder(siteConfig.supportEmail) && (
+            <a href={`mailto:${siteConfig.supportEmail}`} className="hover:text-foreground">
+              {siteConfig.supportEmail}
+            </a>
+          )}
+        </div>
       </div>
     </footer>
   );

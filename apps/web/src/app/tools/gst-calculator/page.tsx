@@ -5,6 +5,7 @@ import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { GstCalculatorClient } from '@/components/tools/gst-calculator-client';
 import { FaqAccordion } from '@/components/marketing/faq-accordion';
+import { AdSlot } from '@/components/ads/ad-slot';
 import { JsonLd } from '@/components/seo/json-ld';
 import { buildPublicMetadata } from '@/lib/seo/metadata';
 import { resolveRequestSiteUrl } from '@/lib/seo/request-origin';
@@ -116,6 +117,8 @@ export default function GstCalculatorPage() {
             <h2 className="text-xl font-semibold text-foreground">Frequently Asked Questions</h2>
             <FaqAccordion items={GST_TOOL_FAQS} />
           </div>
+
+          <AdSlot placement="tool-gst" />
         </section>
       </main>
 
