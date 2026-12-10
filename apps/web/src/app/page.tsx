@@ -163,14 +163,14 @@ export default function LandingPage() {
 
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
                   <Link href="/create" className="w-full sm:w-auto">
-                    <Button size="lg" className="h-13 w-full sm:w-auto px-7 text-base font-bold text-white brand-gradient shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all rounded-xl gap-2">
-                      <Zap className="h-5 w-5 fill-current" aria-hidden="true" />
+                    <Button size="lg" className="h-12 w-full sm:w-auto sm:min-w-[220px] px-6 text-base font-semibold text-white brand-gradient shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all rounded-xl gap-2">
+                      <Zap className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
                       <span>Create Free Invoice</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                     </Button>
                   </Link>
 
-                  <AccountCtaButton className="h-13 w-full sm:w-auto px-6 text-base font-semibold border-slate-300 dark:border-slate-700 hover:bg-accent rounded-xl gap-2" />
+                  <AccountCtaButton className="h-12 w-full sm:w-auto sm:min-w-[220px] px-6 text-base font-semibold border-slate-300 dark:border-slate-700 hover:bg-accent rounded-xl gap-2" />
                 </div>
 
                 <div className="pt-3 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs font-medium text-muted-foreground">
@@ -420,14 +420,15 @@ export default function LandingPage() {
           <p className="text-muted-foreground text-sm sm:text-base max-w-lg mx-auto">
             Zero sign-up required. Choose your template, add your items, and download a formatted A4 PDF in seconds.
           </p>
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/create">
-              <Button size="lg" className="h-12 brand-gradient text-white font-bold px-8 rounded-xl shadow-lg shadow-indigo-500/20">
-                Create Free Invoice Now <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+          <div className="pt-2 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3.5">
+            <Link href="/create" className="w-full sm:w-auto">
+              <Button size="lg" className="h-12 w-full sm:w-auto sm:min-w-[220px] brand-gradient text-white text-base font-semibold px-6 rounded-xl gap-2 shadow-lg shadow-indigo-500/20">
+                <span>Create Free Invoice Now</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Button>
             </Link>
-            <Link href="/signup">
-              <Button size="lg" variant="outline" className="h-12 border-border font-semibold px-6 rounded-xl">
+            <Link href="/signup" className="w-full sm:w-auto">
+              <Button size="lg" variant="outline" className="h-12 w-full sm:w-auto sm:min-w-[220px] border-border text-base font-semibold px-6 rounded-xl">
                 Create Company Workspace
               </Button>
             </Link>
