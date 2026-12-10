@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import type { AdminSystemAuditLog } from '@invoice/core';
 import { PlatformStore } from '@/lib/server/platform-store';
-import { handleErrors, isAdminRequest, json, unauthorized } from '@/lib/server/api-helpers';
+import { csrfForbidden, handleErrors, isAdminRequest, isSameOriginRequest, json, unauthorized } from '@/lib/server/api-helpers';
 
 const ImportSchema = z.object({
   logs: z
@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
 
 /** Keeps history from before the log moved to the server. */
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   if (!(await isAdminRequest(request))) return unauthorized();
   const parsed = ImportSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: 'Invalid logs.' }, 400);

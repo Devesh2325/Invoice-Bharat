@@ -111,7 +111,10 @@ export default function SignUpPage() {
         }
         window.localStorage.setItem(
           'billcraft_registered_users',
-          JSON.stringify([...existingUsers, { ...newUser, password: passwordHash }])
+          JSON.stringify([
+            ...existingUsers,
+            registered?.ok ? newUser : { ...newUser, password: passwordHash },
+          ])
         );
         window.localStorage.setItem('billcraft_current_user', JSON.stringify(newUser));
         window.localStorage.setItem('billcraft_current_user_id', userId);

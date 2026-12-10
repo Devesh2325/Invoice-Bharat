@@ -7,6 +7,7 @@ import {
   createAdminSession,
   getSessionSecret,
 } from '@/lib/auth/admin-session';
+import { csrfForbidden, isSameOriginRequest } from '@/lib/server/api-helpers';
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60 * 1000;
@@ -44,6 +45,7 @@ function forgetIdleClients() {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   const adminEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
   const adminPassword = process.env.SUPER_ADMIN_PASSWORD || '';
   const secret = getSessionSecret();

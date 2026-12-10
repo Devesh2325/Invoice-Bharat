@@ -2,13 +2,14 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import type { AdminInquiry } from '@invoice/core';
 import { PlatformStore } from '@/lib/server/platform-store';
-import { canAccessWorkspace, handleErrors, isRateLimited, json } from '@/lib/server/api-helpers';
+import { canAccessWorkspace, csrfForbidden, handleErrors, isRateLimited, isSameOriginRequest, json } from '@/lib/server/api-helpers';
 import { getWorkspace } from '@/lib/server/workspaces';
 
 const BodySchema = z.object({ plan: z.enum(['starter', 'pro', 'enterprise']) });
 
 /** Asks the super admin to change a plan. It goes to the inbox, so choosing a plan can't unlock it by itself. */
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   if (!(await canAccessWorkspace(request, params.id))) return json({ error: 'Please sign in.' }, 401);
   if (isRateLimited(request, 'plan-request', 5, 60 * 60 * 1000)) return json({ error: 'Please try again later.' }, 429);
   const parsed = BodySchema.safeParse(await request.json().catch(() => null));

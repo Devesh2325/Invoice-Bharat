@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import type { PlanOverrides } from '@invoice/core';
 import { PlatformStore } from '@/lib/server/platform-store';
-import { clientIp, handleErrors, isAdminRequest, json, unauthorized } from '@/lib/server/api-helpers';
+import { clientIp, csrfForbidden, handleErrors, isAdminRequest, isSameOriginRequest, json, unauthorized } from '@/lib/server/api-helpers';
 import { writeAudit } from '@/lib/server/settings';
 
 const count = z.number().int().min(0).max(99999);
@@ -23,6 +23,7 @@ const PlanSchema = z
 const PlansSchema = z.object({ starter: PlanSchema, pro: PlanSchema, enterprise: PlanSchema }).partial();
 
 export async function PUT(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   if (!(await isAdminRequest(request))) return unauthorized();
   const parsed = PlansSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: 'Please check the plan values.' }, 400);

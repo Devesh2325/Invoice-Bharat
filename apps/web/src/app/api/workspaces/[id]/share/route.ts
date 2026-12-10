@@ -1,13 +1,17 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createSignedToken, getSessionSecret } from '@/lib/auth/admin-session';
-import { canAccessWorkspace, handleErrors, json } from '@/lib/server/api-helpers';
+import { canAccessWorkspace, csrfForbidden, handleErrors, isRateLimited, isSameOriginRequest, json, rateLimitedJson } from '@/lib/server/api-helpers';
 import { getItem } from '@/lib/server/workspace-data';
 
 const BodySchema = z.object({ documentId: z.string().min(1).max(200) });
 
 /** Signs a link for one invoice, so nobody can build a link just from knowing or guessing its IDs. */
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
+  if (isRateLimited(request, 'workspace-share-post', 60, 60 * 1000)) {
+    return rateLimitedJson('Too many share requests. Please try again shortly.', 60);
+  }
   if (!(await canAccessWorkspace(request, params.id))) return json({ error: 'Please sign in.' }, 401);
   const parsed = BodySchema.safeParse(await request.json().catch(() => null));
   const secret = getSessionSecret();

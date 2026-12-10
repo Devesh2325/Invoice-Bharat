@@ -135,6 +135,10 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !onLogoUpload) return;
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) {
+      alert('Please select a PNG, JPG, WebP, or GIF image for your logo.');
+      return;
+    }
     if (file.size > 2 * 1024 * 1024) {
       alert('Logo file size must be less than 2MB.');
       return;
@@ -181,7 +185,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
           type="file"
           ref={fileInputRef}
           onChange={handleFileInput}
-          accept="image/*"
+          accept="image/png,image/jpeg,image/webp,image/gif"
           className="hidden"
         />
       )}
@@ -338,6 +342,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
           <div className="w-[794px] min-h-[1123px] bg-white rounded-lg shadow-2xl overflow-visible border border-slate-300 ring-1 ring-black/5">
             <iframe
               title="Invoice Document Preview"
+              sandbox="allow-same-origin"
               srcDoc={fullHtmlDocument}
               onLoad={(e) => {
                 try {

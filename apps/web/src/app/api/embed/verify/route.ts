@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isRateLimited } from '@/lib/server/api-helpers';
 import { originsForKey } from '@/lib/server/embed-keys';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,9 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }
  * The approved websites aren't secret: browsers can already read them from that header.
  */
 export async function GET(request: NextRequest) {
+  if (isRateLimited(request, 'embed-verify-get', 120, 60 * 1000)) {
+    return NextResponse.json({ ok: false, origins: [] }, { status: 429, headers: CORS });
+  }
   const key = new URL(request.url).searchParams.get('key') || '';
   try {
     const origins = await originsForKey(key);

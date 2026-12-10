@@ -51,7 +51,7 @@ export default function LoginPage() {
         return false;
       }
       const { workspace } = await res.json();
-      adoptWorkspace(workspace, await hashPassword(password));
+      adoptWorkspace(workspace);
       // Brings this workspace's invoices and customers to this device before the dashboard opens.
       await syncWorkspaceData(workspace.id);
       await refreshTenants();

@@ -2280,11 +2280,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                         <Upload className="h-3.5 w-3.5" /> Upload Custom QR Image
                         <input
                           type="file"
-                          accept="image/*"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
                           className="hidden"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (!file) return;
+                            if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type)) return;
+                            if (file.size > 2 * 1024 * 1024) return;
                             const reader = new FileReader();
                             reader.onload = (ev) => {
                               setPaymentConfig((p) => ({

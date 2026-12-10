@@ -37,17 +37,35 @@ export async function hashPassword(password: string): Promise<string> {
   return `${PREFIX}$${ITERATIONS}$${toHex(salt)}$${toHex(hash)}`;
 }
 
-/** Also accepts older plain-text values, so existing accounts can sign in and be upgraded. */
-export async function verifyPassword(stored: string, password: string): Promise<boolean> {
-  if (!stored) return false;
-  if (!isHashedPassword(stored)) return stored === password;
-
-  const [, iterations, salt, expected] = stored.split('$');
-  const actual = toHex(await derive(password, fromHex(salt), Number(iterations)));
-  if (actual.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < actual.length; i++) {
-    diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+function timingSafeEqualText(a: string, b: string): boolean {
+  const bytesA = new TextEncoder().encode(a);
+  const bytesB = new TextEncoder().encode(b);
+  const maxLen = Math.max(bytesA.length, bytesB.length, 1);
+  let diff = bytesA.length ^ bytesB.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (bytesA[i % bytesA.length] ?? 0) ^ (bytesB[i % bytesB.length] ?? 0);
   }
   return diff === 0;
+}
+
+/** Also accepts older plain-text values in constant time, so existing accounts can sign in and upgrade. */
+export async function verifyPassword(stored: string, password: string): Promise<boolean> {
+  if (!stored || !password) return false;
+  if (!isHashedPassword(stored)) return timingSafeEqualText(stored, password);
+
+  const parts = stored.split('$');
+  if (parts.length !== 4) return false;
+  const [, iterRaw, saltHex, expected] = parts;
+  const iterations = Number(iterRaw);
+  if (
+    !Number.isInteger(iterations) ||
+    iterations < 100_000 ||
+    iterations > 1_000_000 ||
+    !/^[0-9a-f]{32}$/i.test(saltHex) ||
+    !/^[0-9a-f]{64}$/i.test(expected)
+  ) {
+    return false;
+  }
+  const actual = toHex(await derive(password, fromHex(saltHex), iterations));
+  return timingSafeEqualText(actual, expected);
 }

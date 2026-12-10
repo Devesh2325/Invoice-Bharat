@@ -14,7 +14,7 @@ export function getAppwriteConfig() {
     const bucketId = process.env.NEXT_PUBLIC_APPWRITE_BUCKET_ID ||
         process.env.APPWRITE_BUCKET_ID ||
         APP_CONFIG.appwrite.buckets.assets;
-    const apiKey = process.env.APPWRITE_API_KEY || '';
+    const apiKey = typeof window === 'undefined' ? process.env.APPWRITE_API_KEY || '' : '';
     return {
         endpoint,
         projectId,

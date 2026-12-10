@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import type { AdminInquiry } from '@invoice/core';
 import { PlatformStore } from '@/lib/server/platform-store';
-import { handleErrors, isRateLimited, json } from '@/lib/server/api-helpers';
+import { csrfForbidden, handleErrors, isRateLimited, isSameOriginRequest, json, rateLimitedJson } from '@/lib/server/api-helpers';
 
 const InquirySchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -14,8 +14,9 @@ const InquirySchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   if (isRateLimited(request, 'inquiry', 5, 10 * 60 * 1000)) {
-    return json({ error: 'Too many messages. Please try again in a few minutes.' }, 429);
+    return rateLimitedJson('Too many messages. Please try again in a few minutes.', 120);
   }
   const parsed = InquirySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: 'Please check your name, email and message.' }, 400);

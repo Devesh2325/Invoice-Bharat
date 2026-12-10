@@ -44,7 +44,7 @@ export function getAppwriteConfig(): AppwriteRuntimeConfig {
     process.env.APPWRITE_BUCKET_ID ||
     APP_CONFIG.appwrite.buckets.assets;
 
-  const apiKey = process.env.APPWRITE_API_KEY || '';
+  const apiKey = typeof window === 'undefined' ? process.env.APPWRITE_API_KEY || '' : '';
 
   return {
     endpoint,

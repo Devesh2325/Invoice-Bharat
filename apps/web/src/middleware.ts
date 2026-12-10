@@ -2,6 +2,16 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { ADMIN_COOKIE, getSessionSecret, isValidAdminSession } from '@/lib/auth/admin-session';
 import { getCanonicalRedirectUrl } from '@/lib/seo/canonical-redirect';
 
+const NOINDEX_PREFIXES = ['/admin', '/dashboard', '/login', '/signup', '/onboarding', '/edit', '/history', '/share'];
+
+function withNoIndexIfPrivate(pathname: string, response: NextResponse): NextResponse {
+  if (NOINDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    response.headers.set('Cache-Control', 'no-store, private');
+  }
+  return response;
+}
+
 /** Handles canonical host redirects (when env-enabled in prod), embed CSP headers, and admin authentication. */
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -20,15 +30,15 @@ export async function middleware(request: NextRequest) {
   if (pathname === '/embed') return embedResponse(request);
 
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-    if (pathname === '/admin/login') return NextResponse.next();
+    if (pathname === '/admin/login') return withNoIndexIfPrivate(pathname, NextResponse.next());
 
     const authorized = await isValidAdminSession(request.cookies.get(ADMIN_COOKIE)?.value, getSessionSecret());
-    if (authorized) return NextResponse.next();
+    if (authorized) return withNoIndexIfPrivate(pathname, NextResponse.next());
 
-    return NextResponse.redirect(new URL('/admin/login', request.url));
+    return withNoIndexIfPrivate(pathname, NextResponse.redirect(new URL('/admin/login', request.url)));
   }
 
-  return NextResponse.next();
+  return withNoIndexIfPrivate(pathname, NextResponse.next());
 }
 
 /**

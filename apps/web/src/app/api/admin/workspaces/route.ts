@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { PlatformStore } from '@/lib/server/platform-store';
-import { clientIp, handleErrors, isAdminRequest, json, unauthorized } from '@/lib/server/api-helpers';
+import { clientIp, csrfForbidden, handleErrors, isAdminRequest, isSameOriginRequest, json, unauthorized } from '@/lib/server/api-helpers';
 import { writeAudit } from '@/lib/server/settings';
 import { getEmbedAccess } from '@/lib/server/embed-keys';
 import {
@@ -38,6 +38,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   if (!(await isAdminRequest(request))) return unauthorized();
   const parsed = CreateSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: 'Please check the workspace details.' }, 400);
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   if (!(await isAdminRequest(request))) return unauthorized();
   const parsed = PatchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: 'Please check the workspace details.' }, 400);
@@ -93,6 +95,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   if (!(await isAdminRequest(request))) return unauthorized();
   const parsed = WorkspaceIdSchema.safeParse(new URL(request.url).searchParams.get('id'));
   if (!parsed.success) return json({ error: 'Invalid workspace.' }, 400);

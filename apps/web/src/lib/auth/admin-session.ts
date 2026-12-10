@@ -62,11 +62,22 @@ export async function readWorkspaceSession(token: string | undefined, secret: st
   return data?.role === 'workspace_owner' && data.wid ? data.wid : null;
 }
 
-const FALLBACK_SESSION_SECRET = 'default_dev_signing_secret_change_in_production_min_32_chars';
+const devGlobal = globalThis as unknown as { __devEphemeralSessionSecret?: string };
 
-export function getSessionSecret(): string {
-  const secret = process.env.ADMIN_SESSION_SECRET || '';
-  return secret.length >= 32 ? secret : FALLBACK_SESSION_SECRET;
+/**
+ * Returns the HMAC signing key for sessions and share links.
+ * In production, fails closed (`null`) if `ADMIN_SESSION_SECRET` is missing or under 32 chars.
+ * In non-production local/dev runs without an env key, generates an ephemeral per-process secret
+ * so no static signing key ever lives in source control.
+ */
+export function getSessionSecret(): string | null {
+  const secret = (process.env.ADMIN_SESSION_SECRET || '').trim();
+  if (secret.length >= 32) return secret;
+  if (process.env.NODE_ENV === 'production') return null;
+  if (!devGlobal.__devEphemeralSessionSecret) {
+    devGlobal.__devEphemeralSessionSecret = `${crypto.randomUUID()}-${crypto.randomUUID()}`;
+  }
+  return devGlobal.__devEphemeralSessionSecret;
 }
 
 export async function createAdminSession(secret: string, now = Date.now()): Promise<string> {

@@ -6,6 +6,42 @@ import { SITE_CONFIG, getBrandDisplayHost, getCurrencyTaxProfile, getSiteUrl, ge
 /* ---------- tiny helpers ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 const nl = (s) => esc(s).replace(/\n/g, '<br/>');
+/**
+ * Only safe raster/data-URI/https/http image URLs are allowed inside `<img src>`.
+ * Rejects `javascript:`, `vbscript:`, `data:text/html`, and arbitrary inline HTML payloads.
+ */
+const safeImageSrc = (raw) => {
+    if (typeof raw !== 'string')
+        return '';
+    const trimmed = raw.trim();
+    if (!trimmed)
+        return '';
+    if (/^https?:\/\//i.test(trimmed))
+        return trimmed;
+    if (/^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);(?:base64,[A-Za-z0-9+/=]+|(?:charset=utf-8|utf8),[^\s"'<>]+)$/i.test(trimmed)) {
+        return trimmed;
+    }
+    return '';
+};
+const safeHrefUrl = (raw) => {
+    if (typeof raw !== 'string')
+        return '#';
+    const trimmed = raw.trim();
+    if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/'))
+        return trimmed;
+    return '#';
+};
+const safeCssColor = (raw, fallback = '#14181f') => {
+    if (typeof raw !== 'string')
+        return fallback;
+    const trimmed = raw.trim();
+    if (/^#[0-9a-fA-F]{3,8}$/.test(trimmed))
+        return trimmed;
+    if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.test(trimmed)) {
+        return trimmed;
+    }
+    return fallback;
+};
 const d = (style, html = '', cls = '') => `<div${cls ? ` class="${cls}"` : ''} style="${style}">${html}</div>`;
 const lab = (text, style = '') => d('font-size:9px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;opacity:.6;margin-bottom:5px;' +
     style, esc(text));
@@ -485,8 +521,9 @@ const party = (x, p = {}, size) => {
     ]
         .filter(Boolean)
         .join('<br/>');
-    const logo = p.logoUrl
-        ? `<img src="${esc(p.logoUrl)}" alt="" style="display:block;max-height:44px;max-width:170px;margin-bottom:8px">`
+    const safeLogo = safeImageSrc(p.logoUrl);
+    const logo = safeLogo
+        ? `<img src="${esc(safeLogo)}" alt="" style="display:block;max-height:44px;max-width:170px;margin-bottom:8px">`
         : '';
     return d('font-size:11px;line-height:1.6;', logo +
         d(`font-size:${size}px;font-weight:800;margin-bottom:4px;`, esc(p.name)) +
@@ -497,7 +534,7 @@ const heading = (x, align = 'right', size = 30, color) => {
     return d(`text-align:${align};`, (badge
         ? d('display:inline-block;font-size:9px;letter-spacing:.14em;font-weight:700;padding:4px 10px;border-radius:99px;border:1px solid currentColor;margin-bottom:8px;opacity:.8;', esc(badge).toUpperCase())
         : '') +
-        d(`font-size:${size}px;font-weight:800;letter-spacing:-.01em;line-height:1.05;color:${color || t.accent};`, esc(inv.title ?? t.title)) +
+        d(`font-size:${size}px;font-weight:800;letter-spacing:-.01em;line-height:1.05;color:${safeCssColor(color || t.accent, t.accent)};`, esc(inv.title ?? t.title)) +
         (sub
             ? d('font-size:13px;opacity:.75;margin-top:2px;', `<span dir="auto">${esc(sub)}</span>`)
             : ''));
@@ -625,12 +662,10 @@ const bank = (x, narrow = false) => {
     if (p.realDocument && !hasBank && !p.vpa && !p.qrImage)
         return '';
     const f = (k, v) => v ? d('', d('font-size:9px;opacity:.6;', esc(k)) + d('font-weight:700;', esc(v))) : '';
-    // Render real vector QR (if SVG string) or image/dataURL
-    const isSvg = typeof p.qrImage === 'string' && p.qrImage.trim().startsWith('<svg');
-    const qr = p.qrImage
-        ? isSvg
-            ? p.qrImage
-            : `<img src="${esc(p.qrImage)}" width="84" height="84" alt="Payment QR code" style="display:block">`
+    // Validate image URL / data URI strictly to prevent raw SVG or javascript: XSS injection
+    const safeQr = safeImageSrc(p.qrImage);
+    const qr = safeQr
+        ? `<img src="${esc(safeQr)}" width="84" height="84" alt="Payment QR code" style="display:block">`
         : opts.preview && !p.realDocument
             ? PLACEHOLDER_QR
             : '';
@@ -649,9 +684,10 @@ const bank = (x, narrow = false) => {
 };
 const signature = (x) => {
     const { inv } = x;
+    const safeSig = safeImageSrc(inv.signatureImage);
     return card(x, d('font-size:9px;letter-spacing:.1em;text-transform:uppercase;text-align:right;opacity:.7;', 'For ' + esc(inv.seller?.name)) +
-        (inv.signatureImage
-            ? `<img src="${esc(inv.signatureImage)}" alt="" style="display:block;height:36px;margin:0 0 0 auto">`
+        (safeSig
+            ? `<img src="${esc(safeSig)}" alt="" style="display:block;height:36px;margin:0 0 0 auto">`
             : d('height:36px')) +
         d('border-top:1px solid currentColor;margin-left:auto;width:170px;text-align:right;font-size:10px;padding-top:5px;', esc(inv.signatory ?? 'Authorised signatory')));
 };
@@ -670,14 +706,22 @@ const wrap = (t, inner, watermarkOverlay = null) => d(`width:794px;min-height:11
 export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
     const hasWatermark = Boolean(opts.watermark ?? inv.watermark ?? false);
     const brandName = opts.brandName || SITE_CONFIG.brandName;
-    const resolvedUrl = getSiteUrl(opts.siteUrl);
+    const resolvedUrl = safeHrefUrl(getSiteUrl(opts.siteUrl));
     const displayHost = getBrandDisplayHost(opts.siteUrl);
     const watermarkLabel = opts.watermarkText || getWatermarkText(brandName);
     const watermarkOverlay = hasWatermark ? { label: watermarkLabel, host: displayHost } : null;
-    const t = {
-        ...getInvoiceTemplate(templateId),
+    const baseTemplate = getInvoiceTemplate(templateId);
+    const rawTemplate = {
+        ...baseTemplate,
         ...(opts.override || {}),
         ...(inv.taxLabel ? { taxLabel: inv.taxLabel } : {}),
+    };
+    const t = {
+        ...rawTemplate,
+        accent: safeCssColor(rawTemplate.accent, baseTemplate.accent),
+        paper: safeCssColor(rawTemplate.paper, baseTemplate.paper),
+        ink: safeCssColor(rawTemplate.ink, baseTemplate.ink),
+        line: safeCssColor(rawTemplate.line, baseTemplate.line),
     };
     const C = computeTotals(inv, t);
     const dp = inv.decimals ?? t.decimals, loc = inv.locale ?? t.locale, cur = inv.currency ?? t.currency;

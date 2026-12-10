@@ -1,10 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isRateLimited, rateLimitedJson } from '@/lib/server/api-helpers';
 import { listWorkspaces } from '@/lib/server/workspaces';
 
 export const dynamic = 'force-dynamic';
 
 /** The brand for a white-label customer's own domain, so signed-out visitors there see that brand too. */
 export async function GET(request: NextRequest) {
+  if (isRateLimited(request, 'platform-brand-get', 120, 60 * 1000)) {
+    return rateLimitedJson('Too many requests.', 60);
+  }
   const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '').split(':')[0].toLowerCase();
   try {
     const match = (await listWorkspaces()).find(

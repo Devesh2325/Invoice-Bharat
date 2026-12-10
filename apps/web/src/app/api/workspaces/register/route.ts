@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { clientIp, handleErrors, isRateLimited, json, setWorkspaceCookie } from '@/lib/server/api-helpers';
+import { clientIp, csrfForbidden, handleErrors, isRateLimited, isSameOriginRequest, json, rateLimitedJson, setWorkspaceCookie } from '@/lib/server/api-helpers';
 import { PasswordHashSchema, WorkspaceIdSchema, findByEmail, getWorkspace, saveWorkspace, toPublicConfig } from '@/lib/server/workspaces';
 import { verifySignupBotCheck } from '@/lib/security/bot-protection';
 
@@ -16,8 +16,9 @@ const RegisterSchema = z.object({
 
 /** Public, so a signup always starts on the free plan with no white-label, whatever the request says. */
 export async function POST(request: NextRequest) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
   if (isRateLimited(request, 'register', 10, 60 * 60 * 1000)) {
-    return json({ error: 'Too many signups. Please try again later.' }, 429);
+    return rateLimitedJson('Too many signups. Please try again later.', 300);
   }
   const parsed = RegisterSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json({ error: 'Please check your details.' }, 400);

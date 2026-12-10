@@ -77,7 +77,7 @@ describe('plans', () => {
   it('publishes admin changes to the public endpoint', async () => {
     const saved = await savePlans(request('/api/admin/plans', { pro: { priceMonthly: 999 } }, 'PUT', true));
     expect(saved.status).toBe(200);
-    const { plans } = await (await readPlans()).json();
+    const { plans } = await (await readPlans(request('/api/platform/plans'))).json();
     expect(plans.pro.priceMonthly).toBe(999);
   });
 
@@ -129,7 +129,7 @@ describe('workspaces', () => {
       request('/api/admin/workspaces', { id: created.id, plan: 'enterprise', isWhiteLabel: true, branding: { displayName: 'Acme Billing', primaryColor: '#112233' } }, 'PATCH', true)
     );
     expect(patched.status).toBe(200);
-    const res = await workspaceConfig(new Request('http://localhost'), { params: { id: created.id } });
+    const res = await workspaceConfig(request(`/api/workspaces/${created.id}/config`), { params: { id: created.id } });
     const { workspace } = await res.json();
     expect(workspace).toMatchObject({ plan: 'enterprise', isWhiteLabel: true, branding: { displayName: 'Acme Billing', primaryColor: '#112233' } });
     expect(workspace.ownerEmail).toBeUndefined();
@@ -290,7 +290,7 @@ describe('workspace data', () => {
     expect(res.status).toBe(201);
     const { inquiries } = await (await listInquiries(request('/api/admin/inquiries', undefined, 'GET', true))).json();
     expect(inquiries[0].subject).toContain('enterprise');
-    const { workspace } = await (await workspaceConfig(new Request('http://localhost'), route(account.id))).json();
+    const { workspace } = await (await workspaceConfig(request(`/api/workspaces/${account.id}/config`), route(account.id))).json();
     expect(workspace.plan).toBe('starter');
     expect((await requestPlan(request(`/api/workspaces/${account.id}/plan-request`, { plan: 'pro' }), route(account.id))).status).toBe(401);
   });
@@ -302,14 +302,14 @@ describe('admin content on the server', () => {
   it('publishes blog posts to visitors, without drafts', async () => {
     expect((await saveBlog(request('/api/admin/blog', { posts }, 'PUT'))).status).toBe(401);
     expect((await saveBlog(request('/api/admin/blog', { posts }, 'PUT', true))).status).toBe(200);
-    const body = await (await readBlog()).json();
+    const body = await (await readBlog(request('/api/platform/blog'))).json();
     expect(body.posts.map((post: { slug: string }) => post.slug)).toEqual(['hello']);
   });
 
   it('shares hidden templates, and records admin changes in the audit log', async () => {
     expect((await saveSettings(request('/api/admin/settings', { disabledTemplates: ['dark-tech'] }, 'PUT'))).status).toBe(401);
     await saveSettings(request('/api/admin/settings', { disabledTemplates: ['dark-tech'] }, 'PUT', true));
-    const { site } = await (await readPlans()).json();
+    const { site } = await (await readPlans(request('/api/platform/plans'))).json();
     expect(site.disabledTemplates).toEqual(['dark-tech']);
     expect((await readAudit(request('/api/admin/audit'))).status).toBe(401);
     const { logs } = await (await readAudit(request('/api/admin/audit', undefined, 'GET', true))).json();

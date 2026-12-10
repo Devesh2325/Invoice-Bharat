@@ -509,8 +509,8 @@ export default function PublicShareInvoicePage() {
               {brandSettings.supportEmail && (
                 <a href={`mailto:${brandSettings.supportEmail}`} className="hover:underline">{brandSettings.supportEmail}</a>
               )}
-              {brandSettings.websiteUrl && (
-                <a href={brandSettings.websiteUrl} target="_blank" rel="noreferrer" className="hover:underline">{brandSettings.websiteUrl.replace(/^https:\/\//, '')}</a>
+              {brandSettings.websiteUrl && /^https?:\/\//i.test(brandSettings.websiteUrl) && (
+                <a href={brandSettings.websiteUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">{brandSettings.websiteUrl.replace(/^https?:\/\//i, '')}</a>
               )}
             </p>
           </div>

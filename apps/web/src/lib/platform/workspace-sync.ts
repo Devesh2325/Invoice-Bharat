@@ -52,7 +52,7 @@ export function applyWorkspaceConfig(config: SyncedWorkspace): boolean {
 }
 
 /** Sets up this browser for someone who signed in with an account stored on the server. */
-export function adoptWorkspace(workspace: WorkspaceConfig, passwordHash: string) {
+export function adoptWorkspace(workspace: WorkspaceConfig) {
   const userId = `usr_${workspace.id}`;
   const email = workspace.ownerEmail;
   const user = {
@@ -64,7 +64,7 @@ export function adoptWorkspace(workspace: WorkspaceConfig, passwordHash: string)
   };
 
   const users = read<{ email: string }[]>('billcraft_registered_users', []).filter((u) => u.email !== email);
-  write('billcraft_registered_users', [...users, { ...user, password: passwordHash }]);
+  write('billcraft_registered_users', [...users, user]);
 
   const tenants = read<{ id: string }[]>('billcraft_custom_tenants', []);
   if (!tenants.some((tenant) => tenant.id === workspace.id)) {

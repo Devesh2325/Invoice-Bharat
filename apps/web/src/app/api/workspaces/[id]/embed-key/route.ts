@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { canAccessWorkspace, handleErrors, json } from '@/lib/server/api-helpers';
+import { canAccessWorkspace, csrfForbidden, handleErrors, isRateLimited, isSameOriginRequest, json, rateLimitedJson } from '@/lib/server/api-helpers';
 import { getEmbedAccess, issueEmbedKey, normalizeOrigin, setEmbedOrigins } from '@/lib/server/embed-keys';
 import { planFeature } from '@/lib/server/settings';
 import { getWorkspace } from '@/lib/server/workspaces';
@@ -23,6 +23,7 @@ const BAD_ORIGINS = 'Enter full website addresses, such as https://www.example.c
 const NOT_ON_PLAN = 'Your plan does not include integrations.';
 
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+  if (isRateLimited(request, 'embed-key-get', 60, 60 * 1000)) return rateLimitedJson('Too many requests.', 60);
   if (!(await canAccessWorkspace(request, params.id))) return json({ error: 'Please sign in.' }, 401);
   return handleErrors(async () => {
     const access = await getEmbedAccess(params.id);
@@ -37,6 +38,8 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
 /** Creates a key, or replaces the current one so the old one stops working. */
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
+  if (isRateLimited(request, 'embed-key-post', 20, 60 * 1000)) return rateLimitedJson('Too many requests.', 60);
   if (!(await canAccessWorkspace(request, params.id))) return json({ error: 'Please sign in.' }, 401);
   const origins = parseOrigins(await request.json().catch(() => null));
   if (!origins) return json({ error: BAD_ORIGINS }, 400);
@@ -47,6 +50,8 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
+  if (!isSameOriginRequest(request)) return csrfForbidden();
+  if (isRateLimited(request, 'embed-key-patch', 20, 60 * 1000)) return rateLimitedJson('Too many requests.', 60);
   if (!(await canAccessWorkspace(request, params.id))) return json({ error: 'Please sign in.' }, 401);
   const origins = parseOrigins(await request.json().catch(() => null));
   if (!origins) return json({ error: BAD_ORIGINS }, 400);
