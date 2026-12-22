@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { APP_CONFIG, DEFAULT_PLANS, applyPlanOverrides, isTemplateAllowedForPlan } from '../src/config/app-config';
 import { PLANS, canUseIntegrationDocs } from '../src/types/team';
-import { calculateDocument } from '../src/calculations/financial-engine';
+import { calculateDocument, getRecordedAmounts } from '../src/calculations/financial-engine';
 import { detectCurrency, formatCurrency } from '../src/types/currency';
 import { isValidStatusTransition } from '../src/types/document';
 import { formatDocumentNumber, getNextSequenceNumber } from '../src/numbering';
@@ -396,6 +396,24 @@ describe('detectCurrency', () => {
     expect(detectCurrency('America/Toronto', 'en-CA')).toBe('CAD');
     expect(detectCurrency(undefined, 'pt-BR')).toBe('USD');
     expect(detectCurrency()).toBe('USD');
+  });
+});
+
+describe('calculating a saved document again', () => {
+  it('gives the same total for prices with more decimals than the currency', () => {
+    const first = calculateDocument({ currency: 'USD', items: [{ description: 'Label', quantity: 1000, unitPrice: 0.125 }] });
+    const again = calculateDocument({ currency: 'USD', items: first.items });
+    expect(first.summary.grandTotal).toBe(125);
+    expect(again.summary.grandTotal).toBe(125);
+  });
+
+  it('finds payments in the summary, or in the payment records when the summary has none', () => {
+    expect(getRecordedAmounts({ summary: { amountPaid: 40, refundedAmount: 5 } })).toEqual({ amountPaid: 40, refundedAmount: 5 });
+    expect(getRecordedAmounts({ summary: { amountPaid: 0 }, payments: [{ amount: 0.1 }, { amount: 0.2 }], refunds: [{ amount: 0.1 }] })).toEqual({
+      amountPaid: 0.3,
+      refundedAmount: 0.1,
+    });
+    expect(getRecordedAmounts({})).toEqual({ amountPaid: 0, refundedAmount: 0 });
   });
 });
 

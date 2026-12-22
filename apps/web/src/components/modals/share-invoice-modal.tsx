@@ -91,10 +91,12 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
 
   // A signed link works on the customer's own device. Without a server copy, the older link is all there is.
   const [signedToken, setSignedToken] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(true);
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setSignedToken(null);
+    setPreparing(true);
     (async () => {
       try {
         if (document.tenantId && document.tenantId !== 'default' && document.tenantId !== 'guest') {
@@ -118,6 +120,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
           }
         }
       } catch {}
+      if (!cancelled) setPreparing(false);
     })();
     return () => {
       cancelled = true;
@@ -215,12 +218,13 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
           <div className="flex items-center gap-2">
             <Input
               readOnly
-              value={publicShareUrl}
+              value={preparing ? 'Creating secure link...' : publicShareUrl}
               className="text-xs font-mono bg-muted/50 border-border select-all"
             />
             <Button
               size="sm"
               onClick={handleCopyLink}
+              disabled={preparing}
               className="shrink-0 text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-xs"
             >
               {copied ? (
@@ -234,10 +238,15 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
               )}
             </Button>
           </div>
+          {!preparing && !signedToken && (
+            <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">
+              We could not create a secure link, so this one only opens on this device. Send the PDF instead, or try again.
+            </p>
+          )}
         </div>
 
-        {/* Instant Dispatch Channels */}
-        <div className="space-y-2">
+        {/* Instant Dispatch Channels: these messages contain the link, so they wait for it */}
+        <div className={`space-y-2 ${preparing ? 'invisible' : ''}`}>
           <div className="text-xs font-bold text-foreground text-xs">
             Instant Send Channels
           </div>
@@ -294,6 +303,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
           <Button
             variant="outline"
             onClick={handleNativeShare}
+            disabled={preparing}
             className="w-full text-xs font-bold border-border shadow-2xs"
           >
             <Share2 className="h-4 w-4 mr-2 text-primary" />

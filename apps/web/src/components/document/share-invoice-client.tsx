@@ -96,36 +96,13 @@ export default function PublicShareInvoicePage() {
         let doc: DocumentModel | null = null;
         const isGuest = decoded.tenantId === 'default' || decoded.tenantId === 'guest';
 
-        // 1. If it's a default/guest tenant, query the guest server endpoint first
+        // An unsigned link only holds an ID, which can be guessed, so it only opens in the browser that has the invoice.
         if (isGuest) {
           try {
-            const guestRes = await fetch(`/api/share/guest?docId=${encodeURIComponent(decoded.docId)}`, { cache: 'no-store' });
-            if (guestRes.ok) {
-              const body = await guestRes.json();
-              if (body.document) {
-                doc = body.document;
-              }
-            }
+            doc = (await getDocumentById(decoded.docId)) || null;
           } catch {}
-
-          // 2. If not found on server, also check this browser's IndexedDB (for when creator tests their link)
-          if (!doc) {
-            try {
-              const localDoc = await getDocumentById(decoded.docId);
-              if (localDoc) {
-                doc = localDoc;
-                // Sync to guest endpoint so other devices can access it immediately
-                fetch('/api/share/guest', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ document: localDoc }),
-                }).catch(() => {});
-              }
-            } catch {}
-          }
         }
 
-        // 3. Fallback to TenantApi
         if (!doc) {
           doc = await TenantApi.getDocumentById(decoded.tenantId, decoded.docId);
         }

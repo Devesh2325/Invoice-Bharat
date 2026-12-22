@@ -88,6 +88,13 @@ describe('country templates', () => {
     }
   });
 
+  it('prints a unit price with more decimals than the currency in full', () => {
+    const line = { description: 'Label', qty: 1000 };
+    const print = (rate: number) => renderInvoice({ number: 'INV-1', currency: '$', locale: 'en-US', decimals: 2, items: [{ ...line, rate }] }, 'us-sales-tax');
+    expect(print(0.125)).toContain('$0.125<');
+    expect(print(5)).toContain('$5.00<');
+  });
+
   it('swaps a country template when the currency changes, but not an any-currency design', () => {
     expect(templateForCurrency('sg-gst', 'INR')).toBe('in-gst');
     expect(templateForCurrency('in-gst', 'SGD')).toBe('sg-gst');

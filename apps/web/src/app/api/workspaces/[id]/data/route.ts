@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
-import { calculateDocument } from '@invoice/core';
+import { calculateDocument, getRecordedAmounts } from '@invoice/core';
 import { canAccessWorkspace, csrfForbidden, handleErrors, isRateLimited, isSameOriginRequest, json, rateLimitedJson, stripDangerousKeys } from '@/lib/server/api-helpers';
 import { DATA_COLLECTIONS, listItems, putItem } from '@/lib/server/workspace-data';
 
@@ -67,8 +67,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
               documentDiscountValue: doc.documentDiscountValue,
               shippingFee: doc.shippingFee,
               extraCharges: doc.extraCharges,
-              amountPaid: doc.amountPaid,
-              refundedAmount: doc.refundedAmount,
+              ...getRecordedAmounts(doc),
               enableRoundOff: doc.enableRoundOff,
               roundingMode: doc.roundingMode,
               decimalPrecision: doc.decimalPrecision,

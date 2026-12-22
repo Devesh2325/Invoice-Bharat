@@ -59,6 +59,25 @@ export function roundToCurrency(
   return val.toDecimalPlaces(decimalPlaces, roundingMode);
 }
 
+/**
+ * What has been paid and refunded on a saved document, for calculating it again. Payments are kept
+ * in the summary and as separate records, and the records fill in when the summary has nothing.
+ */
+export function getRecordedAmounts(doc: {
+  summary?: { amountPaid?: number; refundedAmount?: number };
+  payments?: { amount: number }[];
+  refunds?: { amount: number }[];
+}): { amountPaid: number; refundedAmount: number } {
+  const total = (records?: { amount: number }[]) =>
+    (Array.isArray(records) ? records : [])
+      .reduce((sum, record) => sum.plus(Number(record?.amount) || 0), new Decimal(0))
+      .toNumber();
+  return {
+    amountPaid: Number(doc.summary?.amountPaid) || total(doc.payments),
+    refundedAmount: Number(doc.summary?.refundedAmount) || total(doc.refunds),
+  };
+}
+
 export function calculateDocument(input: CalculationInput): CalculationResult {
   const currency = input.currency || 'INR';
   const currencyConfig = getCurrencyConfig(currency);
@@ -143,7 +162,8 @@ export function calculateDocument(input: CalculationInput): CalculationResult {
       ...raw,
       id: raw.id || `item_${i + 1}`,
       quantity: qty.toNumber(),
-      unitPrice: roundToCurrency(unitPrice, dp, roundingModeEnum).toNumber(),
+      // Kept exact. Saved items are calculated again later, and a rounded price would change the total.
+      unitPrice: unitPrice.toNumber(),
       lineGross: roundToCurrency(gross, dp, roundingModeEnum).toNumber(),
       lineDiscount: roundToCurrency(lineDisc, dp, roundingModeEnum).toNumber(),
       lineNet: roundToCurrency(lineNet, dp, roundingModeEnum).toNumber(),

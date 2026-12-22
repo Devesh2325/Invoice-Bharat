@@ -16,7 +16,11 @@ const GuestShareSchema = z.object({
   }).passthrough(),
 });
 
-/** Stores an anonymous/guest invoice and returns a signed share token so any recipient can open it */
+/**
+ * Stores a guest invoice and returns a signed share token, which is the only way to open it again.
+ * Its ID is just a timestamp, so there must never be a way to read it by ID. Only call this when the
+ * person asks to share: the privacy policy says guest invoices otherwise stay on their device.
+ */
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) return csrfForbidden();
   if (isRateLimited(request, 'share-guest-post', 30, 10 * 60 * 1000)) {
@@ -66,37 +70,5 @@ export async function POST(request: NextRequest) {
       token: `sv1.${token}`,
       docId,
     });
-  });
-}
-
-/** Looks up an anonymous guest invoice directly by docId (for legacy or fallback share tokens) */
-export async function GET(request: NextRequest) {
-  if (isRateLimited(request, 'share-guest-get', 30, 60 * 1000)) {
-    return rateLimitedJson('Too many requests. Please wait a moment.', 60);
-  }
-  const rawDocId = new URL(request.url).searchParams.get('docId') || '';
-  const parsedId = DocIdSchema.safeParse(rawDocId);
-  if (!parsedId.success) {
-    return json({ error: 'Invalid or missing document ID.' }, 400);
-  }
-
-  return handleErrors(async () => {
-    const item = await getItem('guest', 'documents', parsedId.data);
-    if (!item || item.deleted) {
-      return json({ error: 'This invoice could not be found or has been revoked.' }, 404);
-    }
-
-    return json(
-      {
-        document: item.data,
-        brand: { tenantId: 'guest', businessName: (item.data as any)?.sender?.name || 'Your Business' },
-        isWhiteLabel: false,
-        branding: {},
-        plan: 'starter',
-        canRemoveWatermark: false,
-      },
-      200,
-      { 'Cache-Control': 'no-store' }
-    );
   });
 }

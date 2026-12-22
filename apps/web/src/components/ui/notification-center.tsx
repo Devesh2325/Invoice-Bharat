@@ -1,59 +1,86 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Bell, AlertTriangle, CheckCircle, Info, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Bell, AlertTriangle, X } from 'lucide-react';
+import { computeEffectiveInvoiceStatus, type DocumentModel } from '@invoice/core';
+import { TenantApi } from '@invoice/api';
+import { useTenant } from '@/lib/auth/tenant-context';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
 } from './dropdown-menu';
 
-interface NotificationItem {
-  id: string;
-  type: 'warning' | 'info' | 'success';
-  title: string;
-  message: string;
-  timestamp: string;
-  read: boolean;
+/** What the person has read or dismissed, as `invoice ID:due date`, so a new due date can remind them again. */
+interface Seen {
+  read: string[];
+  dismissed: string[];
 }
 
+const NOTHING_SEEN: Seen = { read: [], dismissed: [] };
+const seenKey = (tenantId: string) => `billcraft_notifications_seen_${tenantId}`;
+const reminderId = (doc: DocumentModel) => `${doc.id}:${doc.dueDate}`;
+
+function loadSeen(tenantId: string): Seen {
+  try {
+    return { ...NOTHING_SEEN, ...JSON.parse(window.localStorage.getItem(seenKey(tenantId)) || '{}') };
+  } catch {
+    return NOTHING_SEEN;
+  }
+}
+
+/** Reminders for the workspace's own overdue invoices. */
 export const NotificationCenter: React.FC = () => {
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: 'notif_1',
-      type: 'warning',
-      title: 'Overdue Invoice Reminder',
-      message: 'Invoice #INV-2026-00101 for Globex Corporation is past due.',
-      timestamp: '10m ago',
-      read: false,
-    },
-    {
-      id: 'notif_2',
-      type: 'info',
-      title: 'UPI Payment QR Ready',
-      message: 'NPCI UPI QR code generation active for current workspace.',
-      timestamp: '1h ago',
-      read: false,
-    },
-    {
-      id: 'notif_3',
-      type: 'success',
-      title: 'Backup Synced',
-      message: 'Local IndexedDB offline documents safely synchronized.',
-      timestamp: 'Yesterday',
-      read: true,
-    },
-  ]);
+  const { activeTenant } = useTenant();
+  const tenantId = activeTenant?.id;
+  const [overdue, setOverdue] = useState<DocumentModel[]>([]);
+  const [seen, setSeen] = useState<Seen>(NOTHING_SEEN);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  useEffect(() => {
+    setOverdue([]);
+    if (!tenantId) return;
+    setSeen(loadSeen(tenantId));
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const docs = await TenantApi.getDocuments(tenantId);
+        if (cancelled) return;
+        setOverdue(
+          docs
+            .filter((doc) => doc.type === 'invoice' && computeEffectiveInvoiceStatus(doc) === 'overdue')
+            .sort((a, b) => (b.dueDate || '').localeCompare(a.dueDate || ''))
+        );
+      } catch (err) {
+        console.error('Failed to load notifications:', err);
+      }
+    };
+    load();
+    window.addEventListener('billcraft-data-changed', load);
+    window.addEventListener('billcraft-data-synced', load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('billcraft-data-changed', load);
+      window.removeEventListener('billcraft-data-synced', load);
+    };
+  }, [tenantId]);
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  const notifications = useMemo(
+    () => overdue.filter((doc) => !seen.dismissed.includes(reminderId(doc))),
+    [overdue, seen]
+  );
+  const unreadCount = notifications.filter((doc) => !seen.read.includes(reminderId(doc))).length;
+
+  const updateSeen = (next: Seen) => {
+    setSeen(next);
+    if (!tenantId) return;
+    try {
+      window.localStorage.setItem(seenKey(tenantId), JSON.stringify(next));
+    } catch {}
   };
 
-  const removeNotification = (id: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-  };
+  const markAllRead = () => updateSeen({ ...seen, read: notifications.map(reminderId) });
+  const dismiss = (id: string) => updateSeen({ ...seen, dismissed: [...seen.dismissed, id] });
 
   return (
     <DropdownMenu>
@@ -80,7 +107,7 @@ export const NotificationCenter: React.FC = () => {
             <span className="text-xs font-bold text-foreground">Notifications</span>
             {unreadCount > 0 && (
               <span className="rounded-full bg-rose-500/10 px-1.5 py-0.2 text-[10px] font-bold text-rose-600">
-                {unreadCount} new
+                {`${unreadCount} unread`}
               </span>
             )}
           </div>
@@ -100,42 +127,32 @@ export const NotificationCenter: React.FC = () => {
               No notifications at this time.
             </div>
           ) : (
-            notifications.map((notif) => (
-              <div
-                key={notif.id}
-                className={`p-3 text-xs transition-colors relative flex items-start gap-2.5 ${
-                  notif.read ? 'bg-card' : 'bg-primary/5 font-medium'
-                }`}
-              >
-                <div className="shrink-0 mt-0.5">
-                  {notif.type === 'warning' && (
-                    <AlertTriangle className="h-4 w-4 text-amber-500" />
-                  )}
-                  {notif.type === 'info' && <Info className="h-4 w-4 text-blue-500" />}
-                  {notif.type === 'success' && (
-                    <CheckCircle className="h-4 w-4 text-emerald-500" />
-                  )}
-                </div>
-                <div className="flex-1 pr-4">
-                  <div className="text-foreground font-semibold text-[11px]">
-                    {notif.title}
-                  </div>
-                  <div className="text-muted-foreground text-[10px] mt-0.5 leading-normal">
-                    {notif.message}
-                  </div>
-                  <div className="text-muted-foreground/60 text-[9px] mt-1 font-mono">
-                    {notif.timestamp}
-                  </div>
-                </div>
-                <button
-                  onClick={() => removeNotification(notif.id)}
-                  className="text-muted-foreground/50 hover:text-foreground text-[10px] p-0.5 absolute top-2 right-2"
-                  title="Dismiss"
+            notifications.map((doc) => {
+              const id = reminderId(doc);
+              return (
+                <div
+                  key={id}
+                  className={`p-3 text-xs transition-colors relative flex items-start gap-2.5 ${
+                    seen.read.includes(id) ? 'bg-card' : 'bg-primary/5 font-medium'
+                  }`}
                 >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            ))
+                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-500" />
+                  <Link href={`/edit/${doc.id}`} className="flex-1 pr-4 hover:underline">
+                    <div className="text-foreground font-semibold text-[11px] leading-normal">
+                      {`Invoice #${doc.documentNumber} for ${doc.client?.name || 'Customer'} is past due.`}
+                    </div>
+                    <div className="text-muted-foreground text-[10px] mt-0.5">{`Was due on ${doc.dueDate}`}</div>
+                  </Link>
+                  <button
+                    onClick={() => dismiss(id)}
+                    className="text-muted-foreground/50 hover:text-foreground text-[10px] p-0.5 absolute top-2 right-2"
+                    title="Dismiss"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              );
+            })
           )}
         </div>
       </DropdownMenuContent>

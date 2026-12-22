@@ -218,6 +218,8 @@ export async function exportDocumentToExcel(doc: DocumentModel): Promise<void> {
       cell.border = { bottom: hairline };
       cell.alignment = { vertical: 'top', wrapText: column === 2, horizontal: numeric.has(column) ? 'right' : 'left' };
       if (column === 9) cell.numFmt = '0.##%';
+      // Shows a price such as 0.125 in full.
+      else if (column === 6 && Number(item.unitPrice.toFixed(dp)) !== item.unitPrice) cell.numFmt = `${quotedSymbol}#,##0.${'0'.repeat(dp)}${'#'.repeat(Math.max(1, 6 - dp))}`;
       else if (numeric.has(column) && column !== 4) cell.numFmt = moneyFormat;
       if (index % 2 === 1 && preset.zebra) paint(cell, preset.tint);
     });

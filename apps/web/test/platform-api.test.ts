@@ -2,7 +2,9 @@
 import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { calculateDocument } from '@invoice/core';
+import { syncWorkspaceData } from '../src/lib/platform/data-sync';
 import { NextRequest } from 'next/server';
 import { ADMIN_COOKIE, WORKSPACE_COOKIE, createAdminSession, createWorkspaceSession, readWorkspaceSession } from '../src/lib/auth/admin-session';
 import { hashPassword } from '../src/lib/auth/password';
@@ -18,7 +20,7 @@ import { GET as workspaceConfig } from '../src/app/api/workspaces/[id]/config/ro
 import { GET as getData, POST as postData } from '../src/app/api/workspaces/[id]/data/route';
 import { POST as shareDoc } from '../src/app/api/workspaces/[id]/share/route';
 import { GET as openShare } from '../src/app/api/share/route';
-import { POST as shareGuestDoc, GET as getGuestDoc } from '../src/app/api/share/guest/route';
+import * as guestShare from '../src/app/api/share/guest/route';
 import { POST as createKey } from '../src/app/api/workspaces/[id]/embed-key/route';
 import { GET as verifyKey } from '../src/app/api/embed/verify/route';
 import { POST as requestPlan } from '../src/app/api/workspaces/[id]/plan-request/route';
@@ -212,6 +214,35 @@ describe('workspace data', () => {
     expect((await getData(asOwner(`/api/workspaces/${account.id}/data`, session), route(account.id))).status).toBe(401);
   });
 
+  it('keeps payments, refunds and exact prices on the device that syncs them', async () => {
+    const { account, session } = await setup();
+    const { items, summary } = calculateDocument({
+      currency: 'USD',
+      items: [{ description: 'Label', quantity: 1000, unitPrice: 0.125 }],
+      amountPaid: 100,
+      refundedAmount: 20,
+    });
+    const invoice = { id: 'doc_1', documentNumber: 'INV-1', status: 'partially_paid', currency: 'USD', items, summary, payments: [{ id: 'p', amount: 100 }] };
+    const store = new Map([['billcraft_tenant_documents', JSON.stringify({ [account.id]: [invoice] })]]);
+    vi.stubGlobal('window', {
+      localStorage: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => void store.set(key, value) },
+      dispatchEvent: () => true,
+    });
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(init.body as string) : undefined;
+      return (body ? postData : getData)(asOwner(url, session, body), route(account.id));
+    });
+    try {
+      // The first sync uploads the invoice and the second brings the server's copy back.
+      expect(await syncWorkspaceData(account.id)).toBe('synced');
+      expect(await syncWorkspaceData(account.id)).toBe('synced');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const synced = JSON.parse(store.get('billcraft_tenant_documents') as string)[account.id][0];
+    expect(synced.summary).toMatchObject({ grandTotal: 125, amountPaid: 100, refundedAmount: 20, balanceDue: 25 });
+  });
+
   it('passes deletions on to other devices', async () => {
     const { account, session } = await setup();
     const url = `/api/workspaces/${account.id}/data`;
@@ -239,7 +270,7 @@ describe('workspace data', () => {
 
   it('allows anonymous guests to share invoices and open them on any device', async () => {
     const guestDoc = { id: 'guest_inv_123', documentNumber: 'GST-999', sender: { name: 'Guest Freelancer' } };
-    const shareRes = await shareGuestDoc(request('/api/share/guest', { document: guestDoc }));
+    const shareRes = await guestShare.POST(request('/api/share/guest', { document: guestDoc }));
     expect(shareRes.status).toBe(200);
     const { token, docId } = await shareRes.json();
     expect(token.startsWith('sv1.')).toBe(true);
@@ -253,10 +284,10 @@ describe('workspace data', () => {
     expect(body.brand.businessName).toBe('Guest Freelancer');
     expect(body.canRemoveWatermark).toBe(false);
 
-    // Direct guest lookup by docId also works
-    const direct = await getGuestDoc(request(`/api/share/guest?docId=${docId}`));
-    expect(direct.status).toBe(200);
-    expect((await direct.json()).document.documentNumber).toBe('GST-999');
+    // The ID alone can be guessed, so it must not open the invoice.
+    expect('GET' in guestShare).toBe(false);
+    const unsigned = Buffer.from(`guest:${docId}`).toString('base64url');
+    expect((await openShare(request(`/api/share?token=${unsigned}`))).status).toBe(404);
   });
 
   it('only issues embed keys on plans that include them, and locks them when the plan drops', async () => {

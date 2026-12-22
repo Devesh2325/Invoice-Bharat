@@ -747,7 +747,7 @@ const table = (x: any, narrow: boolean = false) => {
               nl(l.description),
               esc(l.code ?? '—'),
               l.unit ? `${+l.qty} <span style="font-size:8px;opacity:0.75">${esc(l.unit)}</span>` : +l.qty,
-              m(l.rate, false),
+              x.unitPrice(l.rate),
               l.dis ? `${+l.dis}%` : '—',
               m(l.taxable),
               `${m(l.tax)}<br/><span style="font-size:8px;opacity:.6">(${+l.tr}%)</span>`,
@@ -999,7 +999,10 @@ export function renderInvoice(
     const n = v * (signed ? t.sign : 1);
     return (n < 0 ? '-' : '') + esc(cur) + nf.format(Math.abs(n));
   };
-  const x = { inv, t, C, m, loc, opts };
+  // A price such as 0.125 is shown in full, so quantity times rate matches the line total.
+  const rateFormat = new Intl.NumberFormat(loc, { minimumFractionDigits: dp, maximumFractionDigits: Math.max(dp, 6) });
+  const unitPrice = (v: number) => esc(cur) + rateFormat.format(v);
+  const x = { inv, t, C, m, unitPrice, loc, opts };
   const S = party(x, inv.seller, 19),
     a = t.accent,
     pp = t.paper;
