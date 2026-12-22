@@ -46,11 +46,6 @@ export interface TemplatePreset {
 }
 export declare const INVOICE_TEMPLATES: TemplatePreset[];
 export declare const getInvoiceTemplate: (id?: string) => TemplatePreset;
-export declare const listTemplates: () => {
-    id: string;
-    name: string;
-    region: string;
-}[];
 export declare function computeTotals(inv: any, tpl: string | TemplatePreset): any;
 export declare function renderInvoice(inv: any, templateId?: string, opts?: {
     preview?: boolean;

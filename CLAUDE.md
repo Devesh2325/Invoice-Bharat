@@ -120,7 +120,7 @@ Enquiries, plan settings and the workspace directory must be the same for everyo
 
 ### Main UI files
 
-The generator is one column with no side panel: `invoice-options-bar.tsx` (currency, template, colour, payment details) above `inline-document-canvas.tsx`, where fields are edited directly on the invoice paper. A Preview button swaps the canvas for `DocumentPreview`. `document-builder.tsx` holds the state, saving and payment dialogs. The `/create` and `/edit/[id]` pages are thin wrappers around `DocumentBuilder`. `simple-invoice-form.tsx` is the previous step-by-step form and is no longer used.
+The generator is one column with no side panel: `invoice-options-bar.tsx` (currency, template, colour, payment details) above `inline-document-canvas.tsx`, where fields are edited directly on the invoice paper. A Preview button swaps the canvas for `DocumentPreview`. `document-builder.tsx` holds the state, saving and payment dialogs. The `/create` and `/edit/[id]` pages are thin wrappers around `DocumentBuilder`.
 
 Downloads are PDF and PNG (`lib/pdf/export-pdf.ts`, captured from the hidden print sheet) and Excel and CSV (`lib/export/export-document.ts`, built from `DocumentModel`). Excel holds the engine's values, not formulas.
 

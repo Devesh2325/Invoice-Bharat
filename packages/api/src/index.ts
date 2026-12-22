@@ -9,7 +9,6 @@ import {
   DocumentStatus,
   computeEffectiveInvoiceStatus,
   AuditHistoryEntry,
-  generateVerifiedUpiQrSvgDataUrl,
   TenantAccessDeniedError,
   PlanLimitReachedError,
   APP_CONFIG,

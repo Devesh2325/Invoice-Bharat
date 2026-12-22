@@ -532,9 +532,6 @@ export const getInvoiceTemplate = (id?: string): TemplatePreset => {
   return t || INVOICE_TEMPLATES[0];
 };
 
-export const listTemplates = () =>
-  INVOICE_TEMPLATES.map(({ id, name, region }) => ({ id, name, region }));
-
 /* ---------- calculations (single source of truth for every template) ---------- */
 export function computeTotals(inv: any, tpl: string | TemplatePreset) {
   const t = typeof tpl === 'string' ? getInvoiceTemplate(tpl) : tpl;
@@ -1255,7 +1252,6 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
       payConfig.bankAccounts?.find((b: any) => selectedIds.includes(b.id)) ||
       (payConfig.bankAccounts && payConfig.bankAccounts[0]) ||
       payConfig;
-    const isGbp = doc.currency === 'GBP';
     const showBank = payConfig.display ? payConfig.display.showBankDetails : true;
     const showUpi = isIndia && (payConfig.display ? payConfig.display.showUpiId : Boolean(payConfig.upiId));
     const showQr = payConfig.display ? payConfig.display.showQrCode : Boolean(payConfig.qrCodeDataUrl);

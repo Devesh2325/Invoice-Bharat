@@ -17,14 +17,8 @@ import {
   Edit,
   Trash2,
   ExternalLink,
-  Eye,
-  CheckCircle,
-  FileText,
-  Sparkles,
   Save,
   Image as ImageIcon,
-  Heading2,
-  Heading3,
   Bold,
   Italic,
   List,
@@ -34,8 +28,6 @@ import {
   Table,
   Link2,
   Minus,
-  Tag,
-  User as UserIcon,
 } from 'lucide-react';
 
 export default function AdminBlogPage() {

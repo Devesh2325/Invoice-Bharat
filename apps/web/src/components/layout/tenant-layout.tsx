@@ -13,7 +13,6 @@ import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { useTheme } from '@/lib/theme/theme-provider';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { APP_CONFIG } from '@invoice/core';
-import { TeamApi } from '@invoice/api';
 import {
   LayoutDashboard,
   FileText,

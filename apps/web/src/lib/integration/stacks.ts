@@ -322,5 +322,3 @@ app.MapPost("/api/invoices", async (JsonElement invoice, InvoiceStore store) =>
 app.Run();`,
   },
 ];
-
-export const STACK_NAMES = [...FRONTEND_STACKS, ...BACKEND_STACKS].map((stack) => stack.name);

@@ -13,9 +13,6 @@ import {
   Star,
   Sparkles,
   CheckCircle2,
-  Zap,
-  ArrowRight,
-  ExternalLink,
 } from 'lucide-react';
 
 export const PlanBadge: React.FC = () => {
@@ -56,7 +53,6 @@ export const PlanBadge: React.FC = () => {
   // Plan metadata mapping: Silver (Pro), Diamond (Enterprise), Star (VIP/Custom)
   const isDiamond = plan === 'enterprise';
   const isStar = (plan as string) === 'star';
-  const isSilver = plan === 'pro' && !isStar;
 
   const planConfig = isDiamond
     ? {

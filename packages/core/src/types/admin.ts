@@ -1,4 +1,4 @@
-import { PlanId, PlanLimits } from './team';
+import { PlanId } from './team';
 
 export interface AdminUser {
   id: string;

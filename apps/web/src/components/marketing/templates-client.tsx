@@ -10,19 +10,11 @@ import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { UpgradePlanModal } from '@/components/modals/upgrade-plan-modal';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 import {
-  Sparkles,
   ArrowRight,
-  Check,
   Lock,
   ChevronRight,
   Home,
-  FileText,
-  SlidersHorizontal,
-  ExternalLink,
-  Layers,
 } from 'lucide-react';
 
 export default function TemplateGalleryPage() {

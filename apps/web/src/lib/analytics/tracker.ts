@@ -30,12 +30,6 @@ export function getAnalyticsConfig(): AnalyticsConfig {
   return { provider: 'none', gaMeasurementId: '', plausibleDomain: '' };
 }
 
-export function isAnalyticsActive(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (!hasAnalyticsConsent()) return false;
-  return getAnalyticsConfig().provider !== 'none';
-}
-
 declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;

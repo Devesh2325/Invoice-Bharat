@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { TenantApi } from '@invoice/api';
@@ -13,12 +13,11 @@ import {
   computeEffectiveInvoiceStatus,
   formatInvoiceStatusLabel,
 } from '@invoice/core';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
-  Users,
   ArrowLeft,
   Mail,
   Phone,
@@ -29,19 +28,12 @@ import {
   Send,
   Plus,
   Edit3,
-  Share2,
-  Clock,
-  CheckCircle2,
-  AlertTriangle,
-  FileClock,
   X,
   History,
-  TrendingUp,
 } from 'lucide-react';
 
 export default function CustomerDetailPage() {
   const params = useParams();
-  const router = useRouter();
   const customerId = params?.id as string;
   const { activeTenant, tenantCurrency } = useTenant();
 

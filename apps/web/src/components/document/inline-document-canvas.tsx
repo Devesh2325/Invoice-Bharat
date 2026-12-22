@@ -4,7 +4,6 @@ import React, { useRef, useMemo, useState } from 'react';
 import { toast } from '@/components/ui/use-toast';
 import {
   DocumentModel,
-  DocumentType,
   Party,
   formatCurrency,
   INDIAN_STATES,
@@ -12,7 +11,7 @@ import {
   getCurrencyTaxProfile,
 } from '@invoice/core';
 import { ProductCatalogItem } from '@invoice/api';
-import { getInvoiceTemplate, TemplatePreset } from '@invoice/theme';
+import { getInvoiceTemplate } from '@invoice/theme';
 import {
   Upload,
   Plus,
@@ -21,12 +20,7 @@ import {
   X,
   Users,
   Package,
-  Calendar,
-  Building2,
   CreditCard,
-  QrCode,
-  ShieldCheck,
-  CheckCircle2,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -199,8 +193,6 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
 
   const bannerEditableInput =
     'bg-white/15 hover:bg-white/25 focus:bg-white focus:text-slate-900 text-white placeholder-white/60 border border-white/30 rounded px-1.5 py-0.5 outline-none transition-all';
-
-  const activeHeaderInput = isBannerHeader ? bannerEditableInput : editableInput;
 
   // Active bank accounts
   const activeBankAccounts = useMemo(() => {

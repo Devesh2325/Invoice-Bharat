@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getAllDocuments, deleteDocument } from '@/lib/storage/indexed-db';
+import { getAllDocuments } from '@/lib/storage/indexed-db';
 import { TenantApi } from '@invoice/api';
 import { DocumentModel, formatCurrency } from '@invoice/core';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CloudUpload, CheckCircle2, AlertCircle, RefreshCw, X } from 'lucide-react';
+import { CloudUpload, CheckCircle2, X } from 'lucide-react';
 
 interface ImportWizardModalProps {
   tenantId: string;

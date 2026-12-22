@@ -3,26 +3,20 @@
 import { usePlatformPlans } from '@/lib/platform/platform-provider';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTenant } from '@/lib/auth/tenant-context';
-import { TeamApi, TenantApi } from '@invoice/api';
+import { TeamApi } from '@invoice/api';
 import { PlanId, PLANS } from '@invoice/core';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import {
-  CreditCard,
-  Sparkles,
   Check,
-  AlertCircle,
-  Clock,
-  Download,
-  ShieldCheck,
   CheckCircle2,
   Loader2,
 } from 'lucide-react';
 
 export default function BillingPage() {
   usePlatformPlans();
-  const { activeTenant, refreshTenants } = useTenant();
+  const { activeTenant } = useTenant();
   const tenantId = activeTenant?.id || 'default_tenant';
 
   const getResolvedPlan = useCallback((): PlanId => {

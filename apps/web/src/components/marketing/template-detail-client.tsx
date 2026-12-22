@@ -2,9 +2,9 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter, notFound } from 'next/navigation';
-import { TEMPLATES, getTemplate, DocumentTemplateMeta } from '@invoice/theme';
-import { APP_CONFIG, isTemplateAllowedForPlan, resolveTemplateId } from '@invoice/core';
+import { useParams, useRouter } from 'next/navigation';
+import { TEMPLATES, DocumentTemplateMeta } from '@invoice/theme';
+import { isTemplateAllowedForPlan, resolveTemplateId } from '@invoice/core';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { Button } from '@/components/ui/button';
@@ -18,12 +18,9 @@ import {
   FileCode,
   Table,
   TableProperties,
-  Sparkles,
   CheckCircle2,
   Lock,
   Printer,
-  Shield,
-  Layers,
 } from 'lucide-react';
 
 export default function TemplateDetailPage({ guideSlot }: { guideSlot?: React.ReactNode }) {

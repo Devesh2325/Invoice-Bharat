@@ -1,4 +1,4 @@
-import { Client as BrowserClient, Databases as BrowserDatabases, Storage as BrowserStorage, Account as BrowserAccount, Functions as BrowserFunctions, Query, ID, Permission, Role, } from 'appwrite';
+import { Client as BrowserClient, Databases as BrowserDatabases, Storage as BrowserStorage, Account as BrowserAccount, Query, ID, Permission, Role, } from 'appwrite';
 import { APP_CONFIG } from '@invoice/core';
 export { Query, ID, Permission, Role };
 export function getAppwriteConfig() {
@@ -38,7 +38,6 @@ let browserClient = null;
 let browserDatabases = null;
 let browserStorage = null;
 let browserAccount = null;
-let browserFunctions = null;
 export function getAppwriteClient() {
     if (!isAppwriteConfigured())
         return null;
@@ -74,13 +73,4 @@ export function getAppwriteAccount() {
         browserAccount = new BrowserAccount(client);
     }
     return browserAccount;
-}
-export function getAppwriteFunctions() {
-    const client = getAppwriteClient();
-    if (!client)
-        return null;
-    if (!browserFunctions) {
-        browserFunctions = new BrowserFunctions(client);
-    }
-    return browserFunctions;
 }

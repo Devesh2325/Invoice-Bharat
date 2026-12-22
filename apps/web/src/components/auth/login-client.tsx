@@ -7,7 +7,7 @@ import { useTenant } from '@/lib/auth/tenant-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { FileText, Lock, Mail, AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { usePlatformPlans } from '@/lib/platform/platform-provider';
 import { siteConfig } from '@/config/site';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';

@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { AdminApi } from '@invoice/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { ShieldAlert, Lock, Mail, ArrowRight, AlertTriangle, Key } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { ShieldAlert, Mail, AlertTriangle, Key } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AdminLoginPage() {

@@ -22,7 +22,7 @@ import {
   PlanLimitReachedError,
   APP_CONFIG,
 } from '@invoice/core';
-import type { Tenant, ProductCatalogItem, StockMovement, TenantBrandSettings } from './index';
+import type { Tenant, ProductCatalogItem, TenantBrandSettings } from './index';
 
 export class AppwriteAdapter {
   private static getDatabaseId() {

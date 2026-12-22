@@ -53,17 +53,6 @@ export interface AppwriteDocumentDoc extends Models.Document {
   data: string;
 }
 
-export interface AppwritePaymentDoc extends Models.Document {
-  tenantId: string;
-  paymentId: string;
-  documentId: string;
-  amount: number;
-  method: string;
-  reference?: string;
-  timestamp: string;
-  status: string;
-}
-
 export interface AppwriteBrandSettingsDoc extends Models.Document {
   tenantId: string;
   primaryColor?: string;

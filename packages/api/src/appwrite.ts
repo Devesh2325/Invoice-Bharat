@@ -3,7 +3,6 @@ import {
   Databases as BrowserDatabases,
   Storage as BrowserStorage,
   Account as BrowserAccount,
-  Functions as BrowserFunctions,
   Query,
   ID,
   Permission,
@@ -73,7 +72,6 @@ let browserClient: BrowserClient | null = null;
 let browserDatabases: BrowserDatabases | null = null;
 let browserStorage: BrowserStorage | null = null;
 let browserAccount: BrowserAccount | null = null;
-let browserFunctions: BrowserFunctions | null = null;
 
 export function getAppwriteClient(): BrowserClient | null {
   if (!isAppwriteConfigured()) return null;
@@ -110,13 +108,4 @@ export function getAppwriteAccount(): BrowserAccount | null {
     browserAccount = new BrowserAccount(client);
   }
   return browserAccount;
-}
-
-export function getAppwriteFunctions(): BrowserFunctions | null {
-  const client = getAppwriteClient();
-  if (!client) return null;
-  if (!browserFunctions) {
-    browserFunctions = new BrowserFunctions(client);
-  }
-  return browserFunctions;
 }

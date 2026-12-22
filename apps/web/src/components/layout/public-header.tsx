@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { APP_CONFIG } from '@invoice/core';
 import { siteConfig } from '@/config/site';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { useTenant } from '@/lib/auth/tenant-context';

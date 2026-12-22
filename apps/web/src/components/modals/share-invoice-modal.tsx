@@ -4,7 +4,6 @@ import React, { useEffect, useState, useMemo } from 'react';
 import {
   DocumentModel,
   formatCurrency,
-  APP_CONFIG,
 } from '@invoice/core';
 import { getSiteUrl, siteConfig } from '@/config/site';
 import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
@@ -23,8 +22,6 @@ import {
   Send,
   Check,
   Globe,
-  X,
-  ExternalLink,
 } from 'lucide-react';
 
 interface ShareInvoiceModalProps {

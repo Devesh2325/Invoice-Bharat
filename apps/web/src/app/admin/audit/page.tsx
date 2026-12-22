@@ -15,7 +15,6 @@ import {
   Shield,
   ShieldAlert,
   Activity,
-  Terminal,
   RefreshCw,
 } from 'lucide-react';
 

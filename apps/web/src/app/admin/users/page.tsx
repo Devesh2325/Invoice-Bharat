@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
-import { Search, Ban, CheckCircle, UserCheck, Shield, Users, UserCog, Trash2 } from 'lucide-react';
+import { Search, Users, UserCog, Trash2 } from 'lucide-react';
 
 export default function AdminUsersPage() {
   const router = useRouter();

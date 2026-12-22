@@ -20,10 +20,7 @@ import {
   formatDocumentNumber,
   getNextSequenceNumber,
   formatCurrency,
-  CURRENCIES,
-  INDIAN_STATES,
   computeEffectiveInvoiceStatus,
-  formatInvoiceStatusLabel,
   validateUpiId,
   validateBankAccount,
   generateVerifiedUpiQrSvgDataUrl,
@@ -36,7 +33,7 @@ import {
   getTemplateCurrency,
   templateForCurrency,
 } from '@invoice/core';
-import { TEMPLATES, TEMPLATE_DOCUMENT_TYPES, getTemplate, getTemplatesByCategory, getInvoiceTemplate } from '@invoice/theme';
+import { TEMPLATES, TEMPLATE_DOCUMENT_TYPES, getTemplate, getTemplatesByCategory } from '@invoice/theme';
 import { TenantApi, AdminApi, ProductCatalogItem } from '@invoice/api';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
@@ -61,14 +58,7 @@ const UpgradePlanModal = dynamic(
 );
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from '@/components/ui/popover';
+import { Card } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -79,37 +69,19 @@ import {
 import {
   Printer,
   Download,
-  Copy,
-  CheckCircle2,
-  AlertCircle,
   Plus,
-  Trash2,
   FileText,
-  Palette,
   Eye,
-  ArrowRight,
-  Sparkles,
   Upload,
-  X,
   Edit3,
-  Columns,
-  RotateCcw,
   CreditCard,
-  QrCode,
   Share2,
   History,
   Undo2,
   Building2,
-  SlidersHorizontal,
   ArrowLeft,
-  Users,
-  Package,
   MoreHorizontal,
-  Menu,
-  Sun,
-  Moon,
   Save,
-  Check,
   ChevronDown,
   FileSpreadsheet,
   FileImage,
@@ -215,7 +187,6 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [generatorSettings, setGeneratorSettings] = useState<GeneratorFieldSettings>(() =>
     AdminApi.getGeneratorSettings()
   );
-  const [showSplitAdvanced, setShowSplitAdvanced] = useState(false);
 
   useEffect(() => {
     const handleSettingsUpdate = () => {
@@ -405,7 +376,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [customPrimaryColor, setCustomPrimaryColor] = useState<string | undefined>(
     initialDocument?.customTheme?.primaryColor || brandSettings?.primaryColor
   );
-  const [customFontFamily, setCustomFontFamily] = useState<'sans' | 'serif' | 'mono' | undefined>(
+  const [customFontFamily] = useState<'sans' | 'serif' | 'mono' | undefined>(
     initialDocument?.customTheme?.fontFamily
   );
 
@@ -825,7 +796,6 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [refundNotesInput, setRefundNotesInput] = useState<string>('');
 
   const activeTemplateMeta = useMemo(() => getTemplate(templateId), [templateId]);
-  const activeTemplatePreset = useMemo(() => getInvoiceTemplate(templateId), [templateId]);
   const effectivePrimaryColor =
     customPrimaryColor || activeTemplateMeta.defaultTokens.primaryColor;
   const effectiveFontFamily =
@@ -1357,31 +1327,6 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     }
   };
 
-  // Backwards compatibility alias
-  const handleFinalize = handleSaveInvoice;
-
-  const handleDuplicateDoc = async () => {
-    const newDocNumber = formatDocumentNumber(
-      DEFAULT_NUMBERING_RULES[docType],
-      Math.floor(Math.random() * 9000) + 1000
-    );
-    const newDoc: DocumentModel = {
-      ...documentModel,
-      id: `doc_${Date.now()}`,
-      documentNumber: newDocNumber,
-      status: 'draft',
-      payments: [],
-      refunds: [],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    await saveDocument(newDoc);
-    if (activeTenant?.id) {
-      await TenantApi.saveDocument(activeTenant.id, newDoc);
-    }
-    toast({ title: `Duplicated as #${newDocNumber}` });
-  };
-
   // Record Payment handler inside Builder
   const handleRecordPaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1555,29 +1500,6 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [documentModel]);
-
-  const handleMoveItem = (index: number, direction: 'up' | 'down') => {
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= items.length) return;
-    setItems((prev) => {
-      const copy = [...prev];
-      const temp = copy[index];
-      copy[index] = copy[targetIndex];
-      copy[targetIndex] = temp;
-      return copy;
-    });
-  };
-
-  const handleConvertEstimateToInvoice = async () => {
-    const newDocNumber = formatDocumentNumber(
-      DEFAULT_NUMBERING_RULES['invoice'],
-      Math.floor(Math.random() * 9000) + 1000
-    );
-    setDocType('invoice');
-    setDocNumber(newDocNumber);
-    setStatus('pending');
-    toast({ title: `Converted to invoice #${newDocNumber}` });
-  };
 
   const downloadMenu = (trigger: React.ReactElement) => (
     <DropdownMenu>

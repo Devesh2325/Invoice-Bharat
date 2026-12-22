@@ -10,7 +10,6 @@ import {
   INDIAN_STATES,
   getCurrencyTaxProfile,
   formatCurrency,
-  SUPPORTED_CURRENCIES,
 } from '@invoice/core';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';

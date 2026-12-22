@@ -11,8 +11,7 @@
     "lint": "echo linting theme"
   },
   "dependencies": {
-    "@invoice/core": "workspace:*",
-    "zod": "^3.24.2"
+    "@invoice/core": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.7.3",

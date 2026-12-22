@@ -14,13 +14,10 @@ import { UpgradePlanModal } from '@/components/modals/upgrade-plan-modal';
 import {
   Users,
   UserPlus,
-  Shield,
   Trash2,
-  Mail,
   CheckCircle2,
   Clock,
   Sparkles,
-  ArrowRight,
   ShieldCheck,
   Check,
   X,

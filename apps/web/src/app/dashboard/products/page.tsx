@@ -5,7 +5,6 @@ import { useTenant } from '@/lib/auth/tenant-context';
 import {
   TenantApi,
   ProductCatalogItem,
-  StockMovement,
   StockMovementType,
 } from '@invoice/api';
 import { formatCurrency, SUPPORTED_CURRENCIES } from '@invoice/core';
@@ -35,8 +34,6 @@ import {
   Copy,
   Check,
   Info,
-  Sparkles,
-  Layers,
   Briefcase,
   Box,
   Loader2,

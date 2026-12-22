@@ -12,10 +12,6 @@ import { useToast } from '@/components/ui/use-toast';
 import {
   MessageSquare,
   Search,
-  Filter,
-  CheckCircle,
-  Clock,
-  AlertCircle,
   Trash2,
   Mail,
   Send,

@@ -2,11 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { APP_CONFIG } from '@invoice/core';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { Button } from '@/components/ui/button';
-import { Sparkles, ArrowLeft, Home, FilePlus, Search, HelpCircle, Shield } from 'lucide-react';
+import { Sparkles, ArrowLeft, Home, FilePlus, HelpCircle } from 'lucide-react';
 
 export default function NotFound() {
   return (

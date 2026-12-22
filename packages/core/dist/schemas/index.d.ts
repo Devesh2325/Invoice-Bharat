@@ -164,7 +164,6 @@ export declare const DocumentLineItemSchema: z.ZodObject<{
 }>;
 export declare const DocumentTypeEnum: z.ZodEnum<["invoice", "estimate", "purchase_order", "receipt", "credit_note", "debit_note", "pro_forma"]>;
 export declare const DocumentStatusEnum: z.ZodEnum<["draft", "pending", "finalized", "sent", "partially_paid", "paid", "overdue", "cancelled", "refunded", "archived"]>;
-export declare const PaymentMethodEnum: z.ZodEnum<["cash", "bank_transfer", "upi", "cheque", "card", "other"]>;
 export declare const BankAccountSchema: z.ZodObject<{
     id: z.ZodString;
     accountHolderName: z.ZodString;
@@ -183,7 +182,7 @@ export declare const BankAccountSchema: z.ZodObject<{
     bankName: string;
     accountNumber: string;
     ifscOrRoutingCode: string;
-    accountType: "other" | "current" | "savings" | "checking" | "business";
+    accountType: "current" | "savings" | "checking" | "business" | "other";
     country?: string | undefined;
     confirmAccountNumber?: string | undefined;
     branchName?: string | undefined;
@@ -198,62 +197,9 @@ export declare const BankAccountSchema: z.ZodObject<{
     country?: string | undefined;
     confirmAccountNumber?: string | undefined;
     branchName?: string | undefined;
-    accountType?: "other" | "current" | "savings" | "checking" | "business" | undefined;
+    accountType?: "current" | "savings" | "checking" | "business" | "other" | undefined;
     swiftBicCode?: string | undefined;
     isPrimary?: boolean | undefined;
-}>;
-export declare const PaymentSchema: z.ZodObject<{
-    id: z.ZodOptional<z.ZodString>;
-    documentId: z.ZodString;
-    amount: z.ZodNumber;
-    paymentDate: z.ZodString;
-    paymentMethod: z.ZodEnum<["cash", "bank_transfer", "upi", "cheque", "card", "other"]>;
-    reference: z.ZodOptional<z.ZodString>;
-    notes: z.ZodOptional<z.ZodString>;
-}, "strip", z.ZodTypeAny, {
-    documentId: string;
-    amount: number;
-    paymentDate: string;
-    paymentMethod: "cash" | "bank_transfer" | "upi" | "cheque" | "card" | "other";
-    id?: string | undefined;
-    notes?: string | undefined;
-    reference?: string | undefined;
-}, {
-    documentId: string;
-    amount: number;
-    paymentDate: string;
-    paymentMethod: "cash" | "bank_transfer" | "upi" | "cheque" | "card" | "other";
-    id?: string | undefined;
-    notes?: string | undefined;
-    reference?: string | undefined;
-}>;
-export declare const RefundSchema: z.ZodObject<{
-    id: z.ZodOptional<z.ZodString>;
-    documentId: z.ZodString;
-    amount: z.ZodNumber;
-    refundDate: z.ZodString;
-    refundMethod: z.ZodEnum<["cash", "bank_transfer", "upi", "cheque", "card", "other"]>;
-    reason: z.ZodOptional<z.ZodString>;
-    reference: z.ZodOptional<z.ZodString>;
-    notes: z.ZodOptional<z.ZodString>;
-}, "strip", z.ZodTypeAny, {
-    documentId: string;
-    amount: number;
-    refundDate: string;
-    refundMethod: "cash" | "bank_transfer" | "upi" | "cheque" | "card" | "other";
-    id?: string | undefined;
-    notes?: string | undefined;
-    reference?: string | undefined;
-    reason?: string | undefined;
-}, {
-    documentId: string;
-    amount: number;
-    refundDate: string;
-    refundMethod: "cash" | "bank_transfer" | "upi" | "cheque" | "card" | "other";
-    id?: string | undefined;
-    notes?: string | undefined;
-    reference?: string | undefined;
-    reason?: string | undefined;
 }>;
 export declare const DocumentFormSchema: z.ZodObject<{
     invoiceName: z.ZodOptional<z.ZodString>;
@@ -619,4 +565,3 @@ export declare const DocumentFormSchema: z.ZodObject<{
     paymentTerms?: string | undefined;
     paymentInstructions?: string | undefined;
 }>;
-export type DocumentFormData = z.infer<typeof DocumentFormSchema>;

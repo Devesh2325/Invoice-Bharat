@@ -19,8 +19,6 @@ import {
   Search,
   Users,
   FileText,
-  ShieldAlert,
-  CheckCircle,
   Briefcase,
   Plus,
   Sparkles,

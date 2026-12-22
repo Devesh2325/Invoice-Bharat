@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   DocumentModel,
@@ -14,7 +14,6 @@ import { getDocumentById } from '@/lib/storage/indexed-db';
 import { DocumentPreview } from '@/components/document/document-preview';
 import { exportDocumentToPdf } from '@/lib/pdf/export-pdf';
 import { VIRAL_ATTRIBUTION_CONFIG } from '@/config/plans';
-import { siteConfig } from '@/config/site';
 import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,9 +25,6 @@ import {
   Building2,
   ShieldCheck,
   QrCode,
-  ArrowLeft,
-  Share2,
-  ExternalLink,
   Loader2,
   CreditCard,
 } from 'lucide-react';

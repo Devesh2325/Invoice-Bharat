@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useTranslation, SUPPORTED_LANGUAGES, LanguageCode } from '@/lib/i18n/i18n-context';
+import { useTranslation, SUPPORTED_LANGUAGES } from '@/lib/i18n/i18n-context';
 import { Globe, Check } from 'lucide-react';
 import {
   DropdownMenu,

@@ -59,15 +59,6 @@ export const DocumentStatusEnum = z.enum([
   'archived',
 ]);
 
-export const PaymentMethodEnum = z.enum([
-  'cash',
-  'bank_transfer',
-  'upi',
-  'cheque',
-  'card',
-  'other',
-]);
-
 export const BankAccountSchema = z.object({
   id: z.string(),
   accountHolderName: z.string().min(1, 'Account holder name is required'),
@@ -80,27 +71,6 @@ export const BankAccountSchema = z.object({
   swiftBicCode: z.string().optional(),
   country: z.string().optional(),
   isPrimary: z.boolean().optional(),
-});
-
-export const PaymentSchema = z.object({
-  id: z.string().optional(),
-  documentId: z.string(),
-  amount: z.number().positive('Payment amount must be greater than zero'),
-  paymentDate: z.string().min(1, 'Payment date is required'),
-  paymentMethod: PaymentMethodEnum,
-  reference: z.string().optional(),
-  notes: z.string().optional(),
-});
-
-export const RefundSchema = z.object({
-  id: z.string().optional(),
-  documentId: z.string(),
-  amount: z.number().positive('Refund amount must be greater than zero'),
-  refundDate: z.string().min(1, 'Refund date is required'),
-  refundMethod: PaymentMethodEnum,
-  reason: z.string().optional(),
-  reference: z.string().optional(),
-  notes: z.string().optional(),
 });
 
 export const DocumentFormSchema = z.object({
@@ -139,4 +109,3 @@ export const DocumentFormSchema = z.object({
   paymentInstructions: z.string().optional(),
 });
 
-export type DocumentFormData = z.infer<typeof DocumentFormSchema>;

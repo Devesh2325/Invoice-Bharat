@@ -9,7 +9,6 @@ import {
   renderInvoiceDocument,
   renderInvoice,
   INVOICE_TEMPLATES,
-  getInvoiceTemplate,
   mapCanonicalDocumentToTemplateInv,
 } from '@invoice/theme';
 
