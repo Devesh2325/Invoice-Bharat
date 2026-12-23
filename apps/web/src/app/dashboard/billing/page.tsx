@@ -4,7 +4,7 @@ import { usePlatformPlans } from '@/lib/platform/platform-provider';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { TeamApi, TenantApi } from '@invoice/api';
-import { PlanId, PLANS } from '@invoice/core';
+import { PlanId, PLANS, UNLIMITED_DOCUMENTS } from '@invoice/core';
 import { FREE_TEMPLATE_COUNT, TOTAL_TEMPLATE_COUNT } from '@/config/plans';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -103,10 +103,10 @@ export default function BillingPage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className="text-2xl font-semibold text-foreground tracking-tight">
-              Plans & In-App Billing
+              Plans & Billing
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Manage your subscription tier, track workspace resource usage, and view payment receipts.
+              See your plan, how much of it you have used, and what each plan includes.
             </p>
           </div>
 
@@ -145,7 +145,7 @@ export default function BillingPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-foreground">Team Seats</span>
+                  <span className="text-foreground">Team list</span>
                   <span className="tabular-nums text-primary font-bold">
                     {members.length} / {currentPlan.maxMembers === 999 ? 'Unlimited' : currentPlan.maxMembers}
                   </span>
@@ -162,9 +162,11 @@ export default function BillingPage() {
                   />
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {currentPlan.maxMembers - members.length > 0
-                    ? `${currentPlan.maxMembers - members.length} seat(s) remaining`
-                    : 'Seat limit reached'}
+                  {currentPlan.maxMembers === 999
+                    ? 'No limit on this plan'
+                    : currentPlan.maxMembers > members.length
+                    ? `${currentPlan.maxMembers - members.length} remaining`
+                    : 'Limit reached'}
                 </div>
               </div>
 
@@ -208,11 +210,11 @@ export default function BillingPage() {
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                <span>Priority Support: {currentPlan.hasPrioritySupport ? '24/7 Dedicated' : 'Standard'}</span>
+                <span>Support: {currentPlan.hasPrioritySupport ? 'Priority' : 'Standard'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                <span>Audit Trail: {currentPlan.hasPrioritySupport ? '30 Days' : 'Basic'}</span>
+                <span>Editor for your own website: {currentPlan.hasIntegrationDocs ? 'Yes' : 'No'}</span>
               </div>
             </div>
           </Card>
@@ -274,7 +276,7 @@ export default function BillingPage() {
                     <div className="space-y-2 text-xs text-muted-foreground pt-2 border-t border-border">
                       <div className="flex items-center gap-2">
                         <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span>{p.maxMembers === 999 ? 'Unlimited seats' : `Up to ${p.maxMembers} seats`}</span>
+                        <span>{p.maxInvoicesPerMonth >= UNLIMITED_DOCUMENTS ? 'Unlimited documents' : `${p.maxInvoicesPerMonth} saved documents`}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />

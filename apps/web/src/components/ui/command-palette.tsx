@@ -113,7 +113,7 @@ export const CommandPalette: React.FC = () => {
     },
     {
       id: 'nav-team',
-      title: 'Team Members & Permissions',
+      title: 'Team',
       category: 'Navigation',
       icon: Users,
       action: () => router.push('/dashboard/team'),

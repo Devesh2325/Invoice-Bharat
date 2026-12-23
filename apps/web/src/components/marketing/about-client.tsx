@@ -44,7 +44,7 @@ export default function AboutClient() {
               <span>What happens to your drafts</span>
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              You can create and download invoices anonymously without creating an account; local drafts stay in your browser unless you explicitly create a share link. Signing up unlocks saved customers, products, team roles, and cloud workspace history.
+              You can create and download invoices anonymously without creating an account; local drafts stay in your browser unless you explicitly create a share link. Signing up unlocks saved customers, products, and cloud workspace history.
             </p>
           </div>
         </section>

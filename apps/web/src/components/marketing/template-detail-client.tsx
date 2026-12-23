@@ -188,7 +188,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
 
               <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed pt-1">
                 {template.description ||
-                  `Need a ${template.name.toLowerCase()} that you can customize to your business? Look no further. Our free invoice template gives you a clean canvas to add line items, change currencies, and customize taxes. You can send it directly to your clients, or print it out.`}
+                  `Need a ${template.name.toLowerCase()} that you can customize to your business? Look no further. Our invoice template gives you a clean canvas to add line items, change currencies, and customize taxes. You can send it directly to your clients, or print it out.`}
               </p>
             </div>
 
@@ -337,7 +337,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
         <section id="download-formats" className="space-y-8 pt-8 border-t border-slate-200 dark:border-slate-800">
           <div className="text-center space-y-2 max-w-2xl mx-auto">
             <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
-              Download a free {template.name.toLowerCase()}
+              {`Download ${isFree ? 'a free' : 'the'} ${template.name.toLowerCase()}`}
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-400">
               Our {template.name.toLowerCase()} is ready to use. Download now in Word, Google Docs, Excel, Google Sheets, or PDF.
@@ -355,7 +355,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-slate-900 dark:text-white">Microsoft Word</h3>
-                    <span className="text-[11px] font-mono text-slate-400">.docx format</span>
+                    <span className="text-[11px] font-mono text-slate-400">.doc format</span>
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -368,7 +368,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadWord}
                 className="w-full text-xs font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Download .docx
+                <Download className="h-3.5 w-3.5 mr-1.5" /> Download .doc
               </Button>
             </div>
 
@@ -385,7 +385,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Direct editable template document for Google Docs, Google Drive, and collaborative Workspace teams.
+                  Downloads an editable .doc file. Upload it to Google Drive and open it with Google Docs.
                 </p>
               </div>
               <Button
@@ -394,7 +394,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadWord}
                 className="w-full text-xs font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Open / Download for Docs
+                <Download className="h-3.5 w-3.5 mr-1.5" /> Download for Google Docs
               </Button>
             </div>
 
@@ -407,11 +407,11 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-slate-900 dark:text-white">Microsoft Excel</h3>
-                    <span className="text-[11px] font-mono text-slate-400">.xlsx format</span>
+                    <span className="text-[11px] font-mono text-slate-400">.csv format</span>
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Formula-based spreadsheet invoice with automatic item sum, price calculation, and tax breakdown.
+                  A simple sample invoice as a CSV file that opens in Excel. Fill it in online to get a finished .xlsx file.
                 </p>
               </div>
               <Button
@@ -420,7 +420,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadExcel}
                 className="w-full text-xs font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Download .xlsx
+                <Download className="h-3.5 w-3.5 mr-1.5" /> Download .csv
               </Button>
             </div>
 
@@ -437,7 +437,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Cloud spreadsheet template ready to import into Google Drive and Google Sheets with live formulas.
+                  Downloads a CSV file to import into Google Sheets with File, then Import.
                 </p>
               </div>
               <Button
@@ -446,11 +446,11 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadExcel}
                 className="w-full text-xs font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Open in Google Sheets
+                <Download className="h-3.5 w-3.5 mr-1.5" /> Download for Google Sheets
               </Button>
             </div>
 
-            {/* 5. PDF (US Letter) */}
+            {/* 5. Print (US Letter) */}
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between space-y-4 shadow-xs hover:shadow-md transition-all">
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
@@ -458,12 +458,12 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                     <Printer className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">PDF (US Letter)</h3>
+                    <h3 className="font-bold text-sm text-slate-900 dark:text-white">Print (US Letter)</h3>
                     <span className="text-[11px] font-mono text-slate-400">8.5&quot; × 11&quot; printable</span>
                   </div>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  High-resolution vector PDF formatted for standard US Letter printers across North America.
+                  Print from your browser and choose US Letter as the paper size.
                 </p>
               </div>
               <Button
@@ -471,7 +471,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadPdf}
                 className="w-full text-xs font-bold bg-primary text-primary-foreground cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Fill & Generate PDF
+                <Download className="h-3.5 w-3.5 mr-1.5" /> Fill & Print
               </Button>
             </div>
 

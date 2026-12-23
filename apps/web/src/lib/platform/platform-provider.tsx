@@ -20,7 +20,7 @@ export function useHostBrand(): HostBrand | null {
 }
 
 // On a customer's own domain, our sales pages are replaced by their sign-in page.
-const MARKETING_PAGES = ['/', '/features', '/pricing', '/templates', '/integrations', '/white-label', '/about', '/faq', '/blog', '/contact', '/signup'];
+const MARKETING_PAGES = ['/', '/features', '/pricing', '/templates', '/integrations', '/integrations/demo', '/white-label', '/about', '/faq', '/blog', '/contact', '/signup'];
 
 interface SiteSettings {
   disabledTemplates?: string[];

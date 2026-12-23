@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BASE_PUBLIC_PLANS,
   FREE_TEMPLATE_COUNT,
+  PLAN_COMPARISON_ROWS,
   PLAN_FEATURE_FLAGS,
   TOTAL_TEMPLATE_COUNT,
   getVisiblePublicPlans,
@@ -22,6 +23,11 @@ describe('Phase 5 pricing config & feature flags', () => {
     expect(BASE_PUBLIC_PLANS[2].priceMonthly).toBe(2499);
     expect(FREE_TEMPLATE_COUNT).toBe(13);
     expect(TOTAL_TEMPLATE_COUNT).toBe(18);
+  });
+
+  it('does not sell features the app does not have', () => {
+    const sold = JSON.stringify([BASE_PUBLIC_PLANS, PLAN_COMPARISON_ROWS]);
+    expect(sold).not.toMatch(/24\/7|e-way|webhook|automated|reminder|audit|team member|seat|sub-account|SLA/i);
   });
 });
 

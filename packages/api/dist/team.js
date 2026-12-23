@@ -75,7 +75,7 @@ export class TeamApi {
         if (currentMembers.length >= planLimits.maxMembers) {
             return {
                 success: false,
-                error: `Your current plan (${planLimits.name}) allows up to ${planLimits.maxMembers} seat(s). Please upgrade to invite more members.`,
+                error: `Your current plan (${planLimits.name}) holds up to ${planLimits.maxMembers} in the team list. Please upgrade to add more.`,
             };
         }
         if (currentMembers.some((m) => m.email.toLowerCase() === email.toLowerCase())) {
@@ -88,7 +88,7 @@ export class TeamApi {
         if (invites.some((i) => i.email.toLowerCase() === email.toLowerCase() && i.status === 'pending')) {
             return {
                 success: false,
-                error: 'An active invitation is already pending for this email.',
+                error: 'This email is already on your team list.',
             };
         }
         const newInvite = {

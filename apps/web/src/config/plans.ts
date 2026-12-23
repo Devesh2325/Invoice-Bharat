@@ -29,7 +29,7 @@ export const VIRAL_ATTRIBUTION_CONFIG = {
 
 export const FREE_LIMIT_CLARIFICATION = {
   anonymousSummary: `Anonymous visitors (no sign-in): unlimited browser-local drafts and instant A4 PDF, Excel, CSV, or PNG downloads using ${FREE_TEMPLATE_COUNT} free templates (with ${siteConfig.brandName} watermark). Drafts stay locally in your browser unless you create a Share link.`,
-  signedInSummary: `Signed-in Free workspaces: up to ${APP_CONFIG.trialInvoiceLimit} saved cloud workspace documents, customer ledger, 1 seat, and ${FREE_TEMPLATE_COUNT} free templates (with ${siteConfig.brandName} watermark).`,
+  signedInSummary: `Signed-in Free workspaces: up to ${APP_CONFIG.trialInvoiceLimit} saved cloud workspace documents, customer ledger, and ${FREE_TEMPLATE_COUNT} free templates (with ${siteConfig.brandName} watermark).`,
 } as const;
 
 export interface PublicPlanCard {
@@ -69,7 +69,6 @@ export const BASE_PUBLIC_PLANS: PublicPlanCard[] = [
       'Browser-generated UPI QR & bank details',
       `${FREE_TEMPLATE_COUNT} free A4 templates`,
       `Includes ${siteConfig.brandName} watermark`,
-      '1 workspace user',
     ],
   },
   {
@@ -93,7 +92,7 @@ export const BASE_PUBLIC_PLANS: PublicPlanCard[] = [
       'No watermark on exported PDFs or share links',
       'Products & barcode inventory tracking',
       'Customer ledger & balance tracking',
-      `Up to ${PLANS.pro.maxMembers} workspace team members`,
+      'Invoice editor for your own website or app',
       'Priority support',
     ],
   },
@@ -102,7 +101,7 @@ export const BASE_PUBLIC_PLANS: PublicPlanCard[] = [
     corePlanId: 'enterprise',
     name: 'Enterprise',
     badge: 'Maximum Scale',
-    description: 'For established businesses needing custom brand themes and unlimited seats.',
+    description: 'For businesses that want their own name and logo in place of ours.',
     priceMonthly: PLANS.enterprise.priceMonthly,
     priceYearly: PLANS.enterprise.priceYearly,
     periodMonthlyLabel: 'per month, billed monthly',
@@ -112,10 +111,9 @@ export const BASE_PUBLIC_PLANS: PublicPlanCard[] = [
     featured: false,
     highlights: [
       'Everything included in Professional',
-      'Custom brand styling & accent themes',
-      'Unlimited workspace team members',
-      'Financial audit logs & workspace reporting',
-      'Dedicated onboarding support',
+      'Your own name, logo and colours in the dashboard and on shared invoices',
+      'Your support email, website and footer text on shared invoices',
+      'We set up your branding for you',
     ],
   },
 ];
@@ -137,7 +135,6 @@ export const OPTIONAL_STARTER_LOW_PLAN: PublicPlanCard = {
     'Up to 30 saved workspace documents',
     `All ${TOTAL_TEMPLATE_COUNT} templates`,
     'No watermark on exported PDFs',
-    '1 workspace user',
   ],
 };
 
@@ -193,10 +190,16 @@ export const PLAN_COMPARISON_ROWS: ComparisonRow[] = [
     enterprise: true,
   },
   {
-    feature: 'Team seats',
-    free: String(PLANS.starter.maxMembers),
-    pro: `Up to ${PLANS.pro.maxMembers}`,
-    enterprise: 'Unlimited',
+    feature: 'Invoice editor for your own website or app',
+    free: false,
+    pro: true,
+    enterprise: true,
+  },
+  {
+    feature: 'Your own name, logo and colours in place of ours',
+    free: false,
+    pro: false,
+    enterprise: true,
   },
   {
     feature: 'Watermark removed on PDFs & shares',
@@ -205,7 +208,7 @@ export const PLAN_COMPARISON_ROWS: ComparisonRow[] = [
     enterprise: true,
   },
   {
-    feature: 'Dedicated priority support',
+    feature: 'Priority support',
     free: false,
     pro: true,
     enterprise: true,

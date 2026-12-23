@@ -33,7 +33,7 @@ export default function WhiteLabelPage() {
             Invoicing <span className="brand-text">under your own brand</span>
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            Your team and your customers see your name, logo and colours, not ours.
+            You and your customers see your name, logo and colours, not ours.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/contact">

@@ -147,10 +147,11 @@ Pages are written in English. `lib/i18n/dom-translator.ts` swaps visible text fo
 
 ### Embedding
 
-Other sites add the editor with `/embed.js` (`src/app/embed.js/route.ts`), which frames `/embed`. The guide is `/dashboard/developers` ("Integration Docs"), shown only on plans where `canUseIntegrationDocs` is true, with samples per code stack in `lib/integration/stacks.ts`. `/integrations` and `/white-label` are the public pages that sell these features. Access is enforced by embed keys (`lib/server/embed-keys.ts`): middleware sets `frame-ancestors` on `/embed` to the websites approved for a valid key on a plan with integrations, and to `'self'` otherwise, so browsers refuse to show it elsewhere. `DocumentBuilder` with the `embed` prop ignores the visitor's workspace and doesn't save locally. Invoice data is only posted to the origin that sent `invoice:init`. The message names and prefill schema are in `core/src/embed`. Prefills can't set totals or unlock paid templates. There's no REST API.
+Other sites add the editor with `/embed.js` (`src/app/embed.js/route.ts`), which frames `/embed`. The guide is `/dashboard/developers` ("Integration Docs"), shown only on plans where `canUseIntegrationDocs` is true, with samples per code stack in `lib/integration/stacks.ts`. `/integrations` and `/white-label` are the public pages that sell these features, and `/integrations/demo` shows the real editor inside a made-up app. Access is enforced by embed keys (`lib/server/embed-keys.ts`): middleware sets `frame-ancestors` on `/embed` to the websites approved for a valid key on a plan with integrations, and to `'self'` otherwise, so browsers refuse to show it elsewhere. `DocumentBuilder` with the `embed` prop ignores the visitor's workspace and doesn't save locally. Invoice data is only posted to the origin that sent `invoice:init`. The message names and prefill schema are in `core/src/embed`. Prefills can't set totals or unlock paid templates. There's no REST API.
 
 ## Conventions
 
+- Only promise features the app has. The list in `plan-badge.tsx` comes from the plan's own settings, and `funnel-security.test.ts` rejects known false claims in the plan cards. There are no automatic reminders, webhooks or e-way bills.
 - Import shared code from `@invoice/*`, and web app code through the `@/` alias.
 - Take the product name from `APP_CONFIG.brandName`; do not hard-code it.
 - `siteConfig.supportEmail` and `siteConfig.address` are empty until the owner sets them. Use `SupportContact`, and leave out the address when it's blank.
@@ -166,7 +167,7 @@ Found by reading the code. Confirm each one before relying on it or fixing it.
 ### Security
 
 - A previous super admin password remains in git history and must be treated as public.
-- Only workspace owners can sign in on the server. Team members and invites sync as records, but members have no sign-in of their own.
+- Only workspace owners can sign in on the server. Team members and invites sync as records, but members have no sign-in of their own and no invitation email is sent. The Team page says so.
 - Template and document limits are checked in the browser, so a technical user could get past them locally. The plan itself, integrations and white-label are decided by the server.
 - Admin login lockout is held in memory per server instance, so it resets on restart and isn't shared between instances.
 - `scripts/setup-appwrite.ts` gives collections and the storage bucket read and write access for `Role.any()`, so tenant data is not isolated at the server.

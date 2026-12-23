@@ -1730,24 +1730,24 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
         <Button
           variant="outline"
           onClick={() => setActiveView((view) => (view === 'editor' ? 'preview' : 'editor'))}
-          className="h-11 flex-1 text-sm font-medium"
+          className="h-11 flex-1 px-2 text-sm font-medium"
         >
-          {activeView === 'editor' ? <Eye className="mr-1.5 h-4 w-4" /> : <Edit3 className="mr-1.5 h-4 w-4" />}
+          {activeView === 'editor' ? <Eye className="mr-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> : <Edit3 className="mr-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" />}
           {activeView === 'editor' ? 'Preview' : 'Edit'}
         </Button>
         <div className="flex-1">
           {downloadMenu(
-            <Button variant="outline" disabled={isExportingPdf} className="h-11 w-full text-sm font-medium">
-              <Download className="mr-1.5 h-4 w-4" /> Download
+            <Button variant="outline" disabled={isExportingPdf} className="h-11 w-full px-2 text-sm font-medium">
+              <Download className="mr-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> Download
             </Button>
           )}
         </div>
         <Button
           onClick={handleSaveInvoice}
           disabled={saveStatus === 'saving'}
-          className="brand-gradient h-11 flex-1 text-sm font-semibold text-white"
+          className="brand-gradient h-11 flex-1 px-2 text-sm font-semibold text-white"
         >
-          <Save className="mr-1.5 h-4 w-4" /> Save
+          <Save className="mr-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> Save
         </Button>
       </div>
 

@@ -7,7 +7,7 @@ import { TOTAL_TEMPLATE_COUNT } from '@/config/plans';
 import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Check, ArrowRight, ShieldCheck, Zap, Lock } from 'lucide-react';
+import { Sparkles, Check, ArrowRight, ShieldCheck, Lock } from 'lucide-react';
 
 interface UpgradePlanModalProps {
   open: boolean;
@@ -93,7 +93,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>Instant WhatsApp & Email Share</span>
+                <span>Invoice editor for your own website or app</span>
               </li>
             </ul>
 
@@ -127,23 +127,15 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
             <ul className="space-y-1.5 text-xs text-muted-foreground">
               <li className="flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
-                <span className="font-semibold text-foreground">Custom Brand Themes</span>
+                <span className="font-semibold text-foreground">Everything in Professional</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>Custom Logo &amp; Branding</span>
+                <span>Your own name, logo and colours in place of ours</span>
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>Tenant Isolation & Sub-accounts</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>Dedicated Priority Support</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Zap className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                <span>Unlimited Team Members</span>
+                <span>Priority support</span>
               </li>
             </ul>
 

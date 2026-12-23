@@ -4,7 +4,8 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { TeamApi } from '@invoice/api';
-import { PLANS } from '@invoice/core';
+import { PLANS, UNLIMITED_DOCUMENTS, type PlanLimits } from '@invoice/core';
+import { TOTAL_TEMPLATE_COUNT } from '@/config/plans';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +16,17 @@ import {
   Sparkles,
   CheckCircle2,
 } from 'lucide-react';
+
+/** Only what the plan really unlocks, so the list follows changes made in the admin plan settings. */
+const getPerks = (limits: PlanLimits) =>
+  [
+    limits.maxInvoicesPerMonth >= UNLIMITED_DOCUMENTS && 'Unlimited invoices and documents',
+    limits.hasAllTemplates && `All ${TOTAL_TEMPLATE_COUNT} templates`,
+    limits.canRemoveWatermark && 'No watermark on PDFs',
+    limits.hasIntegrationDocs && 'Invoice editor for your own website or app',
+    limits.hasWhiteLabel && 'Your own name, logo and colours in place of ours',
+    limits.hasPrioritySupport && 'Priority support',
+  ].filter((perk): perk is string => Boolean(perk));
 
 export const PlanBadge: React.FC = () => {
   const { activeTenant, refreshTenants } = useTenant();
@@ -63,13 +75,7 @@ export const PlanBadge: React.FC = () => {
           'bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 border-cyan-500/30 hover:bg-cyan-500/20 shadow-xs ring-1 ring-cyan-500/20',
         icon: Gem,
         color: '#06B6D4',
-        perks: [
-          'Unlimited Invoices, POs & Estimates',
-          'Full White-Label Branding',
-          'Automated GST CGST/SGST/IGST & E-Way Bill Sync',
-          'Multi-Tenant Roles & Unlimited Team Seats',
-          '24/7 Dedicated VIP Priority Support',
-        ],
+        perks: getPerks(PLANS.enterprise),
       }
     : isStar
     ? {
@@ -79,12 +85,7 @@ export const PlanBadge: React.FC = () => {
           'bg-amber-500/10 text-amber-500 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20 shadow-xs ring-1 ring-amber-500/20',
         icon: Star,
         color: '#F59E0B',
-        perks: [
-          'Lifetime VIP Access with Custom SLA',
-          'Dedicated Account Manager & Concierge Onboarding',
-          'Complete Custom Theme Studio & Watermark Removal',
-          'Instant High-Speed PDF Rendering Clusters',
-        ],
+        perks: getPerks(PLANS.enterprise),
       }
     : {
         name: 'Silver Pro',
@@ -93,12 +94,7 @@ export const PlanBadge: React.FC = () => {
           'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-400/40 hover:bg-slate-500/25 shadow-xs ring-1 ring-slate-400/20',
         icon: ShieldCheck,
         color: '#64748B',
-        perks: [
-          'Unlimited Invoices & Documents',
-          'Multi-Currency & Instant Scannable UPI QR',
-          `${PLANS.pro.maxMembers} Team Member Seats Included`,
-          'Automated Payment Reminders & Webhooks',
-        ],
+        perks: getPerks(PLANS.pro),
       };
 
   const IconComponent = planConfig.icon;
@@ -152,14 +148,14 @@ export const PlanBadge: React.FC = () => {
           <div className="space-y-4 py-2">
             <div className="p-3.5 rounded-xl bg-muted/50 border border-border flex items-center justify-between text-xs">
               <div>
-                <div className="text-[11px] text-muted-foreground font-semibold">Billing Frequency</div>
-                <div className="font-bold text-foreground">Monthly Active Plan</div>
+                <div className="text-[11px] text-muted-foreground font-semibold">Plan changes</div>
+                <div className="font-bold text-foreground">On request</div>
               </div>
               <div className="text-right">
                 <div className="text-[11px] text-muted-foreground font-semibold">Status</div>
                 <div className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-end">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Auto-Renews
+                  Active
                 </div>
               </div>
             </div>

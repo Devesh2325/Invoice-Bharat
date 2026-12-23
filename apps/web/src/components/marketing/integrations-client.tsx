@@ -42,9 +42,14 @@ export default function IntegrationsPage() {
             Put the {APP_CONFIG.brandName} invoice editor inside your website or app, so your users create invoices without leaving it.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/pricing">
+            <Link href="/integrations/demo">
               <Button size="lg" className="brand-gradient h-12 w-full px-6 text-base font-semibold text-white sm:w-auto">
-                See plans <ArrowRight className="ml-2 h-4 w-4" />
+                Try the live demo <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+            <Link href="/pricing">
+              <Button size="lg" variant="outline" className="h-12 w-full px-6 text-base font-medium sm:w-auto">
+                See plans
               </Button>
             </Link>
             <Link href="/contact">

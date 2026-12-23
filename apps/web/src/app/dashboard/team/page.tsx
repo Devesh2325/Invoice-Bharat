@@ -17,12 +17,11 @@ import {
   Trash2,
   CheckCircle2,
   Clock,
-  Sparkles,
+  Info,
   ShieldCheck,
   Check,
   X,
 } from 'lucide-react';
-import Link from 'next/link';
 
 export default function TeamManagementPage() {
   usePlatformPlans();
@@ -61,7 +60,7 @@ export default function TeamManagementPage() {
         setInviteModalOpen(false);
         setUpgradeModalOpen(true);
       } else {
-        setInviteError(res.error || 'Failed to send invite.');
+        setInviteError(res.error || 'Could not add this person.');
       }
       return;
     }
@@ -117,10 +116,10 @@ export default function TeamManagementPage() {
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <h1 className="text-2xl font-semibold text-foreground tracking-tight">
-              Team Members & Permissions
+              Team
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Manage collaborators, assign role-based permissions, and control team seat limits.
+              Keep a list of the people you work with and the role each one will have.
             </p>
           </div>
 
@@ -136,18 +135,23 @@ export default function TeamManagementPage() {
               }}
               className="text-xs font-bold flex items-center gap-1.5 shadow-xs"
             >
-              <UserPlus className="h-4 w-4" /> Invite Member
+              <UserPlus className="h-4 w-4" /> Add member
             </Button>
           </div>
         </div>
 
-        {/* Seat Usage Bar */}
+        <p role="note" className="flex items-start gap-3 rounded-xl border border-amber-300/60 bg-amber-500/10 p-4 text-sm text-foreground">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <span>Team sign-in isn’t available yet. People you add here are only saved in this list: they don’t get an email and can’t sign in.</span>
+        </p>
+
+        {/* Team list size */}
         <Card className="border-border bg-card p-4 sm:p-5 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-foreground">Active Seats:</span>
+              <span className="text-xs font-bold text-foreground">Team list:</span>
               <span className="text-xs tabular-nums font-bold text-primary">
-                {members.length} / {currentPlan.maxMembers === 999 ? 'Unlimited' : currentPlan.maxMembers} seats
+                {members.length} / {currentPlan.maxMembers === 999 ? 'Unlimited' : currentPlan.maxMembers}
               </span>
               <Badge variant="outline" className="text-xs uppercase font-bold">
                 {currentPlan.name} Plan
@@ -165,14 +169,6 @@ export default function TeamManagementPage() {
               />
             </div>
           </div>
-
-          {currentPlanId === 'starter' && (
-            <Link href="/dashboard/billing">
-              <Button size="sm" variant="outline" className="text-xs font-semibold text-primary border-primary/30 hover:bg-primary/5">
-                <Sparkles className="h-3.5 w-3.5 mr-1 text-primary" /> Upgrade Plan for 5+ Seats
-              </Button>
-            </Link>
-          )}
         </Card>
 
         {/* Members Table */}
@@ -182,7 +178,7 @@ export default function TeamManagementPage() {
               <Users className="h-4 w-4 text-primary" /> Current Team Members ({members.length})
             </CardTitle>
             <CardDescription className="text-xs">
-              Collaborators currently active in this workspace
+              The owner is the only person who can sign in
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -245,7 +241,7 @@ export default function TeamManagementPage() {
           <Card className="border-border bg-card rounded-xl overflow-hidden shadow-xs">
             <CardHeader className="pb-3 border-b border-border bg-muted/20">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
-                <Clock className="h-4 w-4 text-amber-500" /> Pending Invitations ({invites.length})
+                <Clock className="h-4 w-4 text-amber-500" /> Added to your list ({invites.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -253,9 +249,9 @@ export default function TeamManagementPage() {
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 font-bold text-muted-foreground uppercase text-xs">
-                      <th className="py-3 px-4">Invited Email</th>
+                      <th className="py-3 px-4">Email</th>
                       <th className="py-3 px-4">Role</th>
-                      <th className="py-3 px-4">Invited On</th>
+                      <th className="py-3 px-4">Added on</th>
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -290,10 +286,10 @@ export default function TeamManagementPage() {
         <Card className="border-border bg-card rounded-xl overflow-hidden shadow-xs">
           <CardHeader className="pb-3 border-b border-border bg-muted/20">
             <CardTitle className="text-sm font-bold flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-600" /> Role-Based Access Matrix
+              <ShieldCheck className="h-4 w-4 text-emerald-600" /> Planned roles
             </CardTitle>
             <CardDescription className="text-xs">
-              Understand permissions granted to each workspace member
+              What each role will be able to do once team sign-in is available
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
@@ -347,17 +343,17 @@ export default function TeamManagementPage() {
       <Dialog open={inviteModalOpen} onOpenChange={setInviteModalOpen}>
         <DialogContent className="max-w-md p-6 border-border bg-card rounded-xl">
           <DialogHeader className="pb-3 border-b border-border">
-            <DialogTitle className="text-base font-bold text-foreground">Invite Team Member</DialogTitle>
+            <DialogTitle className="text-base font-bold text-foreground">Add a team member</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Send an email invitation to join this workspace
+              This adds them to your list. No email is sent.
             </DialogDescription>
           </DialogHeader>
 
           {inviteSuccess ? (
             <div className="py-6 text-center space-y-2">
               <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
-              <div className="font-bold text-sm text-foreground">Invitation Sent!</div>
-              <p className="text-xs text-muted-foreground">The member has been added to pending invites.</p>
+              <div className="font-bold text-sm text-foreground">Added</div>
+              <p className="text-xs text-muted-foreground">They are now on your team list.</p>
             </div>
           ) : (
             <form onSubmit={handleSendInvite} className="space-y-4 pt-2 text-xs">
@@ -397,7 +393,7 @@ export default function TeamManagementPage() {
                   Cancel
                 </Button>
                 <Button type="submit" size="sm" className="font-bold text-xs">
-                  Send Invitation
+                  Add to list
                 </Button>
               </div>
             </form>
@@ -409,8 +405,8 @@ export default function TeamManagementPage() {
       <UpgradePlanModal
         open={upgradeModalOpen}
         onOpenChange={setUpgradeModalOpen}
-        title="Upgrade to Add More Team Members"
-        description={`Your current plan allows up to ${currentPlan.maxMembers} seat(s). Upgrade to Professional for 5 seats or Enterprise for unlimited team collaboration.`}
+        title="Your team list is full"
+        description={`Your plan’s team list holds up to ${currentPlan.maxMembers}. Bigger plans hold more, but team sign-in isn’t available on any plan yet.`}
       />
     </>
   );
