@@ -143,7 +143,7 @@ The line items table has no sideways scroll. `.line-items` in `globals.css` uses
 
 ### Language
 
-Pages are written in English. `lib/i18n/dom-translator.ts` swaps visible text for the entries in `locales/hi-phrases.json`, which only downloads when someone chooses Hindi. When you add interface text, add it there too, or it stays in English. A `#` in a key matches any value and `$1` places it in the translation. Anything inside `translate="no"` is skipped: the invoice canvas, preview and print sheet use that, because invoices go to customers and must not follow the screen language. The older `t()` function only covers the public header. Admin pages, legal pages, the blog and messages sent to customers are English only.
+Pages are written in English. `lib/i18n/dom-translator.ts` swaps visible text for the entries in `locales/hi-phrases.json`, which only downloads when someone chooses Hindi. When you add interface text, add it there too, or it stays in English; `test/dom-translator.test.ts` fails for text in the markup that has no Hindi. A `#` in a key matches any value and `$1` places it in the translation. For counts use `{n}`, which only matches numbers, so a customer or product name can't be mistaken for one. `alert` and `confirm` messages are translated too. Don't add Google's website translator: it was retired in 2026, it breaks React pages, and it would send customers' invoices to Google. Anything inside `translate="no"` is skipped: the invoice canvas, preview and print sheet use that, because invoices go to customers and must not follow the screen language. The older `t()` function only covers the public header. Admin pages, legal pages, the blog and messages sent to customers are English only.
 
 ### Embedding
 

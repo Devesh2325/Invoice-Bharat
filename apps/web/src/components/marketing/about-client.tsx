@@ -54,7 +54,7 @@ export default function AboutClient() {
           <div className="space-y-1">
             <div className="font-semibold">Honest Compliance Scope</div>
             <p className="leading-relaxed">
-              {siteConfig.brandName} helps calculate and format your invoices, but does <strong>not</strong> file GSTR-1/GSTR-3B returns or connect to the NIC e-Invoice portal to generate IRNs. You remain responsible for verifying applicable tax rates, HSN/SAC codes, and regional filings with your Chartered Accountant (CA) or tax advisor.
+              {siteConfig.brandName} helps calculate and format your invoices, but it <strong>does not file GST returns</strong> (GSTR-1/GSTR-3B) or connect to the NIC e-Invoice portal to generate IRNs. You remain responsible for verifying applicable tax rates, HSN/SAC codes, and regional filings with your Chartered Accountant (CA) or tax advisor.
             </p>
           </div>
         </section>

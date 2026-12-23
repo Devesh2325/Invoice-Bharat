@@ -33,7 +33,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
           aria-label="Change Language"
         >
           <Globe className="h-3.5 w-3.5 shrink-0" />
-          <span className={compact ? 'font-mono text-[11px] uppercase' : 'text-xs'} translate="no">
+          <span className={compact ? 'font-mono text-[11px] uppercase [@media(max-width:359px)]:hidden' : 'text-xs'} translate="no">
             {compact ? currentMeta.code : currentMeta.label}
           </span>
         </button>

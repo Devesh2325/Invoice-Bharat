@@ -2,12 +2,16 @@ import React from 'react';
 import Link from 'next/link';
 import { Card, CardContent } from '@/components/ui/card';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { siteConfig } from '@/config/site';
 
 /** The centred card used by the password pages. */
 export function AuthPage({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (
-    <main className="min-h-screen flex flex-col justify-center items-center p-6 font-sans">
+    <main className="relative min-h-screen flex flex-col justify-center items-center p-6 font-sans">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex justify-center">

@@ -187,7 +187,7 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
 
               <div className="flex justify-between items-center pt-3 border-t">
                 <div className="text-xs text-slate-500">
-                  {selectedIds.size} of {localDocs.length} selected
+                  {`${selectedIds.size} of ${localDocs.length} selected`}
                 </div>
 
                 <div className="flex gap-2">

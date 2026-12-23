@@ -124,6 +124,12 @@
     background-color: #4f46e5 !important;
     color: #ffffff !important;
   }
+  /* Hindi vowel signs sit above and below the line, so tight English headings would cut them off. */
+  html[lang="hi"] :is(h1, h2, h3):not([translate="no"] *) {
+    line-height: 1.35;
+    letter-spacing: normal;
+  }
+
   body {
     @apply text-foreground antialiased selection:bg-indigo-600 selection:text-white;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";

@@ -17,6 +17,7 @@ import { useTenant } from '@/lib/auth/tenant-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { GstinMessage } from '@/components/ui/gstin-message';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Sparkles, ArrowRight, ArrowLeft, CheckCircle2, Building, DollarSign, FileCode } from 'lucide-react';
 
@@ -110,7 +111,10 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-6 font-sans">
+    <div className="relative min-h-screen flex flex-col justify-center items-center p-6 font-sans">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-lg space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 font-semibold text-2xl text-primary tracking-tight">

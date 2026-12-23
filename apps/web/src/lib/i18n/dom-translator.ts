@@ -6,6 +6,7 @@
  * - Anything inside translate="no" is left alone. The invoice uses that, because it goes to the
  *   customer and must not change language with the person's screen.
  * - A `#` in a dictionary key matches any value, and `$1`, `$2` place those values in the translation.
+ *   Use `{n}` for a count, which only matches a number, so names people type in are never mistaken for one.
  */
 export type PhraseDictionary = Record<string, string>;
 
@@ -17,14 +18,24 @@ interface Pattern {
   template: string;
 }
 
+const PLACEHOLDER = /(#|\{n\})/;
+
 function compilePatterns(dictionary: PhraseDictionary): Pattern[] {
+  const literalLength = (key: string) => key.replace(/#|\{n\}/g, '').length;
   return Object.entries(dictionary)
     // A key like "Invoice #" with no $1 is just text containing a hash, not a pattern.
-    .filter(([key, template]) => key.includes('#') && template.includes('$'))
+    .filter(([key, template]) => PLACEHOLDER.test(key) && template.includes('$'))
+    // The most specific phrase goes first, so "# remaining" can't take text meant for "{n} free invoice remaining".
+    .sort(([a], [b]) => literalLength(b) - literalLength(a))
     .map(([key, template]) => {
       const source = key
-        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/#/g, '(.+?)');
+        .split(PLACEHOLDER)
+        .map((part) => {
+          if (part === '#') return '(.+?)';
+          if (part === '{n}') return '(\\d[\\d,.]*)';
+          return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        })
+        .join('');
       return { regex: new RegExp(`^${source}$`), template };
     });
 }
@@ -115,6 +126,11 @@ export function startDomTranslator(root: HTMLElement, dictionary: PhraseDictiona
     }
   });
 
+  // The browser's own message boxes aren't part of the page, so their text is translated on the way in.
+  const { alert, confirm } = window;
+  window.alert = (message?: unknown) => alert.call(window, translate(String(message ?? '')));
+  window.confirm = (message?: string) => confirm.call(window, translate(message ?? ''));
+
   visit(root, true);
   observer.observe(root, {
     subtree: true,
@@ -127,6 +143,8 @@ export function startDomTranslator(root: HTMLElement, dictionary: PhraseDictiona
   // Puts the English back everywhere, for switching language without a reload.
   return () => {
     observer.disconnect();
+    window.alert = alert;
+    window.confirm = confirm;
     const restore = (node: Node) => {
       if (node.nodeType === Node.TEXT_NODE) {
         const swap = textSwaps.get(node as Text);

@@ -995,7 +995,8 @@ export default function CustomerDetailPage() {
 
                 <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
                   <div className="font-semibold text-slate-700 dark:text-slate-300">Prefilled Reminder Text:</div>
-                  <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border text-xs text-slate-600 dark:text-slate-300 leading-relaxed tabular-nums">
+                  {/* The message goes to the customer in English, so the preview stays in English too. */}
+                  <div translate="no" className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border text-xs text-slate-600 dark:text-slate-300 leading-relaxed tabular-nums">
                     Hi {customer.name}, friendly reminder that you have an outstanding balance of{' '}
                     {financialSummary.outstandingText} with {activeTenant?.name}.
                     Kindly remit at your earliest convenience. Thank you!

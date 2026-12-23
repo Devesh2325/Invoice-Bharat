@@ -14,6 +14,7 @@ import { usePlatformPlans } from '@/lib/platform/platform-provider';
 import { detectCurrency, getCurrencyTaxProfile } from '@invoice/core';
 import { siteConfig } from '@/config/site';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { hashPassword } from '@/lib/auth/password';
 import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 
@@ -162,7 +163,8 @@ export default function SignUpPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center p-6 font-sans relative">
-      <div className="absolute top-4 right-4">
+      <div className="absolute top-4 right-4 flex items-center gap-2">
+        <LanguageSwitcher />
         <button
           type="button"
           onClick={toggleTheme}

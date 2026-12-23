@@ -41,7 +41,7 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
 
   return (
     <header className={`sticky top-0 z-50 border-b border-border/70 bg-background/75 backdrop-blur-xl ${className}`}>
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-8">
           <Link href="/" className="shrink-0">
             <BrandWordmark name={brandName} logoUrl={whiteLabel ? brandLogo : undefined} size="md" />
@@ -71,10 +71,13 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
           <div className="hidden sm:block">
             <LanguageSwitcher />
           </div>
+          <div className="sm:hidden">
+            <LanguageSwitcher compact />
+          </div>
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className={`h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${hideNavLinks ? 'flex' : 'hidden sm:flex'}`}
             aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -88,7 +91,7 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
           </Link>
 
           <Link href="/create">
-            <Button size="sm" className="brand-gradient h-9 px-4 text-sm font-semibold text-white">
+            <Button size="sm" className="brand-gradient h-9 px-3 text-sm font-semibold text-white sm:px-4 [@media(max-width:359px)]:px-2 [@media(max-width:359px)]:text-xs">
               Create invoice
             </Button>
           </Link>
@@ -127,10 +130,15 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
             >
               {user ? 'Dashboard' : t('common.signIn', 'Sign in')}
             </Link>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex items-center gap-2 rounded-md px-3 py-3 text-left text-sm font-medium text-foreground hover:bg-accent sm:hidden"
+            >
+              {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            </button>
           </nav>
-          <div className="mt-2 border-t border-border px-3 pt-3 sm:hidden">
-            <LanguageSwitcher />
-          </div>
         </div>
       )}
     </header>

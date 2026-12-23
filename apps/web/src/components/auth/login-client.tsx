@@ -11,6 +11,7 @@ import { Lock, Mail, AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { usePlatformPlans } from '@/lib/platform/platform-provider';
 import { siteConfig } from '@/config/site';
 import { BrandWordmark } from '@/components/ui/brand-wordmark';
+import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { hashPassword, isHashedPassword, verifyPassword } from '@/lib/auth/password';
 import { adoptWorkspace } from '@/lib/platform/workspace-sync';
 import { syncWorkspaceData } from '@/lib/platform/data-sync';
@@ -150,7 +151,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-6 font-sans">
+    <div className="relative min-h-screen flex flex-col justify-center items-center p-6 font-sans">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex justify-center">
