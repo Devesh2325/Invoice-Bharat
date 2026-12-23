@@ -50,7 +50,7 @@ export const TrialCounterBadge: React.FC<TrialCounterBadgeProps> = ({
         onClick={onUpgradeClick}
         title={
           isLimitReached
-            ? 'Trial invoice limit reached (7/7). Click to upgrade.'
+            ? `Trial invoice limit reached (${count}/${limit}). Click to upgrade.`
             : `${count} of ${limit} trial invoices used`
         }
         className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs font-semibold transition-all hover:shadow-xs cursor-pointer ${

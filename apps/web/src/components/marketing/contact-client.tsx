@@ -8,9 +8,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Mail, CheckCircle2, MapPin, FilePlus } from 'lucide-react';
-import { siteConfig, isTodoPlaceholder } from '@/config/site';
+import { siteConfig } from '@/config/site';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
+
+const SEND_FAILED = siteConfig.supportEmail
+  ? `We couldn't send your message right now. Please email us at ${siteConfig.supportEmail}.`
+  : "We couldn't send your message right now. Please try again later.";
 
 export default function ContactPage() {
   const [name, setName] = useState('');
@@ -44,7 +48,7 @@ export default function ContactPage() {
         const body = await res.json().catch(() => ({}));
         setError(
           res.status === 503 || res.status === 502
-            ? `We couldn't send your message right now. Please email us at ${siteConfig.supportEmail}.`
+            ? SEND_FAILED
             : body.error || 'Please try again.'
         );
         return;
@@ -55,7 +59,7 @@ export default function ContactPage() {
       setSubject('');
       setMessage('');
     } catch {
-      setError(`We couldn't send your message right now. Please email us at ${siteConfig.supportEmail}.`);
+      setError(SEND_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -82,21 +86,19 @@ export default function ContactPage() {
             <Card className="border-border bg-card p-6 rounded-xl space-y-4">
               <h3 className="font-bold text-sm text-foreground">Contact & Company</h3>
               <div className="space-y-3 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2.5">
-                  <Mail className="h-4 w-4 text-primary shrink-0" />
-                  {isTodoPlaceholder(siteConfig.supportEmail) ? (
-                    <span>{siteConfig.supportEmail}</span>
-                  ) : (
+                {siteConfig.supportEmail && (
+                  <div className="flex items-center gap-2.5">
+                    <Mail className="h-4 w-4 text-primary shrink-0" />
                     <a href={`mailto:${siteConfig.supportEmail}`} className="hover:underline text-foreground">
                       {siteConfig.supportEmail}
                     </a>
-                  )}
-                </div>
+                  </div>
+                )}
                 <div className="flex items-start gap-2.5">
                   <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                   <div>
                     <div className="font-medium text-foreground">{siteConfig.legalEntityName}</div>
-                    <div>{siteConfig.address}</div>
+                    {siteConfig.address && <div>{siteConfig.address}</div>}
                   </div>
                 </div>
               </div>

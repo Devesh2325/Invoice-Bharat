@@ -303,17 +303,19 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({
         <div className="mb-2 px-3 py-1.5 rounded-lg bg-indigo-50/80 dark:bg-slate-900/80 border border-indigo-200/60 dark:border-indigo-900/60 text-xs text-slate-700 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
           <div className="flex items-center gap-1.5">
             <span className="font-bold text-indigo-600 dark:text-indigo-400">⚡ {siteConfig.brandName} Free Preview</span>
-            <span className="text-slate-500 hidden sm:inline">
-              &bull; Generated at{' '}
-              <a
-                href={getSiteUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline font-semibold text-primary hover:text-primary-hover"
-              >
-                {getBrandDisplayHost()}
-              </a>
-            </span>
+            {getBrandDisplayHost() && (
+              <span className="text-slate-500 hidden sm:inline">
+                &bull; Generated at{' '}
+                <a
+                  href={getSiteUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-semibold text-primary hover:text-primary-hover"
+                >
+                  {getBrandDisplayHost()}
+                </a>
+              </span>
+            )}
           </div>
           <a
             href="/pricing"

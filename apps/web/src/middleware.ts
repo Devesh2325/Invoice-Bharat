@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { ADMIN_COOKIE, getSessionSecret, isValidAdminSession } from '@/lib/auth/admin-session';
 import { getCanonicalRedirectUrl } from '@/lib/seo/canonical-redirect';
 
-const NOINDEX_PREFIXES = ['/admin', '/dashboard', '/login', '/signup', '/onboarding', '/edit', '/history', '/share'];
+const NOINDEX_PREFIXES = ['/admin', '/dashboard', '/login', '/signup', '/forgot-password', '/reset-password', '/onboarding', '/edit', '/history', '/share'];
 
 function withNoIndexIfPrivate(pathname: string, response: NextResponse): NextResponse {
   if (NOINDEX_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {

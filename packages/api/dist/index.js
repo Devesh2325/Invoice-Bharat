@@ -1,10 +1,34 @@
 import { createClient } from '@supabase/supabase-js';
-import { computeEffectiveInvoiceStatus, TenantAccessDeniedError, PlanLimitReachedError, APP_CONFIG, isTemplateAllowedForPlan, } from '@invoice/core';
+import { TenantAccessDeniedError, PlanLimitReachedError, PaidDocumentError, APP_CONFIG, isTemplateAllowedForPlan, addPaymentRecord, countryForState, getCurrencyTaxProfile, getDocumentPrecision, getRecordedAmounts, hasPayments, withRecordedAmounts, } from '@invoice/core';
 export { TenantAccessDeniedError, PlanLimitReachedError, APP_CONFIG, isTemplateAllowedForPlan };
 import { AppwriteAdapter } from './appwrite-adapter';
 import { isAppwriteConfigured, getAppwriteConfig, getAppwriteClient, getAppwriteDatabases, getAppwriteStorage, getAppwriteAccount, } from './appwrite';
 export { AppwriteAdapter, isAppwriteConfigured, getAppwriteConfig, getAppwriteClient, getAppwriteDatabases, getAppwriteStorage, getAppwriteAccount, };
 export * from './types/appwrite-schema';
+/** Documents that sell goods. Estimates, purchase orders and credit notes don't take anything off stock. */
+const STOCK_DOCUMENT_TYPES = ['invoice', 'receipt'];
+/** How many of each catalog product a document's items use. */
+function getStockQuantities(items, products) {
+    const quantities = new Map();
+    for (const item of items || []) {
+        const match = products.find((p) => p.id === item.productId) ||
+            products.find((p) => item.hsnCode && p.sku && p.sku.toLowerCase() === item.hsnCode.toLowerCase()) ||
+            products.find((p) => item.description && p.name.toLowerCase() === item.description.trim().toLowerCase());
+        const quantity = Number(item.quantity) || 0;
+        if (match && quantity > 0)
+            quantities.set(match.id, (quantities.get(match.id) || 0) + quantity);
+    }
+    return quantities;
+}
+/** Older documents don't say whether stock was taken off, so the products' own history decides. */
+function wasStockDeducted(doc, products) {
+    if (!doc)
+        return false;
+    if (doc.stockDeducted !== undefined)
+        return doc.stockDeducted;
+    const reference = `Invoice #${doc.documentNumber}`;
+    return products.some((p) => (p.stockMovements || []).some((m) => m.type === 'invoice_deduction' && m.reference === reference));
+}
 // 1. Client initialization
 let supabaseClient = null;
 export function getSupabase() {
@@ -85,6 +109,9 @@ const DEFAULT_DEMO_PAYMENT_CONFIG = {
         showPaymentTerms: true,
     },
 };
+function getDocumentLimit(plan) {
+    return APP_CONFIG.plans[plan]?.invoiceLimit ?? APP_CONFIG.trialInvoiceLimit;
+}
 // 2. Collections start empty - populating strictly as real users and tenants create data
 const DEMO_TENANTS = [];
 const DEMO_PARTIES = {};
@@ -101,7 +128,7 @@ const DEMO_BRAND_SETTINGS = {
         decimalPrecision: 2,
         country: 'India',
         gstState: '27 - Maharashtra',
-        taxId: '27AABCU9603R1ZM',
+        taxId: '27AABCU9603R1ZN',
         street: 'Level 8, One BKC, Bandra Kurla Complex',
         city: 'Mumbai',
         postalCode: '400051',
@@ -225,15 +252,23 @@ export const TenantApi = {
             if (tenant)
                 return tenant;
         }
-        const tenants = await this.getTenants();
-        return tenants.find((t) => t.id === tenantId) || null;
+        if (getSupabase()) {
+            const tenants = await this.getTenants();
+            return tenants.find((t) => t.id === tenantId) || null;
+        }
+        // getTenants() only lists workspaces for a given user, so look this one up directly.
+        const tenant = getLocalStore('billcraft_custom_tenants', []).find((t) => t.id === tenantId);
+        if (!tenant)
+            return null;
+        const storedPlan = getLocalStore(`billcraft_tenant_plan_${tenantId}`, null);
+        return { ...tenant, plan: tenant.plan || storedPlan || 'starter' };
     },
     async getTenantUsage(tenantId) {
         const tenant = await this.getTenantById(tenantId);
         const plan = tenant?.plan || 'starter';
         const docs = await this.getDocuments(tenantId);
         const invoiceCount = docs.length;
-        const limit = plan === 'pro' || plan === 'enterprise' ? Infinity : APP_CONFIG.trialInvoiceLimit;
+        const limit = getDocumentLimit(plan);
         const isLimitReached = invoiceCount >= limit;
         const remaining = limit === Infinity ? Infinity : Math.max(0, limit - invoiceCount);
         const warningThresholdHit = APP_CONFIG.trialWarningThresholds.includes(invoiceCount);
@@ -250,17 +285,13 @@ export const TenantApi = {
         if (isAppwriteConfigured()) {
             const appwriteDocs = await AppwriteAdapter.getDocuments(tenantId);
             if (appwriteDocs !== null) {
-                return appwriteDocs;
+                return appwriteDocs.map(withRecordedAmounts);
             }
         }
         const supabase = getSupabase();
         if (!supabase) {
             const storeDocs = getLocalStore('billcraft_tenant_documents', DEMO_DOCUMENTS);
-            const list = storeDocs[tenantId] || [];
-            return list.map((doc) => ({
-                ...doc,
-                status: computeEffectiveInvoiceStatus(doc),
-            }));
+            return (storeDocs[tenantId] || []).map(withRecordedAmounts);
         }
         const { data, error } = await supabase
             .from('documents')
@@ -277,7 +308,7 @@ export const TenantApi = {
             if (appwriteDocs !== null) {
                 const matched = appwriteDocs.find((d) => d.id === docId);
                 if (matched)
-                    return matched;
+                    return withRecordedAmounts(matched);
             }
         }
         const supabase = getSupabase();
@@ -297,12 +328,8 @@ export const TenantApi = {
         const storeDocs = getLocalStore('billcraft_tenant_documents', DEMO_DOCUMENTS);
         const tenantDocs = storeDocs[tenantId] || [];
         const matched = tenantDocs.find((d) => d.id === docId);
-        if (matched) {
-            return {
-                ...matched,
-                status: computeEffectiveInvoiceStatus(matched),
-            };
-        }
+        if (matched)
+            return withRecordedAmounts(matched);
         // Cross-tenant tamper detection: If the document exists in any other tenant, block access
         for (const [otherTenantId, otherDocs] of Object.entries(storeDocs)) {
             if (otherTenantId !== tenantId) {
@@ -314,7 +341,11 @@ export const TenantApi = {
         }
         return null;
     },
+    /** Throws PaidDocumentError when money has been received, because that record must be kept. */
     async deleteDocument(tenantId, docId) {
+        const target = (await this.getDocuments(tenantId)).find((d) => d.id === docId);
+        if (target && hasPayments(target))
+            throw new PaidDocumentError();
         if (isAppwriteConfigured()) {
             await AppwriteAdapter.deleteDocument(tenantId, docId);
         }
@@ -343,8 +374,7 @@ export const TenantApi = {
             throw new PlanLimitReachedError(`Template "${doc.templateId}" is a Pro/Enterprise feature. Please upgrade your plan to unlock premium templates.`);
         }
         // 2. Free trial 7-invoice creation limit enforcement on backend
-        const planConfig = APP_CONFIG.plans[tenantPlan];
-        const invoiceLimit = planConfig ? planConfig.invoiceLimit : APP_CONFIG.trialInvoiceLimit;
+        const invoiceLimit = getDocumentLimit(tenantPlan);
         if (invoiceLimit !== Infinity) {
             const existingDocs = await this.getDocuments(tenantId);
             const isNew = !existingDocs.some((d) => d.id === doc.id);
@@ -352,13 +382,22 @@ export const TenantApi = {
                 throw new PlanLimitReachedError(`Free trial limit reached: ${invoiceLimit}/${invoiceLimit} invoices created. Upgrade to Pro for unlimited invoices.`, invoiceLimit, existingDocs.length);
             }
         }
-        const effectiveStatus = computeEffectiveInvoiceStatus(doc);
         const enrichedDoc = {
-            ...doc,
+            ...withRecordedAmounts(doc),
             tenantId,
-            status: effectiveStatus,
             updatedAt: new Date().toISOString(),
         };
+        const customer = await this.saveCustomerFromDocument(tenantId, enrichedDoc);
+        if (customer)
+            enrichedDoc.client = { ...enrichedDoc.client, id: customer.id };
+        // Read the saved copy last, with nothing awaited before it's replaced, so two quick saves can't both take stock off.
+        const products = await this.getProducts(tenantId);
+        const savedDocs = getLocalStore('billcraft_tenant_documents', DEMO_DOCUMENTS);
+        const previous = savedDocs[tenantId]?.find((d) => d.id === doc.id);
+        const alreadyDeducted = wasStockDeducted(previous, products);
+        // A copy of a paid invoice carries its mark, so only this document's own saved copy counts.
+        enrichedDoc.stockDeducted =
+            alreadyDeducted || (enrichedDoc.status === 'paid' && STOCK_DOCUMENT_TYPES.includes(enrichedDoc.type));
         if (isAppwriteConfigured()) {
             await AppwriteAdapter.saveDocument(tenantId, enrichedDoc, tenantPlan);
         }
@@ -375,12 +414,11 @@ export const TenantApi = {
                 storeDocs[tenantId].unshift(enrichedDoc);
             }
             setLocalStore('billcraft_tenant_documents', storeDocs);
-            // Auto-deduct inventory stock for finalized/paid invoices
-            if (enrichedDoc.status === 'finalized' || enrichedDoc.status === 'paid') {
-                try {
-                    await this.deductStockForInvoice(tenantId, enrichedDoc);
-                }
-                catch { }
+            try {
+                await this.updateStockForDocument(tenantId, enrichedDoc, alreadyDeducted ? previous?.items : [], products);
+            }
+            catch (err) {
+                console.error('Could not update stock:', err);
             }
             return enrichedDoc;
         }
@@ -531,6 +569,42 @@ export const TenantApi = {
         setLocalStore('billcraft_tenant_parties', storeParties);
         return enrichedParty;
     },
+    /** Adds the document's customer to the customer list, unless it's there already. */
+    async saveCustomerFromDocument(tenantId, doc) {
+        const client = doc.client;
+        const name = client?.name?.trim();
+        // A draft may hold a half-typed name, and a purchase order is addressed to a supplier.
+        if (!name || doc.status === 'draft' || doc.type === 'purchase_order')
+            return null;
+        const parties = await this.getParties(tenantId);
+        const taxId = client.taxId?.trim().toUpperCase();
+        const existing = parties.find((p) => p.type !== 'vendor' &&
+            (p.name.trim().toLowerCase() === name.toLowerCase() || (taxId && p.taxId?.trim().toUpperCase() === taxId)));
+        if (existing)
+            return existing;
+        const idTaken = !client.id || parties.some((p) => p.id === client.id);
+        return this.saveParty(tenantId, {
+            ...client,
+            id: idTaken ? `party_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` : client.id,
+            type: 'customer',
+            name,
+            isArchived: false,
+            createdAt: new Date().toISOString(),
+        });
+    },
+    /**
+     * Adds customers from invoices saved before invoices did this themselves. Runs once per workspace,
+     * so a customer who is deleted later stays deleted.
+     */
+    async addMissingCustomers(tenantId) {
+        const doneKey = `billcraft_customers_added_${tenantId}`;
+        if (getLocalStore(doneKey, false))
+            return;
+        for (const doc of await this.getDocuments(tenantId)) {
+            await this.saveCustomerFromDocument(tenantId, doc);
+        }
+        setLocalStore(doneKey, true);
+    },
     async importPartiesBatch(tenantId, incomingParties, duplicateStrategy = 'skip') {
         const storeParties = getLocalStore('billcraft_tenant_parties', DEMO_PARTIES);
         if (!storeParties[tenantId])
@@ -680,25 +754,22 @@ export const TenantApi = {
         await this.saveProduct(tenantId, updatedProduct);
         return entry;
     },
-    async deductStockForInvoice(tenantId, doc) {
-        if (!doc.items || !Array.isArray(doc.items))
+    /** Takes a sold document's items off stock, counting only what changed since they were last taken off. */
+    async updateStockForDocument(tenantId, doc, deductedItems, products) {
+        if (!doc.stockDeducted)
             return;
-        const allProducts = await this.getProducts(tenantId);
-        if (allProducts.length === 0)
-            return;
-        for (const item of doc.items) {
-            const match = allProducts.find((p) => p.id === item.productId) ||
-                allProducts.find((p) => item.hsnCode && p.sku && p.sku.toLowerCase() === item.hsnCode.toLowerCase()) ||
-                allProducts.find((p) => item.description && p.name.toLowerCase() === item.description.trim().toLowerCase());
-            if (match) {
-                const qty = Number(item.quantity) || 1;
-                await this.recordStockMovement(tenantId, match.id, {
-                    type: 'invoice_deduction',
-                    quantity: qty,
-                    reference: `Invoice #${doc.documentNumber}`,
-                    reason: `Auto-deducted for ${doc.client?.name || 'Customer'}`,
-                });
-            }
+        const before = getStockQuantities(deductedItems, products);
+        const now = getStockQuantities(doc.items, products);
+        for (const productId of Array.from(new Set([...Array.from(before.keys()), ...Array.from(now.keys())]))) {
+            const change = (now.get(productId) || 0) - (before.get(productId) || 0);
+            if (change === 0)
+                continue;
+            await this.recordStockMovement(tenantId, productId, {
+                type: change > 0 ? 'invoice_deduction' : 'in',
+                quantity: Math.abs(change),
+                reference: `Invoice #${doc.documentNumber}`,
+                reason: change > 0 ? `Auto-deducted for ${doc.client?.name || 'Customer'}` : 'Returned after the invoice was changed',
+            });
         }
     },
     async getLowStockProducts(tenantId) {
@@ -731,16 +802,20 @@ export const TenantApi = {
                 showPaymentTerms: true,
             },
         };
+        const currency = existing?.currency || tenantObj?.currency || 'INR';
+        const profile = getCurrencyTaxProfile(currency);
+        const gstState = existing?.gstState ?? tenantObj?.gstState ?? '';
         const defaults = {
             tenantId,
             businessName: tenantObj?.name || 'Workspace Business',
             email: tenantObj?.email || '',
             phone: tenantObj?.phone || '',
-            currency: tenantObj?.currency || 'INR',
-            locale: tenantObj?.locale || (tenantObj?.currency === 'USD' ? 'en-US' : 'en-IN'),
+            currency,
+            locale: tenantObj?.locale || (currency === 'USD' ? 'en-US' : 'en-IN'),
             decimalPrecision: 2,
-            country: tenantObj?.country || 'India',
-            gstState: tenantObj?.gstState || '27 - Maharashtra',
+            country: tenantObj?.country || profile.defaultCountry,
+            // Left empty rather than guessed: the state decides which GST is charged.
+            gstState,
             taxId: tenantObj?.taxId || '',
             street: tenantObj?.street || '',
             city: tenantObj?.city || '',
@@ -765,6 +840,7 @@ export const TenantApi = {
             ...defaults,
             ...(existing || {}),
             tenantId,
+            country: countryForState(gstState, existing?.country || defaults.country || ''),
             paymentConfig: existing?.paymentConfig || fallbackPaymentConfig,
         };
     },
@@ -829,12 +905,14 @@ export const TenantApi = {
         });
     },
     async recordPayment(tenantId, docId, amount, method, reference, notes, paymentDate) {
+        const products = await this.getProducts(tenantId);
         const storeDocs = getLocalStore('billcraft_tenant_documents', DEMO_DOCUMENTS);
         const docs = storeDocs[tenantId] || [];
         const doc = docs.find((d) => d.id === docId);
         if (!doc)
             return null;
-        const cleanAmount = Number(Number(amount).toFixed(2));
+        const dp = getDocumentPrecision(doc);
+        const cleanAmount = Number(Number(amount).toFixed(dp));
         if (cleanAmount <= 0)
             return doc;
         const newPayment = {
@@ -847,19 +925,13 @@ export const TenantApi = {
             notes,
             createdAt: new Date().toISOString(),
         };
-        if (!doc.payments)
-            doc.payments = [];
-        doc.payments.push(newPayment);
-        const totalCollected = doc.payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-        const totalRefunded = (doc.refunds || []).reduce((sum, r) => sum + Number(r.amount || 0), 0);
-        doc.summary.amountPaid = Number(totalCollected.toFixed(2));
-        doc.summary.refundedAmount = Number(totalRefunded.toFixed(2));
-        doc.summary.netAmountPaid = Number(Math.max(0, totalCollected - totalRefunded).toFixed(2));
-        doc.summary.balanceDue = Number(Math.max(0, doc.summary.grandTotal - doc.summary.amountPaid).toFixed(2));
+        doc.payments = addPaymentRecord(doc, newPayment);
         if (doc.status === 'draft') {
             doc.status = 'pending';
         }
-        doc.status = computeEffectiveInvoiceStatus(doc);
+        Object.assign(doc, withRecordedAmounts(doc));
+        const alreadyDeducted = wasStockDeducted(doc, products);
+        doc.stockDeducted = alreadyDeducted || (doc.status === 'paid' && STOCK_DOCUMENT_TYPES.includes(doc.type));
         doc.updatedAt = new Date().toISOString();
         if (!doc.auditHistory)
             doc.auditHistory = [];
@@ -867,6 +939,48 @@ export const TenantApi = {
             id: `aud_${Date.now()}`,
             action: 'PAYMENT_RECORDED',
             description: `Payment of ${cleanAmount} (${doc.currency}) recorded via ${method.replace('_', ' ')}${reference ? ` [Ref: ${reference}]` : ''}`,
+            timestamp: doc.updatedAt,
+        });
+        setLocalStore('billcraft_tenant_documents', storeDocs);
+        if (!alreadyDeducted) {
+            try {
+                await this.updateStockForDocument(tenantId, doc, [], products);
+            }
+            catch (err) {
+                console.error('Could not update stock:', err);
+            }
+        }
+        return doc;
+    },
+    /** Removes a payment that was recorded by mistake, such as one entered twice. The audit trail keeps a note of it. */
+    async removePayment(tenantId, docId, paymentId) {
+        const storeDocs = getLocalStore('billcraft_tenant_documents', DEMO_DOCUMENTS);
+        const doc = (storeDocs[tenantId] || []).find((d) => d.id === docId);
+        // Two entries made in the same moment can share an ID, so only one of them is taken out.
+        const index = (doc?.payments || []).findIndex((p) => p.id === paymentId);
+        if (!doc || index < 0)
+            return null;
+        const removed = doc.payments[index];
+        const payments = doc.payments.filter((_, i) => i !== index);
+        // With no entries left, the saved summary would be read as an amount already paid.
+        const next = {
+            ...doc,
+            payments,
+            summary: payments.length ? doc.summary : { ...doc.summary, amountPaid: 0 },
+            status: ['draft', 'cancelled', 'archived'].includes(doc.status) ? doc.status : 'pending',
+        };
+        const amounts = getRecordedAmounts(next);
+        if (amounts.refundedAmount > amounts.amountPaid) {
+            throw new Error('This payment was refunded, so it has to stay on record.');
+        }
+        Object.assign(doc, withRecordedAmounts(next));
+        doc.updatedAt = new Date().toISOString();
+        if (!doc.auditHistory)
+            doc.auditHistory = [];
+        doc.auditHistory.unshift({
+            id: `aud_${Date.now()}`,
+            action: 'PAYMENT_REMOVED',
+            description: `Payment of ${removed.amount} (${doc.currency}) from ${removed.paymentDate} removed${removed.reference ? ` [Ref: ${removed.reference}]` : ''}`,
             timestamp: doc.updatedAt,
         });
         setLocalStore('billcraft_tenant_documents', storeDocs);
@@ -878,8 +992,8 @@ export const TenantApi = {
         const doc = docs.find((d) => d.id === docId);
         if (!doc)
             return null;
-        const maxRefundable = Math.max(0, Number(doc.summary.amountPaid || 0) - Number(doc.summary.refundedAmount || 0));
-        const cleanRefund = Number(Math.min(maxRefundable, Math.max(0, Number(amount))).toFixed(2));
+        const maxRefundable = withRecordedAmounts(doc).summary.netAmountPaid || 0;
+        const cleanRefund = Number(Math.min(maxRefundable, Math.max(0, Number(amount))).toFixed(getDocumentPrecision(doc)));
         if (cleanRefund <= 0)
             return doc;
         const newRefund = {
@@ -896,21 +1010,15 @@ export const TenantApi = {
         if (!doc.refunds)
             doc.refunds = [];
         doc.refunds.push(newRefund);
-        const totalCollected = (doc.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
-        const totalRefunded = doc.refunds.reduce((sum, r) => sum + Number(r.amount || 0), 0);
-        doc.summary.amountPaid = Number(totalCollected.toFixed(2));
-        doc.summary.refundedAmount = Number(totalRefunded.toFixed(2));
-        doc.summary.netAmountPaid = Number(Math.max(0, totalCollected - totalRefunded).toFixed(2));
-        // Original invoice amount (grandTotal), collected payments (amountPaid), refunded amount (refundedAmount), and remaining unpaid balance (balanceDue) remain distinct
-        doc.summary.balanceDue = Number(Math.max(0, doc.summary.grandTotal - doc.summary.amountPaid).toFixed(2));
-        doc.status = computeEffectiveInvoiceStatus(doc);
+        // The invoice total, payments, refunds and unpaid balance stay separate figures.
+        Object.assign(doc, withRecordedAmounts(doc));
         doc.updatedAt = new Date().toISOString();
         if (!doc.auditHistory)
             doc.auditHistory = [];
         doc.auditHistory.unshift({
             id: `aud_${Date.now()}`,
             action: 'REFUND_ISSUED',
-            description: `${totalRefunded >= totalCollected ? 'Full' : 'Partial'} refund of ${cleanRefund} (${doc.currency}) issued via ${method.replace('_', ' ')}${reason ? ` — Reason: ${reason}` : ''}`,
+            description: `${doc.summary.netAmountPaid === 0 ? 'Full' : 'Partial'} refund of ${cleanRefund} (${doc.currency}) issued via ${method.replace('_', ' ')}${reason ? ` — Reason: ${reason}` : ''}`,
             timestamp: doc.updatedAt,
         });
         setLocalStore('billcraft_tenant_documents', storeDocs);

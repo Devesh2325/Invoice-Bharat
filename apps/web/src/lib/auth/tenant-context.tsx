@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { detectCurrency } from '@invoice/core';
 import { Tenant, TenantApi, TenantBrandSettings } from '@invoice/api';
 
 export interface AuthUser {
@@ -88,7 +89,7 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({
           ownerUserId: currentUser.id,
           role: 'owner',
           is_domain_verified: false,
-          currency: 'INR',
+          currency: detectCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language),
         };
         await TenantApi.createTenant(fallbackTenant);
         list = [fallbackTenant];

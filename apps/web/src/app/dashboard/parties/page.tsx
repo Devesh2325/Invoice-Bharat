@@ -8,9 +8,15 @@ import {
   Party,
   CanonicalDocument,
   INDIAN_STATES,
+  countryForState,
   getCurrencyTaxProfile,
-  formatCurrency,
+  totalsByCurrency,
+  usesGstin,
+  validateGstin,
 } from '@invoice/core';
+import { CurrencyAmounts, getCurrencyAmounts } from '@/components/ui/currency-amounts';
+import { GstinMessage } from '@/components/ui/gstin-message';
+import { useEscapeKey } from '@/lib/hooks/use-escape-key';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -294,16 +300,26 @@ export default function TenantPartiesPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [taxId, setTaxId] = useState('');
-  const [gstState, setGstState] = useState(taxProfile.defaultState);
+  const [gstState, setGstState] = useState('');
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('');
   const [country, setCountry] = useState(taxProfile.defaultCountry);
   const [notes, setNotes] = useState('');
+  const gstin = usesGstin(tenantCurrency, { state: gstState, country }) ? validateGstin(taxId, gstState) : { valid: true };
+
+  useEscapeKey(modalOpen, () => setModalOpen(false));
+  useEscapeKey(importModalOpen, () => setImportModalOpen(false));
+
+  // The currency loads after the page, and the country follows it.
+  useEffect(() => {
+    setCountry(taxProfile.defaultCountry);
+  }, [taxProfile.defaultCountry]);
 
   const loadPartiesAndDocs = async () => {
     if (!activeTenant) return;
     setLoading(true);
     try {
+      await TenantApi.addMissingCustomers(activeTenant.id);
       const [list, docs] = await Promise.all([
         TenantApi.getParties(activeTenant.id),
         TenantApi.getDocuments(activeTenant.id),
@@ -321,22 +337,21 @@ export default function TenantPartiesPage() {
     loadPartiesAndDocs();
   }, [activeTenant]);
 
-  // Compute per-customer financial summary in tenantCurrency
+  // Each customer's totals, kept separate per currency
   const customerBalances = useMemo(() => {
-    const map: Record<string, { invoiced: number; outstanding: number; count: number }> = {};
+    const docsByCustomer: Record<string, CanonicalDocument[]> = {};
     documents.forEach((doc) => {
       if (doc.status === 'cancelled') return;
       const key = (doc.client?.name || '').trim().toLowerCase();
-      if (!key) return;
-      if (!map[key]) {
-        map[key] = { invoiced: 0, outstanding: 0, count: 0 };
-      }
-      map[key].invoiced += Number(doc.summary?.grandTotal || 0);
-      map[key].outstanding += Number(doc.summary?.balanceDue || 0);
-      map[key].count += 1;
+      if (key) (docsByCustomer[key] ||= []).push(doc);
     });
-    return map;
-  }, [documents]);
+    return Object.fromEntries(
+      Object.entries(docsByCustomer).map(([key, docs]) => [
+        key,
+        { totals: totalsByCurrency(docs, tenantCurrency), count: docs.length },
+      ])
+    );
+  }, [documents, tenantCurrency]);
 
   const filteredParties = useMemo(() => {
     return parties.filter((p) => {
@@ -352,7 +367,7 @@ export default function TenantPartiesPage() {
 
   const handleCreateParty = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeTenant || !name) return;
+    if (!activeTenant || !name || !gstin.valid) return;
 
     const newParty: Party = {
       id: `party_${Date.now()}`,
@@ -365,7 +380,7 @@ export default function TenantPartiesPage() {
         street1: street,
         city,
         state: gstState,
-        postalCode: '400001',
+        postalCode: '',
         country,
       },
       notes,
@@ -380,6 +395,8 @@ export default function TenantPartiesPage() {
     setTaxId('');
     setStreet('');
     setCity('');
+    setGstState('');
+    setCountry(taxProfile.defaultCountry);
     setNotes('');
     await loadPartiesAndDocs();
   };
@@ -388,7 +405,7 @@ export default function TenantPartiesPage() {
     const rows = [
       ['Name', 'Type', 'Email', 'Phone', 'Tax ID', 'Street', 'City', 'State', 'Country', 'Total Invoiced', 'Outstanding Balance'],
       ...filteredParties.map((p) => {
-        const bal = customerBalances[p.name.trim().toLowerCase()] || { invoiced: 0, outstanding: 0 };
+        const totals = customerBalances[p.name.trim().toLowerCase()]?.totals || [];
         return [
           p.name,
           p.type,
@@ -399,8 +416,8 @@ export default function TenantPartiesPage() {
           p.billingAddress?.city || '',
           p.billingAddress?.state || '',
           p.billingAddress?.country || '',
-          String(bal.invoiced),
-          String(bal.outstanding),
+          getCurrencyAmounts(totals, 'invoiced', tenantCurrency).join(' + '),
+          getCurrencyAmounts(totals, 'outstanding', tenantCurrency).join(' + '),
         ];
       }),
     ];
@@ -533,9 +550,9 @@ export default function TenantPartiesPage() {
         taxId: getVal('taxId').toUpperCase(),
         street1: getVal('street1'),
         city: getVal('city'),
-        state: getVal('state') || '27 - Maharashtra',
-        postalCode: getVal('postalCode') || '400001',
-        country: getVal('country') || taxProfile.defaultCountry,
+        state: getVal('state'),
+        postalCode: getVal('postalCode'),
+        country: countryForState(getVal('state'), getVal('country') || taxProfile.defaultCountry),
         notes: getVal('notes'),
       };
 
@@ -556,13 +573,9 @@ export default function TenantPartiesPage() {
       }
       if (mapped.taxId) {
         const isIndia = mapped.country.toLowerCase() === 'india' || mapped.country.toLowerCase() === 'in';
-        if (isIndia && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(mapped.taxId)) {
-          if (mapped.taxId.length < 5) {
-            errors.push(`Invalid Tax ID / GSTIN "${mapped.taxId}"`);
-          } else {
-            warnings.push('Non-standard 15-char GSTIN format');
-          }
-        }
+        const check = isIndia ? validateGstin(mapped.taxId, mapped.state) : null;
+        if (check?.error) errors.push(check.error);
+        else if (check?.warning) warnings.push(check.warning);
       }
 
       // Duplicate check against existing workspace parties
@@ -654,9 +667,9 @@ export default function TenantPartiesPage() {
           billingAddress: {
             street1: r.mapped.street1 || '',
             city: r.mapped.city || '',
-            state: r.mapped.state || '27 - Maharashtra',
-            postalCode: r.mapped.postalCode || '400001',
-            country: r.mapped.country || taxProfile.defaultCountry,
+            state: r.mapped.state,
+            postalCode: r.mapped.postalCode,
+            country: r.mapped.country,
           },
           notes: r.mapped.notes || undefined,
           isArchived: false,
@@ -714,7 +727,7 @@ export default function TenantPartiesPage() {
               Customers
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Manage customer profiles, tax numbers, billing addresses, and account balances ({tenantCurrency}).
+              Manage customer profiles, tax numbers, billing addresses, and account balances.
             </p>
           </div>
 
@@ -817,11 +830,7 @@ export default function TenantPartiesPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredParties.map((p) => {
-              const bal = customerBalances[p.name.trim().toLowerCase()] || {
-                invoiced: 0,
-                outstanding: 0,
-                count: 0,
-              };
+              const bal = customerBalances[p.name.trim().toLowerCase()] || { totals: [], count: 0 };
               return (
                 <Link key={p.id} href={`/dashboard/parties/${p.id}`} className="block group">
                   <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 group-hover:border-primary group-hover:shadow-md transition-all cursor-pointer">
@@ -882,21 +891,27 @@ export default function TenantPartiesPage() {
                           <span className="text-xs font-semibold uppercase text-slate-400 dark:text-slate-500 block">
                             Total Invoiced
                           </span>
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">
-                            {formatCurrency(bal.invoiced, tenantCurrency)}
-                          </span>
+                          <CurrencyAmounts
+                            totals={bal.totals}
+                            field="invoiced"
+                            mainCurrency={tenantCurrency}
+                            className="text-xs font-bold text-slate-800 dark:text-slate-200"
+                          />
                         </div>
                         <div className="text-right">
                           <span className="text-xs font-semibold uppercase text-slate-400 dark:text-slate-500 block">
                             Outstanding Balance
                           </span>
-                          <span
-                            className={`text-xs font-bold tabular-nums ${
-                              bal.outstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
+                          <CurrencyAmounts
+                            totals={bal.totals}
+                            field="outstanding"
+                            mainCurrency={tenantCurrency}
+                            className={`text-xs font-bold ${
+                              bal.totals.some((row) => row.outstanding > 0)
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-emerald-600 dark:text-emerald-400'
                             }`}
-                          >
-                            {formatCurrency(bal.outstanding, tenantCurrency)}
-                          </span>
+                          />
                         </div>
                       </div>
                     </CardContent>
@@ -969,6 +984,7 @@ export default function TenantPartiesPage() {
                           onChange={(e) => setTaxId(e.target.value.toUpperCase())}
                           placeholder={taxProfile.isIndiaGst ? '27AAACR5055K1Z7' : ''}
                         />
+                        <GstinMessage check={gstin} />
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
@@ -977,9 +993,13 @@ export default function TenantPartiesPage() {
                         {taxProfile.isIndiaGst ? (
                           <select
                             value={gstState}
-                            onChange={(e) => setGstState(e.target.value)}
+                            onChange={(e) => {
+                              setGstState(e.target.value);
+                              setCountry(countryForState(e.target.value, country));
+                            }}
                             className="w-full h-10 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 text-xs font-medium text-slate-800 dark:text-slate-200"
                           >
+                            <option value="">Select state</option>
                             {INDIAN_STATES.map((st) => (
                               <option key={st.code} value={st.label}>
                                 {st.label}
@@ -1037,6 +1057,7 @@ export default function TenantPartiesPage() {
                     <Button
                       type="submit"
                       size="sm"
+                      disabled={!gstin.valid}
                       className="bg-primary hover:bg-primary-hover text-white font-semibold"
                     >
                       Save {activeTab === 'customer' ? 'Customer' : 'Vendor'}

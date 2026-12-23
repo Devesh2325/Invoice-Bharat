@@ -35,17 +35,17 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
             postalCode: z.ZodOptional<z.ZodString>;
             country: z.ZodOptional<z.ZodString>;
         }, "strip", z.ZodTypeAny, {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         }, {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         }>>;
     }, "strip", z.ZodTypeAny, {
         name?: string | undefined;
@@ -53,11 +53,11 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
         phone?: string | undefined;
         taxId?: string | undefined;
         address?: {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         } | undefined;
     }, {
         name?: string | undefined;
@@ -65,11 +65,11 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
         phone?: string | undefined;
         taxId?: string | undefined;
         address?: {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         } | undefined;
     }>>;
     client: z.ZodOptional<z.ZodObject<{
@@ -84,17 +84,17 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
             postalCode: z.ZodOptional<z.ZodString>;
             country: z.ZodOptional<z.ZodString>;
         }, "strip", z.ZodTypeAny, {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         }, {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         }>>;
     }, "strip", z.ZodTypeAny, {
         name?: string | undefined;
@@ -102,11 +102,11 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
         phone?: string | undefined;
         taxId?: string | undefined;
         address?: {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         } | undefined;
     }, {
         name?: string | undefined;
@@ -114,11 +114,11 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
         phone?: string | undefined;
         taxId?: string | undefined;
         address?: {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         } | undefined;
     }>>;
     items: z.ZodOptional<z.ZodArray<z.ZodObject<{
@@ -148,25 +148,21 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
     paymentTerms: z.ZodOptional<z.ZodString>;
 }, "strip", z.ZodTypeAny, {
     number?: string | undefined;
-    type?: "invoice" | "estimate" | "purchase_order" | "pro_forma" | "receipt" | "credit_note" | "debit_note" | undefined;
-    reference?: string | undefined;
+    currency?: string | undefined;
+    type?: "invoice" | "estimate" | "purchase_order" | "receipt" | "credit_note" | "debit_note" | "pro_forma" | undefined;
     issueDate?: string | undefined;
     dueDate?: string | undefined;
-    currency?: string | undefined;
-    template?: string | undefined;
-    accentColor?: string | undefined;
-    logoUrl?: string | undefined;
     sender?: {
         name?: string | undefined;
         email?: string | undefined;
         phone?: string | undefined;
         taxId?: string | undefined;
         address?: {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         } | undefined;
     } | undefined;
     client?: {
@@ -175,11 +171,11 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
         phone?: string | undefined;
         taxId?: string | undefined;
         address?: {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         } | undefined;
     } | undefined;
     items?: {
@@ -193,27 +189,27 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
     shippingFee?: number | undefined;
     notes?: string | undefined;
     paymentTerms?: string | undefined;
-}, {
-    number?: string | undefined;
-    type?: "invoice" | "estimate" | "purchase_order" | "pro_forma" | "receipt" | "credit_note" | "debit_note" | undefined;
     reference?: string | undefined;
-    issueDate?: string | undefined;
-    dueDate?: string | undefined;
-    currency?: string | undefined;
     template?: string | undefined;
     accentColor?: string | undefined;
     logoUrl?: string | undefined;
+}, {
+    number?: string | undefined;
+    currency?: string | undefined;
+    type?: "invoice" | "estimate" | "purchase_order" | "receipt" | "credit_note" | "debit_note" | "pro_forma" | undefined;
+    issueDate?: string | undefined;
+    dueDate?: string | undefined;
     sender?: {
         name?: string | undefined;
         email?: string | undefined;
         phone?: string | undefined;
         taxId?: string | undefined;
         address?: {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         } | undefined;
     } | undefined;
     client?: {
@@ -222,11 +218,11 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
         phone?: string | undefined;
         taxId?: string | undefined;
         address?: {
-            street?: string | undefined;
+            country?: string | undefined;
             city?: string | undefined;
+            street?: string | undefined;
             state?: string | undefined;
             postalCode?: string | undefined;
-            country?: string | undefined;
         } | undefined;
     } | undefined;
     items?: {
@@ -240,6 +236,10 @@ export declare const EmbedPrefillSchema: z.ZodObject<{
     shippingFee?: number | undefined;
     notes?: string | undefined;
     paymentTerms?: string | undefined;
+    reference?: string | undefined;
+    template?: string | undefined;
+    accentColor?: string | undefined;
+    logoUrl?: string | undefined;
 }>;
 export type EmbedPrefill = z.infer<typeof EmbedPrefillSchema>;
 /**

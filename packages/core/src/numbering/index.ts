@@ -21,13 +21,16 @@ export const DEFAULT_NUMBERING_RULES: Record<DocumentType, NumberingRule> = {
 /**
  * Formats a document number according to rule, sequence number, and optional date.
  * E.g., rule prefix "INV", includeYear true, padLength 5, sequence 42 -> "INV-2026-00042"
+ * A prefix that already ends in a year, such as "WF-2026", keeps a single, current year.
  */
 export function formatDocumentNumber(
   rule: NumberingRule,
   sequence: number,
   date: Date = new Date()
 ): string {
-  const parts: string[] = [rule.prefix];
+  let prefix = rule.prefix.trim().replace(/-+$/, '');
+  if (rule.includeYear) prefix = prefix.replace(/(^|[^0-9])20\d{2}$/, '').replace(/-+$/, '');
+  const parts: string[] = prefix ? [prefix] : [];
 
   if (rule.includeYear) {
     parts.push(date.getFullYear().toString());

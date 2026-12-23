@@ -57,7 +57,8 @@ Separately, `apps/web/src/lib/storage/indexed-db.ts` keeps documents in IndexedD
 | --- | --- |
 | Create or update tenants, parties, products, brand settings | Appwrite and `localStorage` |
 | Documents | Appwrite if configured, plus `localStorage` when Supabase is not configured |
-| `recordPayment`, `recordRefund`, `updateDocumentStatus` | `localStorage` only |
+| `recordPayment`, `removePayment`, `recordRefund`, `updateDocumentStatus` | `localStorage` only |
+| The customer on a saved document | Added to the customer list by `saveDocument`, unless one with the same details exists |
 | `importPartiesBatch`, `deleteTenant` | `localStorage` only |
 | Enquiries, plan settings, workspace plan, status and branding | The server (see [Shared platform data](#shared-platform-data)) |
 | Template availability, audit logs, blog, members and invites | `localStorage` only, so these admin changes only affect the admin's own browser |
@@ -73,7 +74,8 @@ Enquiries, plan settings and the workspace directory must be the same for everyo
 - **Admin routes:** middleware only guards `/admin` pages, so every `/api/admin/*` route must call `isAdminRequest` itself (except login and logout).
 - **Plans:** `applyPlanOverrides` updates `PLANS` and `APP_CONFIG.plans` in place. `PlatformProvider` loads the settings, and components that show plan values call `usePlatformPlans()` to re-render.
 - **Workspaces:** signup registers the account and `/api/workspaces/login` signs owners in from any browser with a signed httpOnly cookie. `PlatformProvider` copies plan and branding into browser storage through `applyWorkspaceConfig`. The server's plan always wins, and the billing page only sends a request to the admin inbox.
-- **Workspace data:** `lib/platform/data-sync.ts` compares invoices, customers, products, brand, tenant details and team lists in browser storage with what was last synced, and exchanges the differences through `/api/workspaces/[id]/data`. Pages keep reading browser storage. If a record changed on two devices, the last to sync wins. Every route under `/api/workspaces/[id]` that returns private data must call `canAccessWorkspace`.
+- **Workspace data:** `lib/platform/data-sync.ts` compares invoices, customers, products, brand, tenant details and team lists in browser storage with what was last synced, and exchanges the differences through `/api/workspaces/[id]/data`. Pages keep reading browser storage. If a record changed on two devices, the last to sync wins. The blank settings made at first sign-in on a new device are marked as already synced (`markSettingsAsSynced`), so they can't replace the saved currency and business details. Every route under `/api/workspaces/[id]` that returns private data must call `canAccessWorkspace`.
+- **Forgot password:** `/forgot-password` emails a link through Resend (`lib/server/email.ts`), which needs `RESEND_API_KEY` and `EMAIL_FROM_ADDRESS`. Without them the API returns 503 and the page asks people to get in touch. The link lasts 60 minutes and is signed with the current password hash, so it works once.
 - **Share links:** new links are signed (`sv1.` tokens from `/api/workspaces/[id]/share`) and read through `/api/share`, so they open on any device. Older unsigned links only work in the browser holding the invoice.
 - **Other admin content:** the blog, hidden templates, generator columns and audit log are also on the server. Admin API routes record their own changes with `writeAudit`.
 - **Custom domains:** a white-label workspace can have `branding.customDomain`. On that host, `useHostBrand` applies the brand and sales pages redirect to `/login`. Each domain must also be added in Vercel and DNS.
@@ -89,7 +91,8 @@ Enquiries, plan settings and the workspace directory must be the same for everyo
 ### Plans
 
 - Limits are enforced in `TenantApi.saveDocument`, which throws `PlanLimitReachedError`. The builder catches it and opens the upgrade modal.
-- The trial limit counts every document type, not only invoices.
+- The trial limit counts every saved document of any type, and never resets. Show it with `TenantApi.getTenantUsage`, the same count that `saveDocument` enforces.
+- Use `FREE_TEMPLATE_COUNT` and `TOTAL_TEMPLATE_COUNT` from `apps/web/src/config/plans.ts` for template counts.
 - Plan data exists in two places: `APP_CONFIG.plans` in `core/src/config/app-config.ts` and `PLANS` in `core/src/types/team.ts`. Update both when plans change.
 
 ### Money and document rules
@@ -99,6 +102,12 @@ Enquiries, plan settings and the workspace directory must be the same for everyo
 - **GST split:** INR only. Different sender and client states give IGST; otherwise tax splits into CGST and SGST.
 - **Precision:** comes from the currency config (JPY 0, KWD 3, most others 2) unless `decimalPrecision` overrides it.
 - **Balance:** `balanceDue` is `grandTotal - amountPaid`. Refunds are tracked separately and do not raise it.
+- **Payments:** the payment entries decide `amountPaid`, not the saved summary. `withRecordedAmounts` in `core/src/calculations/document-records.ts` applies this whenever documents are read.
+- **Totals across documents:** use `totalsByCurrency`, and show one amount per currency with `CurrencyAmounts`. Never add different currencies together. Drafts and cancelled documents don't count, and credit notes are taken off.
+- **Paid documents** can't be deleted: `TenantApi` throws `PaidDocumentError`. They are cancelled, or corrected with `createCreditNote`.
+- **Stock** comes off once, when an invoice or receipt is first paid. `stockDeducted` on the saved document records that, and later saves only move the difference in quantity.
+- **Before a print, download or share,** call `checkDocumentIsReady`. It blocks empty quantities and wrong GSTINs.
+- **GST:** rates are in `GST_RATES` (0, 5, 18 and 40, plus a custom rate) and GSTIN checks are in `validateGstin`, both in `core/src/types/india-gst.ts`. When the client's state is missing, ask for it instead of guessing.
 - **Status:** stored status passes through `computeEffectiveInvoiceStatus`, which turns `finalized` and `sent` into `pending` and derives `paid`, `overdue` and `refunded`. Allowed transitions are in `isValidStatusTransition`.
 - **Tax defaults:** `getCurrencyTaxProfile` holds tax labels, default rates and default templates per currency.
 
@@ -144,6 +153,7 @@ Other sites add the editor with `/embed.js` (`src/app/embed.js/route.ts`), which
 
 - Import shared code from `@invoice/*`, and web app code through the `@/` alias.
 - Take the product name from `APP_CONFIG.brandName`; do not hard-code it.
+- `siteConfig.supportEmail` and `siteConfig.address` are empty until the owner sets them. Use `SupportContact`, and leave out the address when it's blank.
 - Keep the `billcraft_` storage keys and event names. Renaming them orphans existing users' browser data.
 - Add new domain types and calculations to `packages/core`, and test them there.
 - Run Next from `apps/web`, which only loads env files from that folder. A root `.env.local` reaches `pnpm setup:appwrite` but not the web app, so copy values to `apps/web/.env.local`.
@@ -165,9 +175,8 @@ Found by reading the code. Confirm each one before relying on it or fixing it.
 ### Data correctness
 
 - Payments and refunds are not written to Appwrite. With Appwrite on, they can fail or disappear on reload, because reads come from Appwrite.
-- `recordPayment` and `recordRefund` use floats with `toFixed(2)`, which is wrong for KWD and JPY.
-- Stock deduction checks for `finalized` or `paid` after status normalization, so in practice only `paid` triggers it. Each later save of a paid document deducts stock again.
-- `getBrandSettings` falls back to hard-coded bank details, which could appear on real invoices.
+- Refund entries can't be removed, and a payment can't be removed if the refunds would then be more than the payments left.
+- Cancelling a paid invoice, or making a credit note for it, doesn't put its items back in stock.
 
 ### Mobile
 

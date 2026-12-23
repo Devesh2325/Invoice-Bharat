@@ -3,8 +3,9 @@
 import { usePlatformPlans } from '@/lib/platform/platform-provider';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTenant } from '@/lib/auth/tenant-context';
-import { TeamApi } from '@invoice/api';
+import { TeamApi, TenantApi } from '@invoice/api';
 import { PlanId, PLANS } from '@invoice/core';
+import { FREE_TEMPLATE_COUNT, TOTAL_TEMPLATE_COUNT } from '@/config/plans';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -55,6 +56,19 @@ export default function BillingPage() {
 
   const currentPlan = PLANS[currentPlanId] || PLANS.starter;
   const members = TeamApi.getMembers(tenantId);
+
+  // The same count the dashboard shows and saving an invoice checks.
+  const [usage, setUsage] = useState<Awaited<ReturnType<typeof TenantApi.getTenantUsage>> | null>(null);
+  useEffect(() => {
+    let active = true;
+    TenantApi.getTenantUsage(tenantId)
+      .then((current) => active && setUsage(current))
+      .catch((err) => console.error('Could not load usage:', err));
+    return () => {
+      active = false;
+    };
+  }, [tenantId, currentPlanId]);
+  const isUnlimited = !Number.isFinite(usage?.invoiceLimit ?? Infinity);
 
   const [requestError, setRequestError] = useState<string | null>(null);
 
@@ -123,7 +137,7 @@ export default function BillingPage() {
                   ₹{currentPlan.priceMonthly}
                   <span className="text-xs font-normal text-muted-foreground"> / mo</span>
                 </div>
-                <div className="text-xs text-muted-foreground">Next renewal: May 1, 2026</div>
+
               </div>
             </div>
 
@@ -156,15 +170,24 @@ export default function BillingPage() {
 
               <div className="p-4 rounded-xl bg-muted/30 border border-border space-y-2">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-foreground">Monthly Invoices</span>
+                  <span className="text-foreground">Invoices and documents</span>
                   <span className="tabular-nums text-primary font-bold">
-                    12 / {currentPlan.maxInvoicesPerMonth === 99999 ? 'Unlimited' : currentPlan.maxInvoicesPerMonth}
+                    {usage ? `${usage.invoiceCount} / ${isUnlimited ? 'Unlimited' : usage.invoiceLimit}` : '…'}
                   </span>
                 </div>
                 <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full w-1/4" />
+                  <div
+                    className="h-full bg-emerald-500 rounded-full"
+                    style={{ width: `${usage && !isUnlimited ? Math.min(100, (usage.invoiceCount / usage.invoiceLimit) * 100) : 0}%` }}
+                  />
                 </div>
-                <div className="text-xs text-muted-foreground">Resets in 18 days</div>
+                <div className="text-xs text-muted-foreground">
+                  {!usage || isUnlimited
+                    ? 'No limit on this plan'
+                    : usage.remaining > 0
+                    ? `${usage.remaining} remaining`
+                    : 'Limit reached'}
+                </div>
               </div>
             </div>
           </Card>
@@ -177,7 +200,7 @@ export default function BillingPage() {
             <div className="space-y-2.5 text-xs text-muted-foreground">
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0" />
-                <span>Templates: {currentPlan.hasAllTemplates ? 'All templates' : 'Free templates'}</span>
+                <span>Templates: {currentPlan.hasAllTemplates ? `All ${TOTAL_TEMPLATE_COUNT}` : `${FREE_TEMPLATE_COUNT} of ${TOTAL_TEMPLATE_COUNT}`}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -255,7 +278,7 @@ export default function BillingPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                        <span>{p.hasAllTemplates ? 'All 8+ templates' : '3 core templates'}</span>
+                        <span>{p.hasAllTemplates ? `All ${TOTAL_TEMPLATE_COUNT} templates` : `${FREE_TEMPLATE_COUNT} free templates`}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />

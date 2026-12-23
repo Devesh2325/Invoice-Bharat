@@ -3,10 +3,20 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { TenantApi } from '@invoice/api';
-import { CURRENCIES, INDIAN_STATES, APP_CONFIG, detectCurrency, getCurrencyTaxProfile } from '@invoice/core';
+import {
+  CURRENCIES,
+  INDIAN_STATES,
+  APP_CONFIG,
+  countryForState,
+  detectCurrency,
+  getCurrencyTaxProfile,
+  usesGstin,
+  validateGstin,
+} from '@invoice/core';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { GstinMessage } from '@/components/ui/gstin-message';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Sparkles, ArrowRight, ArrowLeft, CheckCircle2, Building, DollarSign, FileCode } from 'lucide-react';
 
@@ -21,8 +31,9 @@ export default function OnboardingPage() {
   const [currency, setCurrency] = useState('USD');
   const profile = getCurrencyTaxProfile(currency);
   const [country, setCountry] = useState(profile.defaultCountry);
-  const [gstState, setGstState] = useState(profile.defaultState);
+  const [gstState, setGstState] = useState('');
   const [taxId, setTaxId] = useState('');
+  const gstin = usesGstin(currency, { state: gstState, country }) ? validateGstin(taxId, gstState) : { valid: true };
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('');
   const [prefix, setPrefix] = useState('INV');
@@ -32,7 +43,8 @@ export default function OnboardingPage() {
     const nextProfile = getCurrencyTaxProfile(next);
     setCurrency(next);
     setCountry(nextProfile.defaultCountry);
-    setGstState(nextProfile.defaultState);
+    // A guessed state would be saved as the real one, so it's left for the person to choose.
+    setGstState('');
     setPaymentTerms(nextProfile.defaultTerms);
   };
 
@@ -189,8 +201,9 @@ export default function OnboardingPage() {
                   <Input
                     value={taxId}
                     onChange={(e) => setTaxId(e.target.value.toUpperCase())}
-                    placeholder={profile.isIndiaGst ? '27AABCU9603R1ZM' : ''}
+                    placeholder={profile.isIndiaGst ? '27AABCU9603R1ZN' : ''}
                   />
+                  <GstinMessage check={gstin} />
                 </div>
                 <div>
                   <label className="text-sm font-semibold text-slate-700 block mb-1">
@@ -199,9 +212,13 @@ export default function OnboardingPage() {
                   {profile.isIndiaGst ? (
                     <select
                       value={gstState}
-                      onChange={(e) => setGstState(e.target.value)}
+                      onChange={(e) => {
+                        setGstState(e.target.value);
+                        setCountry(countryForState(e.target.value, country));
+                      }}
                       className="w-full text-sm border border-slate-300 rounded-md p-2 bg-white"
                     >
+                      <option value="">Select state</option>
                       {INDIAN_STATES.map((st) => (
                         <option key={st.code} value={st.label}>
                           {st.label}
@@ -278,6 +295,7 @@ export default function OnboardingPage() {
               <Button
                 size="sm"
                 onClick={handleNext}
+                disabled={step === 2 && !gstin.valid}
                 className="bg-primary hover:bg-primary-hover text-white text-sm font-semibold"
               >
                 {step === 3 ? (

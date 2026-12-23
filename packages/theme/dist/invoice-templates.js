@@ -544,7 +544,8 @@ const meta = (x, align = 'right') => {
         `Issue date: <b>${fmtDate(inv.issueDate, loc)}</b>` +
         (inv.dueDate
             ? `<br/>${esc(inv.dueLabel ?? t.dueLabel)}: <b>${fmtDate(inv.dueDate, loc)}</b>`
-            : ''));
+            : '') +
+        (inv.originalInvoice ? `<br/>Original invoice: <b>${esc(inv.originalInvoice)}</b>` : ''));
 };
 const supply = (x) => {
     const { inv, t, C, m } = x, s = inv.supply || {};
@@ -738,7 +739,10 @@ export function renderInvoice(inv, templateId = 'in-gst', opts = {}) {
     const x = { inv, t, C, m, unitPrice, loc, opts };
     const S = party(x, inv.seller, 19), a = t.accent, pp = t.paper;
     const watermarkFooter = hasWatermark && opts.viralFooter !== false
-        ? d('margin-top:24px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#64748b;', d('display:flex;align-items:center;gap:5px;', `Made with <b>${esc(brandName)} Free</b> &bull; <a href="${esc(resolvedUrl)}" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:underline;font-weight:600;">${esc(displayHost)}</a>`) +
+        ? d('margin-top:24px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#64748b;', d('display:flex;align-items:center;gap:5px;', `Made with <b>${esc(brandName)} Free</b>` +
+            (displayHost
+                ? ` &bull; <a href="${esc(resolvedUrl)}" target="_blank" rel="noopener noreferrer" style="color:#4f46e5;text-decoration:underline;font-weight:600;">${esc(displayHost)}</a>`
+                : '')) +
             d('font-size:9.5px;font-weight:600;color:#94a3b8;', 'Upgrade to remove watermark'))
         : '';
     if (t.header === 'side') {
@@ -855,7 +859,6 @@ export function mapCanonicalDocumentToTemplateInv(doc) {
         pro_forma: 'Valid until',
         purchase_order: 'Delivery date',
         receipt: 'Payment date',
-        credit_note: 'Original invoice',
         debit_note: 'Due date',
     };
     const balanceLabels = {
@@ -870,13 +873,13 @@ export function mapCanonicalDocumentToTemplateInv(doc) {
     const items = (doc.items || []).map((it) => {
         const line = it;
         const hasCalculated = line.lineNet !== undefined && line.lineTotal !== undefined && line.taxAmount !== undefined;
-        const qty = Number(it.quantity) || 1;
+        const qty = Number(it.quantity) || 0;
         const rate = Number(it.unitPrice) || 0;
         let discountPct = 0;
         if (it.discountType === 'percentage') {
             discountPct = Number(it.discountValue) || 0;
         }
-        else if (it.discountType === 'fixed' && rate > 0) {
+        else if (it.discountType === 'fixed' && qty * rate > 0) {
             discountPct = Math.round(((Number(it.discountValue) || 0) / (qty * rate)) * 10000) / 100;
         }
         return {
@@ -928,7 +931,7 @@ export function mapCanonicalDocumentToTemplateInv(doc) {
     const isIndia = (doc.currency || 'INR') === 'INR';
     const isInterState = doc.summary?.gstSupplyType === 'inter';
     const supplierState = doc.sender.address?.state || '';
-    const placeOfSupply = doc.client.billingAddress?.state || doc.placeOfSupply || supplierState;
+    const placeOfSupply = doc.client.billingAddress?.state || doc.placeOfSupply || '';
     const anyDoc = doc;
     const payConfig = doc.paymentConfig || anyDoc.paymentDetails;
     let payment = undefined;
@@ -961,7 +964,10 @@ export function mapCanonicalDocumentToTemplateInv(doc) {
             ? anyDoc.validUntil || doc.dueDate
             : doc.type === 'purchase_order'
                 ? anyDoc.deliveryDate || doc.dueDate
-                : doc.dueDate,
+                : doc.type === 'credit_note'
+                    ? undefined
+                    : doc.dueDate,
+        originalInvoice: doc.type === 'credit_note' ? doc.referenceNumber : undefined,
         title: doc.customTerminology?.[doc.type] || titles[doc.type] || (doc.currency === 'GBP' ? 'VAT Invoice' : 'Tax Invoice'),
         dueLabel: dueLabels[doc.type] || 'Due date',
         balanceLabel: balanceLabels[doc.type] || 'Balance due',
@@ -988,9 +994,12 @@ export function mapCanonicalDocumentToTemplateInv(doc) {
         supply: isIndia
             ? (supplierState || placeOfSupply)
                 ? {
-                    title: isInterState
-                        ? 'Inter-state supply (IGST applicable)'
-                        : 'Intra-state supply (CGST + SGST applicable)',
+                    // Which tax applies is only known once both states are.
+                    title: !supplierState || !placeOfSupply
+                        ? 'Tax Invoice Details'
+                        : isInterState
+                            ? 'Inter-state supply (IGST applicable)'
+                            : 'Intra-state supply (CGST + SGST applicable)',
                     fields: {
                         ...(supplierState ? { 'Supplier state': supplierState } : {}),
                         ...(placeOfSupply ? { 'Place of supply': placeOfSupply } : {}),

@@ -32,6 +32,8 @@ import {
   detectCurrency,
   getTemplateCurrency,
   templateForCurrency,
+  addPaymentRecord,
+  countryForState,
 } from '@invoice/core';
 import { TEMPLATES, TEMPLATE_DOCUMENT_TYPES, getTemplate, getTemplatesByCategory } from '@invoice/theme';
 import { TenantApi, AdminApi, ProductCatalogItem } from '@invoice/api';
@@ -42,6 +44,8 @@ import { exportDocumentToPdf, triggerPrint } from '@/lib/pdf/export-pdf';
 import { exportDocumentToCsv, exportDocumentToExcel, exportDocumentToPng } from '@/lib/export/export-document';
 import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 import { checkClientExportRateLimit } from '@/lib/security/bot-protection';
+import { checkDocumentIsReady, confirmPaymentReference } from '@/lib/document/document-checks';
+import { useEscapeKey } from '@/lib/hooks/use-escape-key';
 import dynamic from 'next/dynamic';
 import { DocumentPreview } from './document-preview';
 import { InlineDocumentCanvas } from './inline-document-canvas';
@@ -112,8 +116,8 @@ const THEME_COLOR_SWATCHES = [
   { name: 'Fintech Indigo', hex: '#4F46E5' },
   { name: 'Executive Slate', hex: '#0F172A' },
   { name: 'Corporate Emerald', hex: '#0F766E' },
-  { name: 'QuickBooks Green', hex: '#15803D' },
-  { name: 'Vyapar Orange', hex: '#EA580C' },
+  { name: 'Green', hex: '#15803D' },
+  { name: 'Orange', hex: '#EA580C' },
   { name: 'Studio Purple', hex: '#9333EA' },
   { name: 'Crimson Red', hex: '#DC2626' },
 ];
@@ -646,15 +650,12 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       if (brandSettings.city || activeTenant.city) {
         setSenderCity(brandSettings.city || activeTenant.city || '');
       }
-      setSenderState(
-        brandSettings.gstState ||
-          activeTenant.gstState ||
-          ''
-      );
+      const defaultState = brandSettings.gstState || activeTenant.gstState || '';
+      setSenderState(defaultState);
       setClientState('');
       if (brandSettings.postalCode) setSenderPostalCode(brandSettings.postalCode);
       setSenderCountry(
-        brandSettings.country || activeTenant.country || prof.defaultCountry
+        countryForState(defaultState, brandSettings.country || activeTenant.country || prof.defaultCountry)
       );
       if (brandSettings.logoUrl !== undefined) setSenderLogo(brandSettings.logoUrl || '');
       if (brandSettings.enableRoundOff !== undefined) setEnableRoundOff(brandSettings.enableRoundOff);
@@ -687,6 +688,11 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string>('');
+
+  useEscapeKey(paymentSettingsModalOpen, () => setPaymentSettingsModalOpen(false));
+  useEscapeKey(historyModalOpen, () => setHistoryModalOpen(false));
+  useEscapeKey(refundModalOpen, () => setRefundModalOpen(false));
+  useEscapeKey(recordPaymentModalOpen, () => setRecordPaymentModalOpen(false));
 
   // Visitors with no saved settings start in their own country's currency rather than always in INR.
   const startingCurrencyChosen = useRef(false);
@@ -752,11 +758,8 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       setSenderStreet(saved.address?.street1 || '');
       setSenderCity(saved.address?.city || '');
       setSenderPostalCode(saved.address?.postalCode || '');
-      if (saved.address?.state) {
-        setSenderState(saved.address.state);
-        setClientState(saved.address.state);
-      }
-      if (saved.address?.country) setSenderCountry(saved.address.country);
+      if (saved.address?.state) setSenderState(saved.address.state);
+      if (saved.address?.country) setSenderCountry(countryForState(saved.address.state, saved.address.country));
     } catch {}
     // Only on first load
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -856,11 +859,12 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
 
   const effectiveStatus = useMemo(() => {
     return computeEffectiveInvoiceStatus({
+      type: docType,
       status,
       dueDate,
       summary: calculated.summary,
     });
-  }, [status, dueDate, calculated.summary]);
+  }, [docType, status, dueDate, calculated.summary]);
 
   const invoicePaymentConfig: DocumentPaymentConfig = useMemo(() => {
     const qrCodeDataUrl =
@@ -1082,11 +1086,15 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     setClientTaxId(found.taxId || '');
     setClientStreet(found.billingAddress?.street1 || '');
     setClientCity(found.billingAddress?.city || '');
-    if (found.billingAddress?.state) {
-      setClientState(found.billingAddress.state);
-    }
+    // An empty state is copied too. Keeping the last customer's state would charge the wrong GST.
+    setClientState(found.billingAddress?.state || '');
     setClientPostalCode(found.billingAddress?.postalCode || '');
-    setClientCountry(found.billingAddress?.country || getCurrencyTaxProfile(currency).defaultCountry);
+    setClientCountry(
+      countryForState(
+        found.billingAddress?.state,
+        found.billingAddress?.country || getCurrencyTaxProfile(currency).defaultCountry
+      )
+    );
   };
 
   // Select a saved item from workspace catalog for a specific line item row
@@ -1145,7 +1153,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const handleUpdateSenderAddress = (field: string, value: any) => {
     if (field === 'street1') setSenderStreet(value);
     else if (field === 'city') setSenderCity(value);
-    else if (field === 'state') setSenderState(value);
+    else if (field === 'state') {
+      setSenderState(value);
+      setSenderCountry(countryForState(value, senderCountry));
+    }
     else if (field === 'postalCode') setSenderPostalCode(value);
     else if (field === 'country') setSenderCountry(value);
   };
@@ -1160,7 +1171,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const handleUpdateClientAddress = (field: string, value: any) => {
     if (field === 'street1') setClientStreet(value);
     else if (field === 'city') setClientCity(value);
-    else if (field === 'state') setClientState(value);
+    else if (field === 'state') {
+      setClientState(value);
+      setClientCountry(countryForState(value, clientCountry));
+    }
     else if (field === 'postalCode') setClientPostalCode(value);
     else if (field === 'country') setClientCountry(value);
   };
@@ -1205,7 +1219,12 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const handlePrint = () => {
+    if (checkDocumentIsReady(documentModel)) triggerPrint();
+  };
+
   const handleDownload = async (format: DownloadFormat) => {
+    if (!checkDocumentIsReady(documentModel)) return;
     const rate = checkClientExportRateLimit();
     if (!rate.allowed) {
       toast({
@@ -1286,6 +1305,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       const nextStatus: DocumentStatus = status === 'draft' ? 'pending' : status;
       setStatus(nextStatus);
       const nextEffectiveStatus = computeEffectiveInvoiceStatus({
+        type: docType,
         status: nextStatus,
         dueDate,
         summary: calculated.summary,
@@ -1332,6 +1352,9 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     e.preventDefault();
     const amt = Number(payAmountInput);
     if (amt <= 0) return;
+    // This page's own payments may not be saved yet, so they take the place of the saved copy.
+    const savedDocs = activeTenant?.id ? await TenantApi.getDocuments(activeTenant.id).catch(() => []) : [];
+    if (!confirmPaymentReference([documentModel, ...savedDocs.filter((d) => d.id !== docId)], payRefInput)) return;
 
     const newPayment: PaymentRecord = {
       id: `pay_${Date.now()}`,
@@ -1344,7 +1367,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       createdAt: new Date().toISOString(),
     };
 
-    const nextPayments = [...payments, newPayment];
+    const nextPayments = addPaymentRecord(documentModel, newPayment);
     setPayments(nextPayments);
     const nextStatus: DocumentStatus = status === 'draft' ? 'pending' : status;
     if (status === 'draft') {
@@ -1357,7 +1380,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     }).summary;
     const updatedDoc: DocumentModel = {
       ...documentModel,
-      status: computeEffectiveInvoiceStatus({ status: nextStatus, dueDate, summary: nextSummary }),
+      status: computeEffectiveInvoiceStatus({ type: docType, status: nextStatus, dueDate, summary: nextSummary }),
       summary: nextSummary,
       payments: nextPayments,
       updatedAt: new Date().toISOString(),
@@ -1491,7 +1514,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
         handleSaveInvoice();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
         e.preventDefault();
-        triggerPrint();
+        handlePrint();
       } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
         handleAddItem();
@@ -1518,7 +1541,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
           <FileImage className="h-4 w-4 text-violet-600" /> PNG image
         </DropdownMenuItem>
         <DropdownMenuSeparator className="my-1 border-border" />
-        <DropdownMenuItem onClick={triggerPrint} className="flex cursor-pointer items-center gap-2.5 py-2 text-sm">
+        <DropdownMenuItem onClick={handlePrint} className="flex cursor-pointer items-center gap-2.5 py-2 text-sm">
           <Printer className="h-4 w-4 text-muted-foreground" /> Print
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -1599,7 +1622,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               <DropdownMenuItem
                 onClick={() => {
                   trackAnalyticsEvent('share_click', { source: 'builder_menu' });
-                  setShareModalOpen(true);
+                  if (checkDocumentIsReady(documentModel)) setShareModalOpen(true);
                 }}
                 className="flex cursor-pointer items-center gap-2.5 py-2 text-sm"
               >
@@ -2626,7 +2649,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
         onOpenChange={setShareModalOpen}
         document={documentModel}
         onDownloadPdf={() => handleDownload('pdf')}
-        onPrint={triggerPrint}
+        onPrint={handlePrint}
       />
 
       {/* ==================================================================== */}

@@ -102,6 +102,21 @@ function applyRemote(tenantId: string, item: RemoteItem) {
   }
 }
 
+/**
+ * Treats the blank settings made when someone signs in on a new device as already synced. Otherwise
+ * they'd count as this device's own changes and replace the real currency and business details.
+ */
+export function markSettingsAsSynced(tenantId: string) {
+  const current = collect(tenantId);
+  const base: Record<string, string> = {};
+  for (const key of ['brand:brand', 'tenant:tenant']) {
+    const item = current.get(key);
+    if (item) base[key] = hash(item.data);
+  }
+  write(`billcraft_sync_base_${tenantId}`, base);
+  window.localStorage.removeItem(`billcraft_sync_since_${tenantId}`);
+}
+
 const running = new Set<string>();
 
 export async function syncWorkspaceData(tenantId: string): Promise<SyncResult> {

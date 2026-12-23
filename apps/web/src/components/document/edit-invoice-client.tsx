@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { DocumentModel } from '@invoice/core';
+import { DocumentModel, withRecordedAmounts } from '@invoice/core';
 import { TenantApi } from '@invoice/api';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { getDocumentById } from '@/lib/storage/indexed-db';
@@ -29,29 +29,20 @@ export default function EditInvoicePage() {
       setLoading(true);
 
       try {
-        // 1. Try local IndexedDB first
-        const localDoc = await getDocumentById(id);
-        if (localDoc && isMounted) {
-          setDocument(localDoc);
-          setLoading(false);
-          return;
-        }
-
-        // 2. Try tenant API
-        if (activeTenant?.id) {
-          const tenantDocs = await TenantApi.getDocuments(activeTenant.id);
-          const found = tenantDocs.find((d) => d.id === id);
-          if (found && isMounted) {
-            setDocument(found);
-            setLoading(false);
-            return;
-          }
-        }
-
-        if (isMounted) {
-          setNotFound(true);
-          setLoading(false);
-        }
+        const [deviceDoc, tenantDocs] = await Promise.all([
+          getDocumentById(id).catch(() => null),
+          activeTenant?.id ? TenantApi.getDocuments(activeTenant.id) : [],
+        ]);
+        // Payments recorded on the Invoices page only reach the workspace copy, so open whichever is newer.
+        const workspaceDoc = tenantDocs.find((d) => d.id === id);
+        const newest =
+          deviceDoc && workspaceDoc
+            ? (deviceDoc.updatedAt || '') > (workspaceDoc.updatedAt || '') ? deviceDoc : workspaceDoc
+            : workspaceDoc || deviceDoc;
+        if (!isMounted) return;
+        if (newest) setDocument(withRecordedAmounts(newest));
+        else setNotFound(true);
+        setLoading(false);
       } catch (err) {
         console.error('Failed to load document for editing:', err);
         if (isMounted) {

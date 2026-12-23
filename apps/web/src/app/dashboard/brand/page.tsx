@@ -80,7 +80,7 @@ export default function TenantBrandStudioPage() {
   // The real invoice renderer and calculation engine, so this is what customers will see.
   const previewDocument = useMemo(() => {
     const profile = getCurrencyTaxProfile(currency);
-    const state = brandSettings?.gstState || (profile.isIndiaGst ? '27 - Maharashtra' : profile.defaultState);
+    const state = brandSettings?.gstState || '';
     const { items, summary } = calculateDocument({
       currency,
       senderState: state,

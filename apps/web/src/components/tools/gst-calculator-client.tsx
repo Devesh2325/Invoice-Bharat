@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { ArrowRight, Calculator, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { GST_RATES } from '@invoice/core';
 import { computeGstBreakdown, type GstCalcMode, type GstSupplyType } from '@/lib/tools/calculators';
 
-const GST_SLABS = [0, 5, 12, 18, 28];
 
 const formatInr = (value: number) =>
   `₹${value.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -88,7 +88,7 @@ export function GstCalculatorClient() {
             3. GST Tax Slab (%)
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            {GST_SLABS.map((slab) => (
+            {GST_RATES.map((slab) => (
               <button
                 key={slab}
                 type="button"

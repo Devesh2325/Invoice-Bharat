@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { siteConfig, isTodoPlaceholder } from '@/config/site';
+import { siteConfig } from '@/config/site';
+import { SupportContact } from '@/components/ui/support-contact';
 import { isAdsEnabled } from '@/config/ads';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
@@ -95,15 +96,7 @@ export default function PrivacyClient() {
             We retain workspace records for as long as your workspace account remains active or as necessary to fulfill support inquiries and statutory recordkeeping obligations. Consistent with applicable data protection principles—including India&apos;s Digital Personal Data Protection (DPDP) Act—you may request access to your personal data, ask for corrections, withdraw optional consent, or request permanent account and workspace deletion.
           </p>
           <p>
-            To delete anonymous local drafts on your device, simply clear your browser&apos;s site data or remove individual documents from your local history. For cloud workspace erasure requests, email{' '}
-            {isTodoPlaceholder(siteConfig.supportEmail) ? (
-              <span>{siteConfig.supportEmail}</span>
-            ) : (
-              <a href={`mailto:${siteConfig.supportEmail}`} className="text-primary underline">
-                {siteConfig.supportEmail}
-              </a>
-            )}{' '}
-            with your workspace email address.
+            To delete anonymous local drafts on your device, simply clear your browser&apos;s site data or remove individual documents from your local history. For cloud workspace erasure requests, send us your workspace email address through <SupportContact />.
           </p>
         </section>
 
@@ -114,16 +107,9 @@ export default function PrivacyClient() {
           </p>
           <div className="rounded-lg border border-border bg-card p-4 space-y-1 text-xs sm:text-sm">
             <div><strong>Legal Entity:</strong> {siteConfig.legalEntityName}</div>
-            <div><strong>Registered Address:</strong> {siteConfig.address}</div>
+            {siteConfig.address && <div><strong>Registered Address:</strong> {siteConfig.address}</div>}
             <div>
-              <strong>Grievance / Support Email:</strong>{' '}
-              {isTodoPlaceholder(siteConfig.supportEmail) ? (
-                <span>{siteConfig.supportEmail}</span>
-              ) : (
-                <a href={`mailto:${siteConfig.supportEmail}`} className="text-primary underline">
-                  {siteConfig.supportEmail}
-                </a>
-              )}
+              <strong>Grievance / Support:</strong> <SupportContact />
             </div>
           </div>
         </section>

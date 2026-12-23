@@ -1,4 +1,25 @@
 import { PLANS } from '@invoice/core';
+/** Older versions saved this made-up owner in every workspace. */
+const SAMPLE_OWNER_EMAIL = 'admin@acmedesign.io';
+/** The workspace owner, who is the only person who can sign in. */
+function getOwner(tenantId) {
+    let user = null;
+    try {
+        user = JSON.parse(localStorage.getItem('billcraft_current_user') || 'null');
+    }
+    catch { }
+    // Workspace IDs hold the time they were created.
+    const created = new Date(Number(/^tenant_(\d{13})$/.exec(tenantId)?.[1]) || Date.now());
+    return {
+        id: `mem_owner_${tenantId}`,
+        tenantId,
+        email: user?.email || '',
+        name: user?.name || user?.email || 'Workspace Owner',
+        role: 'owner',
+        status: 'active',
+        joinedAt: created.toISOString().slice(0, 10),
+    };
+}
 export class TeamApi {
     static getMembersKey(tenantId) {
         return `billcraft_team_members_${tenantId}`;
@@ -10,47 +31,28 @@ export class TeamApi {
         return `billcraft_tenant_plan_${tenantId}`;
     }
     static getMembers(tenantId) {
-        if (typeof window === 'undefined') {
-            return [
-                {
-                    id: 'mem_owner',
-                    tenantId,
-                    email: 'admin@acmedesign.io',
-                    name: 'Acme Admin',
-                    role: 'owner',
-                    status: 'active',
-                    joinedAt: '2026-01-10',
-                },
-            ];
-        }
+        if (typeof window === 'undefined')
+            return [];
+        let members = [];
         try {
-            const stored = localStorage.getItem(this.getMembersKey(tenantId));
-            if (stored) {
-                const parsed = JSON.parse(stored);
-                if (Array.isArray(parsed) && parsed.length > 0)
-                    return parsed;
-            }
+            const parsed = JSON.parse(localStorage.getItem(this.getMembersKey(tenantId)) || '[]');
+            if (Array.isArray(parsed))
+                members = parsed;
         }
         catch (e) {
             console.error('Failed to get team members:', e);
         }
-        // Default primary owner
-        const defaultList = [
-            {
-                id: `mem_owner_${tenantId}`,
-                tenantId,
-                email: 'admin@acmedesign.io',
-                name: 'Workspace Owner',
-                role: 'owner',
-                status: 'active',
-                joinedAt: '2026-01-10',
-            },
-        ];
-        try {
-            localStorage.setItem(this.getMembersKey(tenantId), JSON.stringify(defaultList));
+        if (members.some((m) => m.role === 'owner' && m.email && m.email !== SAMPLE_OWNER_EMAIL))
+            return members;
+        const owner = getOwner(tenantId);
+        const list = [owner, ...members.filter((m) => m.role !== 'owner')];
+        if (owner.email) {
+            try {
+                localStorage.setItem(this.getMembersKey(tenantId), JSON.stringify(list));
+            }
+            catch { }
         }
-        catch { }
-        return defaultList;
+        return list;
     }
     static getInvites(tenantId) {
         if (typeof window === 'undefined')

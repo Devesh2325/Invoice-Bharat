@@ -7,12 +7,14 @@ import {
   ProductCatalogItem,
   StockMovementType,
 } from '@invoice/api';
-import { formatCurrency, SUPPORTED_CURRENCIES } from '@invoice/core';
+import { formatCurrency, getCurrencyTaxProfile, SUPPORTED_CURRENCIES } from '@invoice/core';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { BarcodeVisual, generateValidEan13 } from '@/components/ui/barcode-visual';
+import { GstRateSelect } from '@/components/ui/gst-rate-select';
+import { useEscapeKey } from '@/lib/hooks/use-escape-key';
 import { toast } from '@/components/ui/use-toast';
 import {
   Package,
@@ -89,6 +91,12 @@ export default function ProductsAndInventoryPage() {
   const [adjustmentRef, setAdjustmentRef] = useState('Purchase Order #PO-01');
   const [adjustmentReason, setAdjustmentReason] = useState('Restock from distributor');
 
+  useEscapeKey(createModalOpen, () => setCreateModalOpen(false));
+  useEscapeKey(stockModalOpen, () => setStockModalOpen(false));
+  useEscapeKey(historyModalOpen, () => setHistoryModalOpen(false));
+  useEscapeKey(barcodeLabelModalOpen, () => setBarcodeLabelModalOpen(false));
+
+  const taxProfile = getCurrencyTaxProfile(tenantCurrency);
   const currencySymbol =
     SUPPORTED_CURRENCIES[tenantCurrency]?.symbol || tenantCurrency;
 
@@ -224,7 +232,7 @@ export default function ProductsAndInventoryPage() {
       setDescription('');
       setUnitPrice(1000);
       setUnit('item');
-      setTaxRate(18);
+      setTaxRate(taxProfile.defaultTaxRate);
       setTaxInclusive(false);
       setStockQuantity(50);
       setMinStockThreshold(10);
@@ -1025,17 +1033,23 @@ export default function ProductsAndInventoryPage() {
                     <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
                       Tax Rate (%)
                     </label>
-                    <select
-                      value={taxRate}
-                      onChange={(e) => setTaxRate(Number(e.target.value))}
-                      className="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs"
-                    >
-                      <option value={0}>0% (Exempt)</option>
-                      <option value={5}>5%</option>
-                      <option value={12}>12%</option>
-                      <option value={18}>18% (Standard)</option>
-                      <option value={28}>28%</option>
-                    </select>
+                    {taxProfile.isIndiaGst ? (
+                      <GstRateSelect
+                        value={taxRate}
+                        onChange={setTaxRate}
+                        className="w-full h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs"
+                      />
+                    ) : (
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="any"
+                        value={taxRate}
+                        onChange={(e) => setTaxRate(Number(e.target.value))}
+                        className="h-9 text-xs"
+                      />
+                    )}
                   </div>
 
                   <div className="flex items-center pt-5">

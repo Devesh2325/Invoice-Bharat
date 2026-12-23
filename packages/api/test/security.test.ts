@@ -181,6 +181,7 @@ describe('Multi-Tenant Access Control & Isolation Engine', () => {
     await TenantApi.saveDocument(tenantB, createMockInvoice('inv_b_perm', tenantB, 'INV-B-PERM', 'Client B'));
 
     await TenantApi.saveParty(tenantA, { id: 'cust_a_temp', tenantId: tenantA, type: 'customer', name: 'Temp A' });
+    // Same name as the invoice's customer, which saving the invoice has already added to the list.
     await TenantApi.saveParty(tenantB, { id: 'cust_b_perm', tenantId: tenantB, type: 'customer', name: 'Permanent B' });
 
     // Delete Tenant A
@@ -197,8 +198,8 @@ describe('Multi-Tenant Access Control & Isolation Engine', () => {
     const partiesB = await TenantApi.getParties(tenantB);
     expect(docsB.length).toBe(1);
     expect(docsB[0].id).toBe('inv_b_perm');
-    expect(partiesB.length).toBe(1);
-    expect(partiesB[0].id).toBe('cust_b_perm');
+    expect(partiesB.map((p) => p.name).sort()).toEqual(['Client B', 'Permanent B']);
+    expect(partiesB.some((p) => p.id === 'cust_b_perm')).toBe(true);
   });
 
   // e) Main account data never appears inside any white-label panel

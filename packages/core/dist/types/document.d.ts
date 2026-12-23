@@ -8,6 +8,11 @@ export declare class PlanLimitReachedError extends Error {
     current: number;
     constructor(message?: string, limit?: number, current?: number);
 }
+/** Thrown when deleting a document that has payments. It must be cancelled or credited instead. */
+export declare class PaidDocumentError extends Error {
+    status: number;
+    constructor(message?: string);
+}
 export type DocumentType = 'invoice' | 'estimate' | 'purchase_order' | 'receipt' | 'credit_note' | 'debit_note' | 'pro_forma';
 export type DocumentStatus = 'draft' | 'pending' | 'finalized' | 'sent' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled' | 'refunded' | 'archived';
 export type DiscountType = 'percentage' | 'fixed';
@@ -206,6 +211,8 @@ export interface DocumentModel {
     payments: PaymentRecord[];
     refunds?: RefundRecord[];
     auditHistory?: AuditHistoryEntry[];
+    /** Set once the items have come off stock, so saving again doesn't take them off twice. */
+    stockDeducted?: boolean;
     createdAt: string;
     updatedAt: string;
     finalizedAt?: string;
@@ -218,6 +225,7 @@ export type CanonicalDocument = DocumentModel;
  */
 export declare function computeEffectiveInvoiceStatus(doc: {
     status: DocumentStatus;
+    type?: string;
     dueDate?: string;
     referenceDate?: Date;
     grandTotal?: number;

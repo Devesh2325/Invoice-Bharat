@@ -60,12 +60,15 @@ export function getSiteUrl(requestOrigin?: string): string {
   return 'http://localhost:3000';
 }
 
+/** The site address to print on documents. A temporary *.vercel.app address isn't printed. */
 export function getBrandDisplayHost(requestOrigin?: string): string {
+  let host: string;
   try {
-    return new URL(getSiteUrl(requestOrigin)).host;
+    host = new URL(getSiteUrl(requestOrigin)).host;
   } catch {
-    return getSiteUrl(requestOrigin).replace(/^https?:\/\//i, '');
+    host = getSiteUrl(requestOrigin).replace(/^https?:\/\//i, '');
   }
+  return host.endsWith('.vercel.app') ? '' : host;
 }
 
 export function getWatermarkText(brandOverride?: string): string {
@@ -115,11 +118,12 @@ export const SITE_CONFIG: SiteConfig = {
   description:
     envDescription ||
     'Create GST, VAT & sales tax invoices, estimates, and purchase orders with UPI payment QR codes and instant PDF/Excel export.',
-  legalEntityName: envLegalEntity || 'TODO_OWNER: Legal Entity Name',
+  // Unset company details are left out of pages. docs/OWNER_TODO.md lists the variables to fill in.
+  legalEntityName: envLegalEntity || BRAND_NAME,
   siteUrl: getSiteUrl(),
   brandDomain: getBrandDisplayHost(),
-  supportEmail: envSupportEmail || 'TODO_OWNER: support@yourdomain.com',
-  address: envAddress || 'TODO_OWNER: Registered Business Address',
+  supportEmail: envSupportEmail,
+  address: envAddress,
   social: {
     x: readEnv(() => process.env.NEXT_PUBLIC_SOCIAL_X),
     linkedin: readEnv(() => process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN),

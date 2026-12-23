@@ -23,16 +23,16 @@ export function roundToCurrency(val, decimalPlaces, roundingMode = Decimal.ROUND
     return val.toDecimalPlaces(decimalPlaces, roundingMode);
 }
 /**
- * What has been paid and refunded on a saved document, for calculating it again. Payments are kept
- * in the summary and as separate records, and the records fill in when the summary has nothing.
+ * What has been paid and refunded on a saved document. The payment and refund entries decide it.
+ * The summary only counts when there are no entries, such as an amount typed in as already paid.
  */
 export function getRecordedAmounts(doc) {
-    const total = (records) => (Array.isArray(records) ? records : [])
-        .reduce((sum, record) => sum.plus(Number(record?.amount) || 0), new Decimal(0))
-        .toNumber();
+    const total = (records, savedTotal) => Array.isArray(records) && records.length > 0
+        ? records.reduce((sum, record) => sum.plus(Number(record?.amount) || 0), new Decimal(0)).toNumber()
+        : Number(savedTotal) || 0;
     return {
-        amountPaid: Number(doc.summary?.amountPaid) || total(doc.payments),
-        refundedAmount: Number(doc.summary?.refundedAmount) || total(doc.refunds),
+        amountPaid: total(doc.payments, doc.summary?.amountPaid),
+        refundedAmount: total(doc.refunds, doc.summary?.refundedAmount),
     };
 }
 export function calculateDocument(input) {

@@ -39,7 +39,7 @@ Issue a supplier **Credit Note (`CN-`)** whenever the taxable value or tax charg
 2. **Post-sale discount agreed per prior contract:** Volume rebate earned at quarter-end.
 3. **Rate or quantity overcharged:** Invoice billed `₹1,200/unit` instead of agreed `₹1,000/unit`.
 4. **Partial project cancellation / deficiency of service:** Client and agency agree to waive 20% of an issued milestone invoice.
-5. **Wrong excess GST rate applied:** Invoice mistakenly billed 18% instead of 12% GST.
+5. **Wrong excess GST rate applied:** Invoice mistakenly billed 18% instead of 5% GST.
 
 ### Worked Credit Note Example
 
@@ -63,7 +63,7 @@ Net receivable from the customer drops cleanly from `₹1,18,000` to `₹94,400`
 Issue a supplier **Debit Note (`DN-`)** when an earlier Tax Invoice billed **less** than the final agreed value or tax:
 1. **Price escalation clause triggered:** Raw material surcharge added retroactively per contract.
 2. **Additional quantity delivered** on the same order without wanting a disjointed invoice.
-3. **Rate or tax undercharged:** Billed 5% GST instead of applicable 12% GST on an item—issue a Debit Note for the extra 7% differential tax + value.
+3. **Rate or tax undercharged:** Billed 5% GST instead of applicable 18% GST on an item—issue a Debit Note for the extra 13% differential tax + value.
 
 ---
 

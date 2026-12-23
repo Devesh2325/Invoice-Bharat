@@ -15,6 +15,7 @@ import { DocumentPreview } from '@/components/document/document-preview';
 import { exportDocumentToPdf } from '@/lib/pdf/export-pdf';
 import { VIRAL_ATTRIBUTION_CONFIG } from '@/config/plans';
 import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
+import { useEscapeKey } from '@/lib/hooks/use-escape-key';
 import { Button } from '@/components/ui/button';
 import {
   Download,
@@ -41,6 +42,8 @@ export default function PublicShareInvoicePage() {
   const [error, setError] = useState<string | null>(null);
   const [showUpiModal, setShowUpiModal] = useState<boolean>(false);
   const [showBankModal, setShowBankModal] = useState<boolean>(false);
+  useEscapeKey(showUpiModal, () => setShowUpiModal(false));
+  useEscapeKey(showBankModal, () => setShowBankModal(false));
 
   useEffect(() => {
     async function loadSharedInvoice() {

@@ -29,7 +29,7 @@ export const VIRAL_ATTRIBUTION_CONFIG = {
 
 export const FREE_LIMIT_CLARIFICATION = {
   anonymousSummary: `Anonymous visitors (no sign-in): unlimited browser-local drafts and instant A4 PDF, Excel, CSV, or PNG downloads using ${FREE_TEMPLATE_COUNT} free templates (with ${siteConfig.brandName} watermark). Drafts stay locally in your browser unless you create a Share link.`,
-  signedInSummary: `Signed-in Free workspaces: up to ${APP_CONFIG.trialInvoiceLimit} saved cloud workspace documents per month, customer ledger, 1 seat, and ${FREE_TEMPLATE_COUNT} free templates (with ${siteConfig.brandName} watermark).`,
+  signedInSummary: `Signed-in Free workspaces: up to ${APP_CONFIG.trialInvoiceLimit} saved cloud workspace documents, customer ledger, 1 seat, and ${FREE_TEMPLATE_COUNT} free templates (with ${siteConfig.brandName} watermark).`,
 } as const;
 
 export interface PublicPlanCard {
@@ -54,17 +54,17 @@ export const BASE_PUBLIC_PLANS: PublicPlanCard[] = [
     corePlanId: 'starter',
     name: 'Free',
     badge: '100% Free',
-    description: 'Create invoices anonymously without sign-in, or save up to 7 workspace docs/month with a free account.',
+    description: `Create invoices anonymously without sign-in, or save up to ${APP_CONFIG.trialInvoiceLimit} workspace documents with a free account.`,
     priceMonthly: 0,
     priceYearly: 0,
-    periodMonthlyLabel: `Free anonymously in browser • up to ${APP_CONFIG.trialInvoiceLimit} saved workspace docs/mo`,
-    periodYearlyLabel: `Free anonymously in browser • up to ${APP_CONFIG.trialInvoiceLimit} saved workspace docs/mo`,
+    periodMonthlyLabel: `Free anonymously in browser • up to ${APP_CONFIG.trialInvoiceLimit} saved workspace documents`,
+    periodYearlyLabel: `Free anonymously in browser • up to ${APP_CONFIG.trialInvoiceLimit} saved workspace documents`,
     cta: 'Start Free — No Card Needed',
     ctaHref: '/create',
     featured: false,
     highlights: [
       'Unlimited anonymous local PDFs (no sign-in needed)',
-      `${APP_CONFIG.trialInvoiceLimit} saved workspace documents / month on free account`,
+      `${APP_CONFIG.trialInvoiceLimit} saved workspace documents on free account`,
       'Automatic CGST/SGST/IGST, VAT & sales tax math',
       'Browser-generated UPI QR & bank details',
       `${FREE_TEMPLATE_COUNT} free A4 templates`,
@@ -88,7 +88,7 @@ export const BASE_PUBLIC_PLANS: PublicPlanCard[] = [
     highlights: [
       PLANS.pro.maxInvoicesPerMonth >= UNLIMITED_DOCUMENTS
         ? 'Unlimited saved workspace invoices & quotes'
-        : `${PLANS.pro.maxInvoicesPerMonth} documents / month`,
+        : `${PLANS.pro.maxInvoicesPerMonth} saved documents`,
       `All ${TOTAL_TEMPLATE_COUNT} invoice & document templates`,
       'No watermark on exported PDFs or share links',
       'Products & barcode inventory tracking',
@@ -134,7 +134,7 @@ export const OPTIONAL_STARTER_LOW_PLAN: PublicPlanCard = {
   ctaHref: '/signup',
   featured: false,
   highlights: [
-    'Up to 30 saved workspace documents / month',
+    'Up to 30 saved workspace documents',
     `All ${TOTAL_TEMPLATE_COUNT} templates`,
     'No watermark on exported PDFs',
     '1 workspace user',
@@ -164,7 +164,7 @@ export const PLAN_COMPARISON_ROWS: ComparisonRow[] = [
   },
   {
     feature: 'Saved cloud workspace documents',
-    free: `${APP_CONFIG.trialInvoiceLimit} / month`,
+    free: `Up to ${APP_CONFIG.trialInvoiceLimit}`,
     pro: 'Unlimited',
     enterprise: 'Unlimited',
   },

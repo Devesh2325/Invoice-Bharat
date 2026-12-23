@@ -8,7 +8,10 @@ import {
   formatCurrency,
   PaymentRecord,
   RefundRecord,
+  totalsByCurrency,
 } from '@invoice/core';
+import { CurrencyAmounts } from '@/components/ui/currency-amounts';
+import { removePayment } from '@/lib/document/remove-payment';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,6 +22,7 @@ import {
   Search,
   RotateCcw,
   ArrowDownLeft,
+  Trash2,
   Wallet,
 } from 'lucide-react';
 
@@ -59,6 +63,15 @@ export default function TenantPaymentsPage() {
     }
     load();
   }, [activeTenant]);
+
+  const handleRemovePayment = async (entry: LedgerEntry) => {
+    const doc = documents.find((d) => d.id === entry.docId);
+    const payment = doc?.payments.find((p) => p.id === entry.id);
+    if (!activeTenant || !doc || !payment) return;
+    if (await removePayment(activeTenant.id, doc, payment)) {
+      setDocuments(await TenantApi.getDocuments(activeTenant.id));
+    }
+  };
 
   // Flatten all payments and refunds across invoices
   const ledgerEntries = useMemo(() => {
@@ -123,25 +136,7 @@ export default function TenantPaymentsPage() {
     });
   }, [ledgerEntries, activeTab, search]);
 
-  const summary = useMemo(() => {
-    let totalCollected = 0;
-    let totalRefunded = 0;
-    let pendingBalance = 0;
-
-    documents.forEach((doc) => {
-      if (doc.status === 'draft' || doc.status === 'cancelled') return;
-      totalCollected += Number(doc.summary?.amountPaid || 0);
-      totalRefunded += Number(doc.summary?.refundedAmount || 0);
-      pendingBalance += Number(doc.summary?.balanceDue || 0);
-    });
-
-    return {
-      totalCollected,
-      totalRefunded,
-      netCollections: Math.max(0, totalCollected - totalRefunded),
-      pendingBalance,
-    };
-  }, [documents]);
+  const totals = useMemo(() => totalsByCurrency(documents, tenantCurrency), [documents, tenantCurrency]);
 
   const handleExportCsv = () => {
     const rows = [
@@ -180,7 +175,7 @@ export default function TenantPaymentsPage() {
               Payments
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Complete transaction ledger of collected invoice payments, partial settlements, and issued refunds ({tenantCurrency}).
+              Every payment received and refund issued. Each currency has its own total.
             </p>
           </div>
 
@@ -202,9 +197,13 @@ export default function TenantPaymentsPage() {
                 <span className="text-xs font-semibold">Total Collected</span>
                 <ArrowDownLeft className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <div className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                {formatCurrency(summary.totalCollected, tenantCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={totals}
+                field="collected"
+                mainCurrency={tenantCurrency}
+                large
+                className="font-semibold text-emerald-600 dark:text-emerald-400"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
                 Gross payments received
               </div>
@@ -217,9 +216,13 @@ export default function TenantPaymentsPage() {
                 <span className="text-xs font-semibold">Total Refunds</span>
                 <RotateCcw className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               </div>
-              <div className="text-2xl font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
-                {formatCurrency(summary.totalRefunded, tenantCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={totals}
+                field="refunded"
+                mainCurrency={tenantCurrency}
+                large
+                className="font-semibold text-rose-600 dark:text-rose-400"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
                 Partial & full refunds issued
               </div>
@@ -232,9 +235,13 @@ export default function TenantPaymentsPage() {
                 <span className="text-xs font-semibold">Net Collections</span>
                 <Wallet className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
-              <div className="text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-                {formatCurrency(summary.netCollections, tenantCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={totals}
+                field="netCollected"
+                mainCurrency={tenantCurrency}
+                large
+                className="font-semibold text-slate-900 dark:text-slate-100"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
                 Collected minus refunds
               </div>
@@ -247,9 +254,13 @@ export default function TenantPaymentsPage() {
                 <span className="text-xs font-semibold">Pending Payments</span>
                 <CreditCard className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               </div>
-              <div className="text-2xl font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
-                {formatCurrency(summary.pendingBalance, tenantCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={totals}
+                field="outstanding"
+                mainCurrency={tenantCurrency}
+                large
+                className="font-semibold text-amber-600 dark:text-amber-400"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
                 Remaining balance across open invoices
               </div>
@@ -329,11 +340,12 @@ export default function TenantPaymentsPage() {
                       <th className="py-3 px-4">Transaction Ref</th>
                       <th className="py-3 px-4">Notes / Reason</th>
                       <th className="py-3 px-4 text-right">Amount</th>
+                      <th className="py-3 px-2" aria-label="Actions" />
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {filteredEntries.map((entry) => (
-                      <tr key={entry.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                    {filteredEntries.map((entry, index) => (
+                      <tr key={`${entry.docId}-${entry.id}-${index}`} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
                         <td className="py-3 px-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">{entry.date}</td>
                         <td className="py-3 px-4">
                           {entry.entryType === 'payment' ? (
@@ -367,6 +379,20 @@ export default function TenantPaymentsPage() {
                         >
                           {entry.entryType === 'refund' ? '-' : '+'}
                           {formatCurrency(entry.amount, entry.currency)}
+                        </td>
+                        <td className="py-3 px-2 text-right">
+                          {entry.entryType === 'payment' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Remove payment"
+                              aria-label="Remove payment"
+                              onClick={() => handleRemovePayment(entry)}
+                              className="h-8 w-8 p-0 text-slate-400 hover:text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
                         </td>
                       </tr>
                     ))}

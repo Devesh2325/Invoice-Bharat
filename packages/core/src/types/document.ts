@@ -22,6 +22,15 @@ export class PlanLimitReachedError extends Error {
   }
 }
 
+/** Thrown when deleting a document that has payments. It must be cancelled or credited instead. */
+export class PaidDocumentError extends Error {
+  status = 409;
+  constructor(message = 'This document has payments, so it can\'t be deleted. Cancel it or make a credit note instead.') {
+    super(message);
+    this.name = 'PaidDocumentError';
+  }
+}
+
 export type DocumentType =
   | 'invoice'
   | 'estimate'
@@ -322,6 +331,8 @@ export interface DocumentModel {
   payments: PaymentRecord[];
   refunds?: RefundRecord[];
   auditHistory?: AuditHistoryEntry[];
+  /** Set once the items have come off stock, so saving again doesn't take them off twice. */
+  stockDeducted?: boolean;
   createdAt: string;
   updatedAt: string;
   finalizedAt?: string;
@@ -334,7 +345,7 @@ const VALID_TRANSITIONS: Record<DocumentStatus, DocumentStatus[]> = {
   finalized: ['pending', 'sent', 'partially_paid', 'paid', 'overdue', 'cancelled', 'archived'],
   sent: ['partially_paid', 'paid', 'overdue', 'cancelled', 'archived'],
   partially_paid: ['paid', 'overdue', 'refunded', 'cancelled', 'archived'],
-  paid: ['refunded', 'archived'],
+  paid: ['refunded', 'cancelled', 'archived'],
   overdue: ['partially_paid', 'paid', 'cancelled', 'archived'],
   refunded: ['archived'],
   cancelled: ['archived'],
@@ -358,6 +369,7 @@ export type CanonicalDocument = DocumentModel;
 export function computeEffectiveInvoiceStatus(
   doc: {
     status: DocumentStatus;
+    type?: string;
     dueDate?: string;
     referenceDate?: Date;
     grandTotal?: number;
@@ -399,7 +411,8 @@ export function computeEffectiveInvoiceStatus(
   }
 
   // Check overdue from dueDate & outstanding balance
-  if (balance > 0 && doc.dueDate) {
+  // (a credit note is money owed to the customer, so it's never overdue)
+  if (balance > 0 && doc.dueDate && doc.type !== 'credit_note') {
     const due = new Date(`${doc.dueDate}T23:59:59`);
     if (!isNaN(due.getTime()) && due.getTime() < referenceDate.getTime()) {
       return 'overdue';

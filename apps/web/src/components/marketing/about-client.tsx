@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import { siteConfig, isTodoPlaceholder } from '@/config/site';
+import { siteConfig } from '@/config/site';
+import { SupportContact } from '@/components/ui/support-contact';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { Button } from '@/components/ui/button';
@@ -63,18 +64,13 @@ export default function AboutClient() {
           <p>
             <strong>Entity:</strong> {siteConfig.legalEntityName}
           </p>
+          {siteConfig.address && (
+            <p>
+              <strong>Address:</strong> {siteConfig.address}
+            </p>
+          )}
           <p>
-            <strong>Address:</strong> {siteConfig.address}
-          </p>
-          <p>
-            <strong>Support Email:</strong>{' '}
-            {isTodoPlaceholder(siteConfig.supportEmail) ? (
-              <span>{siteConfig.supportEmail}</span>
-            ) : (
-              <a href={`mailto:${siteConfig.supportEmail}`} className="text-primary hover:underline">
-                {siteConfig.supportEmail}
-              </a>
-            )}
+            <strong>Support:</strong> <SupportContact className="text-primary hover:underline" />
           </p>
         </section>
 

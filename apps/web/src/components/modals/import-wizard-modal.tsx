@@ -7,6 +7,7 @@ import { DocumentModel, formatCurrency } from '@invoice/core';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useEscapeKey } from '@/lib/hooks/use-escape-key';
 import { CloudUpload, CheckCircle2, X } from 'lucide-react';
 
 interface ImportWizardModalProps {
@@ -29,6 +30,8 @@ export const ImportWizardModal: React.FC<ImportWizardModalProps> = ({
   const [isImporting, setIsImporting] = useState(false);
   const [importSuccess, setImportSuccess] = useState(false);
   const [importedCount, setImportedCount] = useState(0);
+
+  useEscapeKey(isOpen, onClose);
 
   useEffect(() => {
     if (!isOpen) return;

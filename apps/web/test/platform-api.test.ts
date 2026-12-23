@@ -5,6 +5,11 @@ import { join } from 'path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateDocument } from '@invoice/core';
 import { syncWorkspaceData } from '../src/lib/platform/data-sync';
+import { adoptWorkspace } from '../src/lib/platform/workspace-sync';
+import { createResetToken } from '../src/lib/server/password-reset';
+import { getWorkspace } from '../src/lib/server/workspaces';
+import { POST as forgotPassword } from '../src/app/api/workspaces/forgot-password/route';
+import { POST as resetPassword } from '../src/app/api/workspaces/reset-password/route';
 import { NextRequest } from 'next/server';
 import { ADMIN_COOKIE, WORKSPACE_COOKIE, createAdminSession, createWorkspaceSession, readWorkspaceSession } from '../src/lib/auth/admin-session';
 import { hashPassword } from '../src/lib/auth/password';
@@ -49,6 +54,8 @@ beforeEach(async () => {
   // Tests must never reach a real database, whatever this machine has configured.
   delete process.env.MONGODB_URI;
   delete process.env.APPWRITE_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  delete process.env.EMAIL_FROM_ADDRESS;
   resetPlatformStoreForTests();
   cookie = await createAdminSession(process.env.ADMIN_SESSION_SECRET);
 });
@@ -243,6 +250,45 @@ describe('workspace data', () => {
     expect(synced.summary).toMatchObject({ grandTotal: 125, amountPaid: 100, refundedAmount: 20, balanceDue: 25 });
   });
 
+  it('keeps the saved currency and business details when an owner signs in on a new device', async () => {
+    const { account, session } = await setup();
+    const url = `/api/workspaces/${account.id}/data`;
+    await postData(
+      asOwner(url, session, {
+        items: [
+          { collection: 'tenant', id: 'tenant', data: { id: account.id, name: 'Acme', currency: 'INR' } },
+          { collection: 'brand', id: 'brand', data: { tenantId: account.id, businessName: 'Acme Traders', city: 'Pune' } },
+        ],
+      }),
+      route(account.id)
+    );
+    const store = new Map<string, string>();
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => void store.set(key, value),
+        removeItem: (key: string) => void store.delete(key),
+      },
+      dispatchEvent: () => true,
+    });
+    vi.stubGlobal('navigator', { language: 'en-US' });
+    vi.stubGlobal('fetch', (target: string, init?: RequestInit) => {
+      const body = init?.body ? JSON.parse(init.body as string) : undefined;
+      return (body ? postData : getData)(asOwner(target, session, body), route(account.id));
+    });
+    try {
+      const { workspace } = await (await workspaceConfig(request(`/api/workspaces/${account.id}/config`), route(account.id))).json();
+      adoptWorkspace({ ...workspace, ownerEmail: account.ownerEmail });
+      expect(await syncWorkspaceData(account.id)).toBe('synced');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(JSON.parse(store.get('billcraft_custom_tenants') as string)[0].currency).toBe('INR');
+    expect(JSON.parse(store.get('billcraft_tenant_brand') as string)[account.id].businessName).toBe('Acme Traders');
+    const { items } = await (await getData(asOwner(url, session), route(account.id))).json();
+    expect(items.find((item: { collection: string }) => item.collection === 'tenant').data.currency).toBe('INR');
+  });
+
   it('passes deletions on to other devices', async () => {
     const { account, session } = await setup();
     const url = `/api/workspaces/${account.id}/data`;
@@ -324,6 +370,80 @@ describe('workspace data', () => {
     const { workspace } = await (await workspaceConfig(request(`/api/workspaces/${account.id}/config`), route(account.id))).json();
     expect(workspace.plan).toBe('starter');
     expect((await requestPlan(request(`/api/workspaces/${account.id}/plan-request`, { plan: 'pro' }), route(account.id))).status).toBe(401);
+  });
+});
+
+describe('forgotten passwords', () => {
+  const signUp = async () => {
+    const id = `tenant_${++counter}`;
+    const email = `${id}@example.com`;
+    await register(
+      request('/api/workspaces/register', { id, name: 'Acme', ownerEmail: email, ownerPasswordHash: await hashPassword('old-password') })
+    );
+    return { id, email };
+  };
+  /** Stands in for the email service, so no test ever sends a real email. */
+  const captureEmails = () => {
+    process.env.RESEND_API_KEY = 'test-key';
+    process.env.EMAIL_FROM_ADDRESS = 'hello@example.com';
+    const sent: { to: string[]; text: string }[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(init.body as string));
+      return new Response('{}');
+    });
+    return sent;
+  };
+  const reset = (token: string, password = 'new-password') => resetPassword(request('/api/workspaces/reset-password', { token, password }));
+  const signIn = async (email: string, password: string) => (await login(request('/api/workspaces/login', { email, password }))).status;
+
+  it('says so when reset emails are not set up', async () => {
+    const { email } = await signUp();
+    const res = await forgotPassword(request('/api/workspaces/forgot-password', { email }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).code).toBe('email_not_configured');
+  });
+
+  it('emails a link that sets a new password once', async () => {
+    const { email } = await signUp();
+    const sent = captureEmails();
+    try {
+      expect((await forgotPassword(request('/api/workspaces/forgot-password', { email: email.toUpperCase() }))).status).toBe(200);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(sent).toHaveLength(1);
+    expect(sent[0].to).toEqual([email]);
+    const token = sent[0].text.match(/\/reset-password#(\S+)/)?.[1] as string;
+    expect((await reset(token, 'short')).status).toBe(400);
+    expect((await reset(token)).status).toBe(200);
+    expect(await signIn(email, 'new-password')).toBe(200);
+    expect(await signIn(email, 'old-password')).toBe(401);
+    expect((await reset(token, 'another-password')).status).toBe(400);
+  });
+
+  it('gives the same reply for an email with no account, and sends nothing', async () => {
+    const { email } = await signUp();
+    const sent = captureEmails();
+    try {
+      const known = await forgotPassword(request('/api/workspaces/forgot-password', { email }));
+      const unknown = await forgotPassword(request('/api/workspaces/forgot-password', { email: 'nobody@example.com' }));
+      expect([unknown.status, await unknown.text()]).toEqual([known.status, await known.text()]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(sent.map((message) => message.to[0])).toEqual([email]);
+  });
+
+  it('refuses expired, edited and borrowed links', async () => {
+    const [first, second] = [await signUp(), await signUp()];
+    const workspace = (await getWorkspace(first.id))!;
+    const expired = (await createResetToken(workspace, Date.now() - 2 * 60 * 60 * 1000))!;
+    const valid = (await createResetToken(workspace))!;
+    expect((await reset(expired)).status).toBe(400);
+    expect((await reset(`${valid}x`)).status).toBe(400);
+    expect((await reset(valid.replace(first.id, second.id))).status).toBe(400);
+    expect(await signIn(first.email, 'old-password')).toBe(200);
+    expect(await signIn(second.email, 'old-password')).toBe(200);
   });
 });
 

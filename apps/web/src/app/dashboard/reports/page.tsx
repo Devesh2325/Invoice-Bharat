@@ -8,7 +8,9 @@ import {
   formatCurrency,
   computeEffectiveInvoiceStatus,
   formatInvoiceStatusLabel,
+  totalsByCurrency,
 } from '@invoice/core';
+import { CurrencyAmounts, getCurrencyAmounts } from '@/components/ui/currency-amounts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -100,58 +102,26 @@ export default function TenantReportsPage() {
 
   // Financial aggregates (distinguishing invoiced amounts, cash collected, refunds, round-off, tax)
   const stats = useMemo(() => {
-    let totalInvoiced = 0;
-    let netTaxableRevenue = 0;
-    let totalTax = 0;
-    let totalCashCollected = 0;
-    let totalRefunded = 0;
-    let netCashRetained = 0;
-    let totalRoundOff = 0;
-    let outstandingReceivables = 0;
-    const taxByRate: Record<string, number> = {};
+    const taxByRate = new Map<string, { rate: number; currency: string; amount: number }>();
 
     filteredDocs.forEach((doc) => {
       const effectiveStatus = computeEffectiveInvoiceStatus(doc);
-
-      const refunded = Number(doc.summary?.refundedAmount || 0);
-      totalRefunded += refunded;
-
       if (effectiveStatus === 'draft' || effectiveStatus === 'cancelled') return;
-
-      const grandTotal = Number(doc.summary?.grandTotal || 0);
-      const subtotal = Number(doc.summary?.taxableSubtotal || 0);
-      const tax = Number(doc.summary?.totalTax || 0);
-      const paid = Number(doc.summary?.amountPaid || 0);
-      const balance = Number(doc.summary?.balanceDue || 0);
-      const roundOff = Number(doc.summary?.roundOffAmount || 0);
-
-      totalInvoiced += grandTotal;
-      netTaxableRevenue += subtotal;
-      totalTax += tax;
-      totalCashCollected += paid;
-      outstandingReceivables += balance;
-      totalRoundOff += roundOff;
-
+      const currency = doc.currency || tenantCurrency;
+      const sign = doc.type === 'credit_note' ? -1 : 1;
       (doc.summary?.taxBreakdown || []).forEach((b) => {
-        const key = `Tax Tier (${b.rate}%)`;
-        taxByRate[key] = (taxByRate[key] || 0) + Number(b.taxAmount || 0);
+        const key = `${currency}:${b.rate}`;
+        const row = taxByRate.get(key) || { rate: b.rate, currency, amount: 0 };
+        row.amount += sign * Number(b.taxAmount || 0);
+        taxByRate.set(key, row);
       });
     });
 
-    netCashRetained = Math.max(0, totalCashCollected - totalRefunded);
-
     return {
-      totalInvoiced,
-      netTaxableRevenue,
-      totalTax,
-      totalCashCollected,
-      totalRefunded,
-      netCashRetained,
-      totalRoundOff,
-      outstandingReceivables,
-      taxByRate,
+      totals: totalsByCurrency(filteredDocs, displayCurrency),
+      taxByRate: Array.from(taxByRate.values()).sort((a, b) => a.currency.localeCompare(b.currency) || a.rate - b.rate),
     };
-  }, [filteredDocs]);
+  }, [filteredDocs, displayCurrency, tenantCurrency]);
 
   const handleResetFilters = () => {
     setDateFrom('');
@@ -222,7 +192,7 @@ export default function TenantReportsPage() {
               Reports
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Accrual vs cash accounting breakdown: invoiced revenue, actual cash collected, refunds, round-off adjustments, and tax liabilities ({displayCurrency}).
+              What you invoiced, what you were paid, refunds, round-off and tax. Each currency has its own total.
             </p>
           </div>
 
@@ -338,7 +308,7 @@ export default function TenantReportsPage() {
                   onChange={(e) => setCurrencyFilter(e.target.value)}
                   className="w-full h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 text-xs text-slate-800 dark:text-slate-200"
                 >
-                  <option value="all">Workspace Default ({tenantCurrency})</option>
+                  <option value="all">All currencies</option>
                   {uniqueCurrencies.map((code) => (
                     <option key={code} value={code}>
                       {code}
@@ -357,11 +327,15 @@ export default function TenantReportsPage() {
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Total Invoiced (Accrual)
               </span>
-              <div className="text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
-                {formatCurrency(stats.totalInvoiced, displayCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={stats.totals}
+                field="invoiced"
+                mainCurrency={displayCurrency}
+                large
+                className="font-semibold text-slate-900 dark:text-slate-100"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
-                Net Taxable: {formatCurrency(stats.netTaxableRevenue, displayCurrency)}
+                Net Taxable: {getCurrencyAmounts(stats.totals, 'taxable', displayCurrency).join(' + ')}
               </div>
             </CardContent>
           </Card>
@@ -371,11 +345,15 @@ export default function TenantReportsPage() {
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Actual Cash Collected
               </span>
-              <div className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                {formatCurrency(stats.totalCashCollected, displayCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={stats.totals}
+                field="collected"
+                mainCurrency={displayCurrency}
+                large
+                className="font-semibold text-emerald-600 dark:text-emerald-400"
+              />
               <div className="text-xs text-emerald-700 dark:text-emerald-400">
-                Net after refunds: {formatCurrency(stats.netCashRetained, displayCurrency)}
+                Net after refunds: {getCurrencyAmounts(stats.totals, 'netCollected', displayCurrency).join(' + ')}
               </div>
             </CardContent>
           </Card>
@@ -385,9 +363,13 @@ export default function TenantReportsPage() {
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Total Refunds Issued
               </span>
-              <div className="text-2xl font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
-                {formatCurrency(stats.totalRefunded, displayCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={stats.totals}
+                field="refunded"
+                mainCurrency={displayCurrency}
+                large
+                className="font-semibold text-rose-600 dark:text-rose-400"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
                 Tracked separately from collections
               </div>
@@ -399,9 +381,13 @@ export default function TenantReportsPage() {
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Outstanding Receivables
               </span>
-              <div className="text-2xl font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
-                {formatCurrency(stats.outstandingReceivables, displayCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={stats.totals}
+                field="outstanding"
+                mainCurrency={displayCurrency}
+                large
+                className="font-semibold text-amber-600 dark:text-amber-400"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
                 Uncollected customer balances
               </div>
@@ -413,9 +399,13 @@ export default function TenantReportsPage() {
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Total Tax Liability
               </span>
-              <div className="text-2xl font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
-                {formatCurrency(stats.totalTax, displayCurrency)}
-              </div>
+              <CurrencyAmounts
+                totals={stats.totals}
+                field="tax"
+                mainCurrency={displayCurrency}
+                large
+                className="font-semibold text-indigo-600 dark:text-indigo-400"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
                 CGST / SGST / IGST / Tax total
               </div>
@@ -427,9 +417,14 @@ export default function TenantReportsPage() {
               <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Net Round-Off Adjustments
               </span>
-              <div className="text-2xl font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
-                {formatCurrency(stats.totalRoundOff, displayCurrency, { showSign: true })}
-              </div>
+              <CurrencyAmounts
+                totals={stats.totals}
+                field="roundOff"
+                mainCurrency={displayCurrency}
+                large
+                showSign
+                className="font-semibold text-slate-800 dark:text-slate-200"
+              />
               <div className="text-xs text-slate-400 dark:text-slate-500">
                 Cumulative invoice rounding delta
               </div>
@@ -441,21 +436,23 @@ export default function TenantReportsPage() {
         <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Tax Breakdown by Component ({displayCurrency})
+              Tax by rate
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {Object.keys(stats.taxByRate).length === 0 ? (
+            {stats.taxByRate.length === 0 ? (
               <div className="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
                 No tax liabilities recorded for the selected filters.
               </div>
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                {Object.entries(stats.taxByRate).map(([tierName, taxAmount]) => (
-                  <div key={tierName} className="py-2.5 flex justify-between items-center">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">{tierName}</span>
+                {stats.taxByRate.map((row) => (
+                  <div key={`${row.currency}:${row.rate}`} className="py-2.5 flex justify-between items-center">
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">
+                      {row.rate}% ({row.currency})
+                    </span>
                     <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                      {formatCurrency(taxAmount, displayCurrency)}
+                      {formatCurrency(row.amount, row.currency)}
                     </span>
                   </div>
                 ))}

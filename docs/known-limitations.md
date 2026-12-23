@@ -12,4 +12,4 @@
    - Custom domain database schemas, verification records, and CNAME target mappings are deployed. Automated ACME challenge issuance via Cloudflare for SaaS or Vercel Domains API requires production platform API credentials.
 
 4. **Resend Live Sending:**
-   - Live email delivery requires setting `RESEND_API_KEY` in production environment variables. The application provides graceful feedback and offline PDF generation when unconfigured.
+   - Password reset emails need `RESEND_API_KEY` and `EMAIL_FROM_ADDRESS` in the production environment. Until both are set, the forgot password page asks people to get in touch instead.

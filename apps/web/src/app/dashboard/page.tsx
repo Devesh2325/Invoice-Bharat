@@ -9,7 +9,9 @@ import {
   formatCurrency,
   computeEffectiveInvoiceStatus,
   formatInvoiceStatusLabel,
+  totalsByCurrency,
 } from '@invoice/core';
+import { CurrencyAmounts, getCurrencyAmounts } from '@/components/ui/currency-amounts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -28,17 +30,22 @@ export default function TenantDashboardPage() {
   const [documents, setDocuments] = useState<CanonicalDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [trendCurrency, setTrendCurrency] = useState<string | null>(null);
   const isPaidPlan = Boolean(activeTenant?.plan && activeTenant.plan !== 'starter');
-  const invoiceCount = documents.length;
-  const isLimitReached = !isPaidPlan && invoiceCount >= 7;
+  const [usage, setUsage] = useState<Awaited<ReturnType<typeof TenantApi.getTenantUsage>> | null>(null);
+  const isLimitReached = Boolean(usage?.isLimitReached);
 
   useEffect(() => {
     async function loadData() {
       if (!activeTenant) return;
       setLoading(true);
       try {
-        const docs = await TenantApi.getDocuments(activeTenant.id);
+        const [docs, currentUsage] = await Promise.all([
+          TenantApi.getDocuments(activeTenant.id),
+          TenantApi.getTenantUsage(activeTenant.id),
+        ]);
         setDocuments(docs);
+        setUsage(currentUsage);
       } catch (err) {
         console.error('Failed to load dashboard invoices:', err);
       } finally {
@@ -50,15 +57,8 @@ export default function TenantDashboardPage() {
 
   // Aggregate financial & status metrics dynamically from persisted data
   const metrics = useMemo(() => {
-    let totalInvoiced = 0;
-    let totalCollected = 0;
-    let totalOutstanding = 0;
-    let totalOverdue = 0;
     let overdueCount = 0;
-    let pendingPaymentsAmount = 0;
     let pendingPaymentsCount = 0;
-    let totalRefunds = 0;
-    let refundCount = 0;
 
     const statusCounts: Record<string, number> = {
       draft: 0,
@@ -70,75 +70,45 @@ export default function TenantDashboardPage() {
       refunded: 0,
     };
 
-    const monthlyMap: Record<string, { label: string; invoiced: number; collected: number }> = {};
+    const monthlyDocs: Record<string, CanonicalDocument[]> = {};
 
     documents.forEach((doc) => {
       const effectiveStatus = computeEffectiveInvoiceStatus(doc);
 
       statusCounts[effectiveStatus] = (statusCounts[effectiveStatus] || 0) + 1;
 
-      const refunded = Number(doc.summary?.refundedAmount || 0);
-      if (refunded > 0) {
-        totalRefunds += refunded;
-        refundCount += (doc.refunds?.length || 1);
-      }
-
       if (effectiveStatus === 'draft' || effectiveStatus === 'cancelled') {
         return;
       }
 
-      const grandTotal = Number(doc.summary?.grandTotal || 0);
-      const amountPaid = Number(doc.summary?.amountPaid || 0);
-      const balanceDue = Number(doc.summary?.balanceDue || 0);
-
-      totalInvoiced += grandTotal;
-      totalCollected += amountPaid;
-      totalOutstanding += balanceDue;
-
-      if (effectiveStatus === 'overdue') {
-        totalOverdue += balanceDue;
-        overdueCount += 1;
-      }
-
-      if (effectiveStatus === 'pending' || effectiveStatus === 'partially_paid') {
-        pendingPaymentsAmount += balanceDue;
-        pendingPaymentsCount += 1;
-      }
+      if (effectiveStatus === 'overdue') overdueCount += 1;
+      if (effectiveStatus === 'pending' || effectiveStatus === 'partially_paid') pendingPaymentsCount += 1;
 
       // Monthly bucket (YYYY-MM)
-      const dateStr = doc.issueDate || new Date().toISOString().split('T')[0];
-      const monthKey = dateStr.slice(0, 7);
-      const [yr, mo] = monthKey.split('-');
-      const monthLabel = new Date(Number(yr), Number(mo || 1) - 1, 1).toLocaleDateString('en-US', {
-        month: 'short',
-        year: '2-digit',
-      });
-      if (!monthlyMap[monthKey]) {
-        monthlyMap[monthKey] = { label: monthLabel, invoiced: 0, collected: 0 };
-      }
-      monthlyMap[monthKey].invoiced += grandTotal;
-      monthlyMap[monthKey].collected += amountPaid;
+      const monthKey = (doc.issueDate || new Date().toISOString()).slice(0, 7);
+      (monthlyDocs[monthKey] ||= []).push(doc);
     });
 
-    const monthlyTrend = Object.entries(monthlyMap)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-6)
-      .map(([, val]) => val);
+    const totals = totalsByCurrency(documents, tenantCurrency);
+    const currencies = totals.filter((row) => row.invoiced !== 0 || row.collected !== 0).map((row) => row.currency);
+    const shownCurrency = trendCurrency && currencies.includes(trendCurrency) ? trendCurrency : currencies[0] || tenantCurrency;
 
-    return {
-      totalInvoiced,
-      totalCollected,
-      totalOutstanding,
-      totalOverdue,
-      overdueCount,
-      pendingPaymentsAmount,
-      pendingPaymentsCount,
-      totalRefunds,
-      refundCount,
-      statusCounts,
-      monthlyTrend,
-    };
-  }, [documents]);
+    const monthlyTrend = Object.entries(monthlyDocs)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([monthKey, docs]) => {
+        const row = totalsByCurrency(docs, tenantCurrency).find((entry) => entry.currency === shownCurrency);
+        const [yr, mo] = monthKey.split('-');
+        return {
+          label: new Date(Number(yr), Number(mo || 1) - 1, 1).toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+          invoiced: row?.invoiced || 0,
+          collected: row?.collected || 0,
+        };
+      })
+      .filter((month) => month.invoiced !== 0 || month.collected !== 0)
+      .slice(-6);
+
+    return { totals, currencies, shownCurrency, overdueCount, pendingPaymentsCount, statusCounts, monthlyTrend };
+  }, [documents, tenantCurrency, trendCurrency]);
 
   const maxMonthlyVal = Math.max(
     1,
@@ -155,13 +125,14 @@ export default function TenantDashboardPage() {
               {activeTenant?.name || 'Workspace Overview'}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Your invoices and payments at a glance, shown in {tenantCurrency}.
+              Your invoices and payments at a glance. Each currency has its own total.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <TrialCounterBadge
-              invoiceCount={invoiceCount}
+              invoiceCount={documents.length}
+              invoiceLimit={usage?.invoiceLimit}
               plan={activeTenant?.plan || 'starter'}
               compact
               onUpgradeClick={() => setUpgradeModalOpen(true)}
@@ -191,7 +162,8 @@ export default function TenantDashboardPage() {
         {/* Free Trial Progress Card (visible only for free starter tenants) */}
         {!isPaidPlan && (
           <TrialCounterBadge
-            invoiceCount={invoiceCount}
+            invoiceCount={documents.length}
+            invoiceLimit={usage?.invoiceLimit}
             plan={activeTenant?.plan || 'starter'}
             onUpgradeClick={() => setUpgradeModalOpen(true)}
           />
@@ -203,27 +175,27 @@ export default function TenantDashboardPage() {
           {[
             {
               label: 'Invoiced',
-              value: metrics.totalInvoiced,
+              field: 'invoiced' as const,
               hint: `${documents.length - metrics.statusCounts.draft - metrics.statusCounts.cancelled} active invoices`,
               alert: false,
             },
             {
               label: 'Collected',
-              value: metrics.totalCollected,
-              hint: metrics.totalRefunds > 0
-                ? `${formatCurrency(metrics.totalRefunds, tenantCurrency)} refunded`
+              field: 'collected' as const,
+              hint: metrics.totals.some((row) => row.refunded > 0)
+                ? `${getCurrencyAmounts(metrics.totals, 'refunded', tenantCurrency).join(' + ')} refunded`
                 : `${metrics.statusCounts.paid} paid in full`,
               alert: false,
             },
             {
               label: 'Outstanding',
-              value: metrics.totalOutstanding,
+              field: 'outstanding' as const,
               hint: `${metrics.pendingPaymentsCount + metrics.overdueCount} awaiting payment`,
               alert: false,
             },
             {
               label: 'Overdue',
-              value: metrics.totalOverdue,
+              field: 'overdue' as const,
               hint: `${metrics.overdueCount} past due date`,
               alert: metrics.overdueCount > 0,
             },
@@ -231,13 +203,15 @@ export default function TenantDashboardPage() {
             <Card key={kpi.label} className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
               <CardContent className="p-4 sm:p-5">
                 <div className="text-sm text-slate-500 dark:text-slate-400">{kpi.label}</div>
-                <div
-                  className={`mt-1.5 text-xl sm:text-2xl font-semibold tabular-nums break-words ${
+                <CurrencyAmounts
+                  totals={metrics.totals}
+                  field={kpi.field}
+                  mainCurrency={tenantCurrency}
+                  large
+                  className={`mt-1.5 font-semibold ${
                     kpi.alert ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-slate-100'
                   }`}
-                >
-                  {formatCurrency(kpi.value, tenantCurrency)}
-                </div>
+                />
                 <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">{kpi.hint}</div>
               </CardContent>
             </Card>
@@ -280,7 +254,23 @@ export default function TenantDashboardPage() {
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <CardTitle className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                Monthly Revenue Trend ({tenantCurrency})
+                Monthly Revenue Trend
+                {metrics.currencies.length > 1 ? (
+                  <select
+                    aria-label="Currency"
+                    value={metrics.shownCurrency}
+                    onChange={(e) => setTrendCurrency(e.target.value)}
+                    className="h-7 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 text-xs"
+                  >
+                    {metrics.currencies.map((code) => (
+                      <option key={code} value={code}>
+                        {code}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span>({metrics.shownCurrency})</span>
+                )}
               </CardTitle>
               <div className="flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
@@ -303,8 +293,8 @@ export default function TenantDashboardPage() {
                       <div className="flex justify-between text-xs">
                         <span className="font-bold text-slate-700 dark:text-slate-200">{m.label}</span>
                         <span className="text-slate-600 dark:text-slate-300 tabular-nums">
-                          Invoiced: <strong>{formatCurrency(m.invoiced, tenantCurrency)}</strong> • Collected:{' '}
-                          <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(m.collected, tenantCurrency)}</strong>
+                          Invoiced: <strong>{formatCurrency(m.invoiced, metrics.shownCurrency)}</strong> • Collected:{' '}
+                          <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(m.collected, metrics.shownCurrency)}</strong>
                         </span>
                       </div>
                       <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex gap-0.5">
@@ -463,7 +453,7 @@ export default function TenantDashboardPage() {
       <UpgradePlanModal
         open={upgradeModalOpen}
         onOpenChange={setUpgradeModalOpen}
-        currentCount={invoiceCount}
+        currentCount={documents.length}
       />
     </>
   );

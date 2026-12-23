@@ -19,6 +19,14 @@ export class PlanLimitReachedError extends Error {
         this.current = current;
     }
 }
+/** Thrown when deleting a document that has payments. It must be cancelled or credited instead. */
+export class PaidDocumentError extends Error {
+    status = 409;
+    constructor(message = 'This document has payments, so it can\'t be deleted. Cancel it or make a credit note instead.') {
+        super(message);
+        this.name = 'PaidDocumentError';
+    }
+}
 export const INDIAN_STATES = [
     { code: '27', name: 'Maharashtra', label: '27 - Maharashtra' },
     { code: '29', name: 'Karnataka', label: '29 - Karnataka' },
@@ -64,7 +72,7 @@ const VALID_TRANSITIONS = {
     finalized: ['pending', 'sent', 'partially_paid', 'paid', 'overdue', 'cancelled', 'archived'],
     sent: ['partially_paid', 'paid', 'overdue', 'cancelled', 'archived'],
     partially_paid: ['paid', 'overdue', 'refunded', 'cancelled', 'archived'],
-    paid: ['refunded', 'archived'],
+    paid: ['refunded', 'cancelled', 'archived'],
     overdue: ['partially_paid', 'paid', 'cancelled', 'archived'],
     refunded: ['archived'],
     cancelled: ['archived'],
@@ -100,7 +108,8 @@ export function computeEffectiveInvoiceStatus(doc, referenceDateArg) {
         return 'paid';
     }
     // Check overdue from dueDate & outstanding balance
-    if (balance > 0 && doc.dueDate) {
+    // (a credit note is money owed to the customer, so it's never overdue)
+    if (balance > 0 && doc.dueDate && doc.type !== 'credit_note') {
         const due = new Date(`${doc.dueDate}T23:59:59`);
         if (!isNaN(due.getTime()) && due.getTime() < referenceDate.getTime()) {
             return 'overdue';

@@ -25,8 +25,8 @@ export declare function getDecimalRoundingMode(mode?: RoundingMode): Decimal.Rou
  */
 export declare function roundToCurrency(val: Decimal, decimalPlaces: number, roundingMode?: Decimal.Rounding): Decimal;
 /**
- * What has been paid and refunded on a saved document, for calculating it again. Payments are kept
- * in the summary and as separate records, and the records fill in when the summary has nothing.
+ * What has been paid and refunded on a saved document. The payment and refund entries decide it.
+ * The summary only counts when there are no entries, such as an amount typed in as already paid.
  */
 export declare function getRecordedAmounts(doc: {
     summary?: {

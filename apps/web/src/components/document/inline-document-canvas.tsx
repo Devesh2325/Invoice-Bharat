@@ -9,7 +9,10 @@ import {
   INDIAN_STATES,
   generateVerifiedUpiQrSvgDataUrl,
   getCurrencyTaxProfile,
+  usesGstin,
+  validateGstin,
 } from '@invoice/core';
+import { GstRateSelect } from '@/components/ui/gst-rate-select';
 import { ProductCatalogItem } from '@invoice/api';
 import { getInvoiceTemplate } from '@invoice/theme';
 import {
@@ -162,6 +165,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
 
   const summary = document.summary;
   const isInterState = isIndiaGst && summary.gstSupplyType === 'inter';
+  const bothStatesChosen = Boolean(document.sender.address?.state && document.client.billingAddress?.state);
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -344,7 +348,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
         <div className="flex items-center gap-2 text-[10px] font-medium">
           <span>
             {isIndiaGst
-              ? `Tax: ${isInterState ? 'IGST' : 'CGST + SGST'}`
+              ? `Tax: ${!bothStatesChosen ? 'GST' : isInterState ? 'IGST' : 'CGST + SGST'}`
               : `Tax: ${effectiveTaxLabel}`}
           </span>
           <span>•</span>
@@ -382,6 +386,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                   placeholder={`${tpl.taxIdLabel}: e.g. CHE-123.456.789`}
                   className={`${bannerEditableInput} font-mono w-full`}
                 />
+                {renderGstinHint('sender', true)}
                 {renderSenderContact(bannerEditableInput)}
                 <input
                   type="text"
@@ -435,6 +440,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 placeholder={`${tpl.taxIdLabel}: Customer Tax ID`}
                 className={`${bannerEditableInput} font-mono text-xs w-full`}
               />
+              {renderGstinHint('client', true)}
               <div className="text-xs">
                 {renderStateField(
                   document.client.billingAddress?.state || '',
@@ -640,6 +646,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                       placeholder={effectiveTaxIdLabel}
                       className={`${bannerEditableInput} font-mono text-xs w-full`}
                     />
+                    {renderGstinHint('sender', true)}
                     {renderSenderContact(bannerEditableInput)}
                     {renderSenderAddress(bannerEditableInput)}
                   </div>
@@ -718,6 +725,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                       className={`${editableInput} font-mono text-center w-36`}
                     />
                   </div>
+                  {renderGstinHint('sender')}
                   <div className="mt-2 space-y-1">
                     {renderSenderContact(editableInput)}
                     {renderSenderAddress(editableInput)}
@@ -775,6 +783,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                       className={`${editableInput} font-mono font-bold w-36`}
                     />
                   </div>
+                  {renderGstinHint('sender')}
                   <div className="space-y-1 text-left">
                     {renderSenderContact(editableInput)}
                     {renderSenderAddress(editableInput)}
@@ -805,10 +814,11 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                         type="text"
                         value={document.sender.taxId || ''}
                         onChange={(e) => onUpdateSender('taxId', e.target.value.toUpperCase())}
-                        placeholder={isIndiaGst ? '27AABCU9603R1ZM' : 'Tax ID Number'}
+                        placeholder={isIndiaGst ? '27AABCU9603R1ZN' : 'Tax ID Number'}
                         className={`${editableInput} font-mono font-bold uppercase w-full`}
                       />
                     </div>
+                    {renderGstinHint('sender', false, 'sm:order-last sm:col-span-2')}
 
                     {isIndiaGst ? (
                       <div className="flex items-center gap-1">
@@ -1025,6 +1035,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                       className={`${editableInput} font-mono font-bold uppercase w-full`}
                     />
                   </div>
+                  {renderGstinHint('client', false, 'sm:order-last sm:col-span-2')}
 
                   {isIndiaGst ? (
                     <div className="flex items-center gap-1">
@@ -1157,11 +1168,33 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
   /** The one thing worth saying about supply type while editing. The full details are on the printed invoice. */
   function renderSupplyHint(color: string) {
     if (!isIndiaGst) return null;
+
     return (
       <p className="mt-2 text-xs no-print" style={{ color }} role="status">
-        {isInterState
+        {!bothStatesChosen
+          ? 'Choose both states first, so the right GST is applied.'
+          : isInterState
           ? 'Customer is in another state, so IGST applies.'
           : 'Customer is in your state, so CGST and SGST apply.'}
+      </p>
+    );
+  }
+
+  /** Says what's wrong with a GSTIN while it's being typed. Nothing shows for other countries' tax IDs. */
+  function renderGstinHint(party: 'sender' | 'client', onDarkHeader = false, className = '') {
+    const address = party === 'sender' ? document.sender.address : document.client.billingAddress;
+    if (!usesGstin(currency, address)) return null;
+    const check = validateGstin(document[party].taxId, address?.state);
+    const message = check.error || check.warning;
+    if (!message) return null;
+    return (
+      <p
+        className={`text-[11px] font-medium no-print ${className} ${
+          onDarkHeader || isDarkPaper ? 'text-amber-200' : check.error ? 'text-red-600' : 'text-amber-700'
+        }`}
+        role="status"
+      >
+        {message}
       </p>
     );
   }
@@ -1458,20 +1491,12 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                       isIndiaGst ? (
                         <>
                           <td data-label="GST %" className="py-2 px-2">
-                            <select
+                            <GstRateSelect
                               value={item.taxRate ?? 18}
-                              onChange={(e) => onUpdateItem(idx, 'taxRate', Number(e.target.value))}
-                              className={`${tableCellInput} w-full text-right font-mono cursor-pointer`}
+                              onChange={(rate) => onUpdateItem(idx, 'taxRate', rate)}
+                              className={`${tableCellInput} w-full text-right font-mono`}
                               style={{ backgroundColor: paperColor }}
-                            >
-                              {[...new Set([0, 5, 12, 18, 28, Number(item.taxRate ?? 18)])]
-                                .sort((a, b) => a - b)
-                                .map((rate) => (
-                                  <option key={rate} value={rate}>
-                                    {rate}%
-                                  </option>
-                                ))}
-                            </select>
+                            />
                           </td>
                           {isInterState ? (
                             <td data-label="IGST" className="py-2 px-2 text-right font-mono" style={{ color: mutedTextColor }}>

@@ -14,6 +14,7 @@
  * 5. Local development default http://localhost:3000
  */
 export declare function getSiteUrl(requestOrigin?: string): string;
+/** The site address to print on documents. A temporary *.vercel.app address isn't printed. */
 export declare function getBrandDisplayHost(requestOrigin?: string): string;
 export declare function getWatermarkText(brandOverride?: string): string;
 export declare function isTodoPlaceholder(value?: string | null): boolean;

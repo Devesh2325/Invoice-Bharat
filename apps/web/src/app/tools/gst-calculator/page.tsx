@@ -102,7 +102,7 @@ export default function GstCalculatorPage() {
           <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 p-4 flex items-start gap-3 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
             <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
             <p>
-              Always verify applicable HSN/SAC tax slabs (`5%`, `12%`, `18%`, `28%`, or exempt) and reverse-charge notifications with your Chartered Accountant (CA) or tax advisor. Read our complete{' '}
+              Always verify applicable HSN/SAC tax slabs (`5%`, `18%`, `40%`, or exempt) and reverse-charge notifications with your Chartered Accountant (CA) or tax advisor. Read our complete{' '}
               <Link href="/blog/cgst-sgst-vs-igst-when-each-applies" className="font-semibold underline">
                 CGST + SGST vs IGST guide
               </Link>{' '}

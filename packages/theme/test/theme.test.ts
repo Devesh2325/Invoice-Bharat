@@ -76,6 +76,38 @@ describe('Document Theme & Templates', () => {
   });
 });
 
+describe('printed details', () => {
+  const document = (overrides: object = {}) =>
+    ({
+      documentNumber: 'INV-1',
+      currency: 'INR',
+      type: 'invoice',
+      issueDate: '2026-01-01',
+      dueDate: '2026-01-31',
+      items: [{ description: 'Label', quantity: 0, unitPrice: 100 }],
+      sender: { name: 'A', address: { state: '27 - Maharashtra' } },
+      client: { name: 'B', billingAddress: {} },
+      ...overrides,
+    }) as any;
+
+  it('does not turn an empty quantity into 1', () => {
+    expect(mapCanonicalDocumentToTemplateInv(document()).items[0].qty).toBe(0);
+  });
+
+  it('prints the original invoice number on a credit note, and no due date', () => {
+    const inv = mapCanonicalDocumentToTemplateInv(
+      document({ type: 'credit_note', documentNumber: 'CN-1', referenceNumber: 'INV-7' })
+    );
+    const html = renderInvoice(inv, 'credit-note');
+    expect(html).toContain('INV-7');
+    expect(html).not.toContain('Due Date');
+  });
+
+  it('never prints a hosting address on a free invoice', () => {
+    expect(renderInvoice(mapCanonicalDocumentToTemplateInv(document()), 'in-gst')).not.toContain('vercel.app');
+  });
+});
+
 describe('country templates', () => {
   it('links every country template to a currency whose usual design works with it', () => {
     const countryTemplates = Object.values(TEMPLATES).filter((template) => template.category === 'international');

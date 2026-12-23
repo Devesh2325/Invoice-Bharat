@@ -10,9 +10,21 @@ import {
   DocumentModel,
   PaymentRecord,
   formatCurrency,
+  addPaymentRecord,
   computeEffectiveInvoiceStatus,
+  countryForState,
   formatInvoiceStatusLabel,
+  getCurrencyTaxProfile,
+  getDocumentPrecision,
+  totalsByCurrency,
+  usesGstin,
+  validateGstin,
+  withRecordedAmounts,
 } from '@invoice/core';
+import { CurrencyAmounts, getCurrencyAmounts } from '@/components/ui/currency-amounts';
+import { GstinMessage } from '@/components/ui/gstin-message';
+import { confirmPaymentReference } from '@/lib/document/document-checks';
+import { useEscapeKey } from '@/lib/hooks/use-escape-key';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -39,6 +51,7 @@ export default function CustomerDetailPage() {
 
   const [customer, setCustomer] = useState<Party | null>(null);
   const [invoices, setInvoices] = useState<DocumentModel[]>([]);
+  const [allDocuments, setAllDocuments] = useState<DocumentModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [activeTab, setActiveTab] = useState<'invoices' | 'payments' | 'quotes' | 'timeline'>('invoices');
@@ -49,6 +62,10 @@ export default function CustomerDetailPage() {
   const [recordPaymentModalOpen, setRecordPaymentModalOpen] = useState(false);
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
   const [statementModalOpen, setStatementModalOpen] = useState(false);
+  useEscapeKey(editModalOpen, () => setEditModalOpen(false));
+  useEscapeKey(recordPaymentModalOpen, () => setRecordPaymentModalOpen(false));
+  useEscapeKey(reminderModalOpen, () => setReminderModalOpen(false));
+  useEscapeKey(statementModalOpen, () => setStatementModalOpen(false));
 
   // Edit Customer Form state
   const [editName, setEditName] = useState('');
@@ -95,6 +112,7 @@ export default function CustomerDetailPage() {
           (d.client?.name && d.client.name.trim().toLowerCase() === party.name.trim().toLowerCase())
       );
       setInvoices(customerDocs);
+      setAllDocuments(docs);
     } catch (err) {
       console.error('Failed to load customer details:', err);
       setNotFound(true);
@@ -109,24 +127,24 @@ export default function CustomerDetailPage() {
 
   // Aggregate financial metrics
   const financialSummary = useMemo(() => {
-    let totalBilled = 0;
-    let totalPaid = 0;
-    let totalOutstanding = 0;
+    const totals = totalsByCurrency(
+      invoices.filter((doc) => doc.type === 'invoice' || doc.type === 'pro_forma'),
+      tenantCurrency
+    );
+    return {
+      totals,
+      hasOutstanding: totals.some((row) => row.outstanding > 0),
+      outstandingText: getCurrencyAmounts(totals, 'outstanding', tenantCurrency).join(' + '),
+    };
+  }, [invoices, tenantCurrency]);
 
-    invoices.forEach((doc) => {
-      if (doc.type === 'invoice' || doc.type === 'pro_forma') {
-        const grandTotal = Number(doc.summary?.grandTotal || 0);
-        const amountPaid = Number(doc.summary?.amountPaid || 0);
-        const balanceDue = Number(doc.summary?.balanceDue || 0);
-
-        totalBilled += grandTotal;
-        totalPaid += amountPaid;
-        totalOutstanding += balanceDue;
-      }
-    });
-
-    return { totalBilled, totalPaid, totalOutstanding };
-  }, [invoices]);
+  const editCountry = countryForState(
+    editState,
+    customer?.billingAddress?.country || getCurrencyTaxProfile(tenantCurrency).defaultCountry
+  );
+  const editGstin = usesGstin(tenantCurrency, { state: editState, country: editCountry })
+    ? validateGstin(editTaxId, editState)
+    : { valid: true };
 
   // Filtered invoices
   const filteredInvoices = useMemo(() => {
@@ -157,7 +175,7 @@ export default function CustomerDetailPage() {
   // Handle Edit Save
   const handleSaveCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeTenant || !customer) return;
+    if (!activeTenant || !customer || !editGstin.valid) return;
 
     const updated: Party = {
       ...customer,
@@ -171,7 +189,7 @@ export default function CustomerDetailPage() {
         city: editCity,
         state: editState,
         postalCode: editPostalCode,
-        country: customer.billingAddress?.country || 'India',
+        country: editCountry,
       },
     };
 
@@ -184,6 +202,7 @@ export default function CustomerDetailPage() {
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTenant || !customer || !payTargetDocId || payAmount <= 0) return;
+    if (!confirmPaymentReference(allDocuments, payRef)) return;
 
     if (payTargetDocId === 'advance') {
       const receiptId = `doc_${Date.now()}`;
@@ -193,7 +212,8 @@ export default function CustomerDetailPage() {
         amount: Number(payAmount),
         paymentDate: new Date().toISOString().split('T')[0],
         paymentMethod: payMethod,
-        reference: payRef || 'Direct / Advance Deposit',
+        reference: payRef,
+        notes: 'Direct / Advance Deposit',
         createdAt: new Date().toISOString(),
       };
 
@@ -213,7 +233,10 @@ export default function CustomerDetailPage() {
             city: '',
             state: activeTenant.gstState || '',
             postalCode: '',
-            country: 'India',
+            country: countryForState(
+              activeTenant.gstState,
+              activeTenant.country || getCurrencyTaxProfile(tenantCurrency).defaultCountry
+            ),
           },
         },
         client: customer,
@@ -264,28 +287,19 @@ export default function CustomerDetailPage() {
     const newPayment: PaymentRecord = {
       id: `pay_${Date.now()}`,
       documentId: targetDoc.id,
-      amount: Number(payAmount),
+      amount: Number(Number(payAmount).toFixed(getDocumentPrecision(targetDoc))),
       paymentDate: new Date().toISOString().split('T')[0],
       paymentMethod: payMethod,
       reference: payRef,
       createdAt: new Date().toISOString(),
     };
 
-    const updatedPayments = [...(targetDoc.payments || []), newPayment];
-    const newPaidAmount = (Number(targetDoc.summary.amountPaid) || 0) + Number(payAmount);
-    const newBalance = Math.max(0, (Number(targetDoc.summary.grandTotal) || 0) - newPaidAmount);
-
-    const updatedDoc: DocumentModel = {
+    const updatedDoc = withRecordedAmounts({
       ...targetDoc,
-      payments: updatedPayments,
-      summary: {
-        ...targetDoc.summary,
-        amountPaid: newPaidAmount,
-        balanceDue: newBalance,
-      },
-      status: newBalance <= 0 ? 'paid' : 'partially_paid',
+      payments: addPaymentRecord(targetDoc, newPayment),
+      status: targetDoc.status === 'draft' ? 'pending' : targetDoc.status,
       updatedAt: new Date().toISOString(),
-    };
+    });
 
     await TenantApi.saveDocument(activeTenant.id, updatedDoc);
     setRecordPaymentModalOpen(false);
@@ -440,13 +454,15 @@ export default function CustomerDetailPage() {
               <span className="text-xs font-bold text-slate-400 block">
                 Outstanding Balance
               </span>
-              <div
-                className={`text-xl font-semibold mt-0.5 tabular-nums ${
-                  financialSummary.totalOutstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600'
+              <CurrencyAmounts
+                totals={financialSummary.totals}
+                field="outstanding"
+                mainCurrency={tenantCurrency}
+                large
+                className={`font-semibold mt-0.5 ${
+                  financialSummary.hasOutstanding ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600'
                 }`}
-              >
-                {formatCurrency(financialSummary.totalOutstanding, tenantCurrency)}
-              </div>
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -474,31 +490,41 @@ export default function CustomerDetailPage() {
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block">
               Total Invoiced ({invoices.length})
             </span>
-            <div className="text-2xl font-semibold text-slate-900 dark:text-slate-100 mt-1 tabular-nums">
-              {formatCurrency(financialSummary.totalBilled, tenantCurrency)}
-            </div>
+            <CurrencyAmounts
+              totals={financialSummary.totals}
+              field="invoiced"
+              mainCurrency={tenantCurrency}
+              large
+              className="font-semibold text-slate-900 dark:text-slate-100 mt-1"
+            />
           </Card>
 
           <Card className="p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block">
               Total Payments Received
             </span>
-            <div className="text-2xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
-              {formatCurrency(financialSummary.totalPaid, tenantCurrency)}
-            </div>
+            <CurrencyAmounts
+              totals={financialSummary.totals}
+              field="collected"
+              mainCurrency={tenantCurrency}
+              large
+              className="font-semibold text-emerald-600 dark:text-emerald-400 mt-1"
+            />
           </Card>
 
           <Card className="p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs">
             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block">
               Outstanding Balance
             </span>
-            <div
-              className={`text-2xl font-semibold mt-1 tabular-nums ${
-                financialSummary.totalOutstanding > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600'
+            <CurrencyAmounts
+              totals={financialSummary.totals}
+              field="outstanding"
+              mainCurrency={tenantCurrency}
+              large
+              className={`font-semibold mt-1 ${
+                financialSummary.hasOutstanding ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600'
               }`}
-            >
-              {formatCurrency(financialSummary.totalOutstanding, tenantCurrency)}
-            </div>
+            />
           </Card>
         </div>
 
@@ -823,7 +849,8 @@ export default function CustomerDetailPage() {
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">GSTIN / Tax ID</label>
-                  <Input value={editTaxId} onChange={(e) => setEditTaxId(e.target.value)} />
+                  <Input value={editTaxId} onChange={(e) => setEditTaxId(e.target.value.toUpperCase())} />
+                  <GstinMessage check={editGstin} />
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">Billing Street</label>
@@ -848,7 +875,7 @@ export default function CustomerDetailPage() {
                   <Button type="button" variant="outline" onClick={() => setEditModalOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" className="bg-primary text-white font-bold">
+                  <Button type="submit" disabled={!editGstin.valid} className="bg-primary text-white font-bold">
                     Save Changes
                   </Button>
                 </div>
@@ -962,9 +989,7 @@ export default function CustomerDetailPage() {
               <div className="space-y-3 text-xs">
                 <p className="text-slate-500">
                   Send a friendly payment reminder for outstanding balance of{' '}
-                  <strong className="text-amber-600 tabular-nums">
-                    {formatCurrency(financialSummary.totalOutstanding, tenantCurrency)}
-                  </strong>
+                  <strong className="text-amber-600 tabular-nums">{financialSummary.outstandingText}</strong>
                   .
                 </p>
 
@@ -972,7 +997,7 @@ export default function CustomerDetailPage() {
                   <div className="font-semibold text-slate-700 dark:text-slate-300">Prefilled Reminder Text:</div>
                   <div className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border text-xs text-slate-600 dark:text-slate-300 leading-relaxed tabular-nums">
                     Hi {customer.name}, friendly reminder that you have an outstanding balance of{' '}
-                    {formatCurrency(financialSummary.totalOutstanding, tenantCurrency)} with {activeTenant?.name}.
+                    {financialSummary.outstandingText} with {activeTenant?.name}.
                     Kindly remit at your earliest convenience. Thank you!
                   </div>
                 </div>
@@ -981,10 +1006,7 @@ export default function CustomerDetailPage() {
                   {customer.phone && (
                     <a
                       href={`https://wa.me/${customer.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-                        `Hi ${customer.name}, friendly reminder that you have an outstanding balance of ${formatCurrency(
-                          financialSummary.totalOutstanding,
-                          tenantCurrency
-                        )} with ${activeTenant?.name}. Kindly remit at your earliest convenience. Thank you!`
+                        `Hi ${customer.name}, friendly reminder that you have an outstanding balance of ${financialSummary.outstandingText} with ${activeTenant?.name}. Kindly remit at your earliest convenience. Thank you!`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1000,10 +1022,7 @@ export default function CustomerDetailPage() {
                       href={`mailto:${customer.email}?subject=${encodeURIComponent(
                         `Payment Reminder — ${activeTenant?.name}`
                       )}&body=${encodeURIComponent(
-                        `Dear ${customer.name},\n\nThis is a friendly reminder that you have an outstanding balance of ${formatCurrency(
-                          financialSummary.totalOutstanding,
-                          tenantCurrency
-                        )} with ${activeTenant?.name}.\n\nPlease find your statement attached or reach out with any questions.\n\nWarm regards,\n${activeTenant?.name}`
+                        `Dear ${customer.name},\n\nThis is a friendly reminder that you have an outstanding balance of ${financialSummary.outstandingText} with ${activeTenant?.name}.\n\nPlease find your statement attached or reach out with any questions.\n\nWarm regards,\n${activeTenant?.name}`
                       )}`}
                     >
                       <Button variant="outline" className="w-full text-xs font-semibold">
@@ -1017,10 +1036,7 @@ export default function CustomerDetailPage() {
                     size="sm"
                     onClick={() => {
                       navigator.clipboard?.writeText(
-                        `Hi ${customer.name}, friendly reminder that you have an outstanding balance of ${formatCurrency(
-                          financialSummary.totalOutstanding,
-                          tenantCurrency
-                        )} with ${activeTenant?.name}.`
+                        `Hi ${customer.name}, friendly reminder that you have an outstanding balance of ${financialSummary.outstandingText} with ${activeTenant?.name}.`
                       );
                       alert('Reminder copied to clipboard!');
                     }}
@@ -1068,21 +1084,30 @@ export default function CustomerDetailPage() {
                 <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 dark:bg-slate-950 rounded-lg text-center tabular-nums">
                   <div>
                     <span className="text-xs text-slate-400 block uppercase">Total Billed</span>
-                    <span className="font-bold text-slate-900 dark:text-slate-100">
-                      {formatCurrency(financialSummary.totalBilled, tenantCurrency)}
-                    </span>
+                    <CurrencyAmounts
+                      totals={financialSummary.totals}
+                      field="invoiced"
+                      mainCurrency={tenantCurrency}
+                      className="font-bold text-slate-900 dark:text-slate-100"
+                    />
                   </div>
                   <div>
                     <span className="text-xs text-slate-400 block uppercase">Total Received</span>
-                    <span className="font-bold text-emerald-600">
-                      {formatCurrency(financialSummary.totalPaid, tenantCurrency)}
-                    </span>
+                    <CurrencyAmounts
+                      totals={financialSummary.totals}
+                      field="collected"
+                      mainCurrency={tenantCurrency}
+                      className="font-bold text-emerald-600"
+                    />
                   </div>
                   <div>
                     <span className="text-xs text-slate-400 block uppercase">Outstanding</span>
-                    <span className="font-bold text-amber-600">
-                      {formatCurrency(financialSummary.totalOutstanding, tenantCurrency)}
-                    </span>
+                    <CurrencyAmounts
+                      totals={financialSummary.totals}
+                      field="outstanding"
+                      mainCurrency={tenantCurrency}
+                      className="font-bold text-amber-600"
+                    />
                   </div>
                 </div>
 

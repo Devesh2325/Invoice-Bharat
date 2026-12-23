@@ -15,7 +15,11 @@ import {
   validateBankAccount,
   generateVerifiedUpiQrSvgDataUrl,
   getCurrencyTaxProfile,
+  countryForState,
+  usesGstin,
+  validateGstin,
 } from '@invoice/core';
+import { GstinMessage } from '@/components/ui/gstin-message';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,10 +63,10 @@ export default function TenantSettingsPage() {
   // 2. Company & Invoice Numbering Defaults
   const [sellerName, setSellerName] = useState('');
   const [sellerTaxId, setSellerTaxId] = useState('');
-  const [sellerGstState, setSellerGstState] = useState('27 - Maharashtra');
+  const [sellerGstState, setSellerGstState] = useState('');
   const [sellerAddress, setSellerAddress] = useState('');
   const [sellerCity, setSellerCity] = useState('');
-  const [sellerCountry, setSellerCountry] = useState('India');
+  const [sellerCountry, setSellerCountry] = useState('');
   const [sellerEmail, setSellerEmail] = useState('');
   const [sellerPhone, setSellerPhone] = useState('');
   const [invoicePrefix, setInvoicePrefix] = useState('INV');
@@ -121,10 +125,15 @@ export default function TenantSettingsPage() {
     setDefaultCurrency(brandSettings.currency || activeTenant?.currency || 'INR');
     setSellerName(brandSettings.businessName || activeTenant?.name || '');
     setSellerTaxId(brandSettings.taxId || '');
-    setSellerGstState(brandSettings.gstState || '27 - Maharashtra');
+    setSellerGstState(brandSettings.gstState || '');
     setSellerAddress(brandSettings.street || '');
     setSellerCity(brandSettings.city || '');
-    setSellerCountry(brandSettings.country || 'India');
+    setSellerCountry(
+      countryForState(
+        brandSettings.gstState,
+        brandSettings.country || getCurrencyTaxProfile(brandSettings.currency || 'INR').defaultCountry
+      )
+    );
     setSellerEmail(brandSettings.email || '');
     setSellerPhone(brandSettings.phone || '');
     setInvoicePrefix(brandSettings.invoicePrefix || 'INV');
@@ -226,9 +235,17 @@ export default function TenantSettingsPage() {
     reader.readAsDataURL(file);
   };
 
+  const sellerGstin = usesGstin(defaultCurrency, { state: sellerGstState, country: sellerCountry })
+    ? validateGstin(sellerTaxId, sellerGstState)
+    : { valid: true };
+
   const handleSaveAllSettings = async () => {
     if (!activeTenant) return;
     setValidationError(null);
+    if (sellerGstin.error) {
+      setValidationError(sellerGstin.error);
+      return;
+    }
 
     // Validate non-empty bank accounts
     const activeBanks = bankAccounts.filter(
@@ -962,9 +979,10 @@ export default function TenantSettingsPage() {
                 <Input
                   value={sellerTaxId}
                   onChange={(e) => setSellerTaxId(e.target.value.toUpperCase())}
-                  placeholder={getCurrencyTaxProfile(defaultCurrency).isIndiaGst ? '27AABCU9603R1ZM' : ''}
+                  placeholder={getCurrencyTaxProfile(defaultCurrency).isIndiaGst ? '27AABCU9603R1ZN' : ''}
                   className="text-xs tabular-nums"
                 />
+                <GstinMessage check={sellerGstin} />
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
@@ -973,9 +991,13 @@ export default function TenantSettingsPage() {
                 {getCurrencyTaxProfile(defaultCurrency).isIndiaGst ? (
                   <select
                     value={sellerGstState}
-                    onChange={(e) => setSellerGstState(e.target.value)}
+                    onChange={(e) => {
+                      setSellerGstState(e.target.value);
+                      setSellerCountry(countryForState(e.target.value, sellerCountry));
+                    }}
                     className="w-full h-10 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 px-2.5 text-xs"
                   >
+                    <option value="">Select state</option>
                     {INDIAN_STATES.map((st) => (
                       <option key={st.code} value={st.label}>
                         {st.label}

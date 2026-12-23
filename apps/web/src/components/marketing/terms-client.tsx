@@ -25,7 +25,7 @@ export default function TermsClient() {
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">1. Acceptance of Terms</h2>
           <p>
-            By accessing or using {siteConfig.brandName} (operated by {siteConfig.legalEntityName}, {siteConfig.address}), you agree to these Terms of Service, our <Link href="/privacy" className="text-primary underline">Privacy Policy</Link>, <Link href="/acceptable-use" className="text-primary underline">Acceptable Use Policy</Link>, and <Link href="/refund-policy" className="text-primary underline">Refund Policy</Link>. If you do not agree, discontinue using the platform.
+            By accessing or using {siteConfig.brandName} (operated by {[siteConfig.legalEntityName, siteConfig.address].filter(Boolean).join(', ')}), you agree to these Terms of Service, our <Link href="/privacy" className="text-primary underline">Privacy Policy</Link>, <Link href="/acceptable-use" className="text-primary underline">Acceptable Use Policy</Link>, and <Link href="/refund-policy" className="text-primary underline">Refund Policy</Link>. If you do not agree, discontinue using the platform.
           </p>
         </section>
 

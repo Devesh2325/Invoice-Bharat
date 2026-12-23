@@ -17,7 +17,10 @@ import {
   computeEffectiveInvoiceStatus,
   formatInvoiceStatusLabel,
   APP_CONFIG,
+  hasPayments,
+  PaidDocumentError,
 } from '@invoice/core';
+import { toast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -78,9 +81,13 @@ export default function DocumentHistoryPage() {
     });
   }, [documents, search, typeFilter, statusFilter]);
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (doc: DocumentModel) => {
+    if (hasPayments(doc)) {
+      toast({ title: 'Invoice not deleted', description: new PaidDocumentError().message, variant: 'destructive' });
+      return;
+    }
     if (confirm('Are you sure you want to delete this invoice from device storage?')) {
-      await deleteDocument(id);
+      await deleteDocument(doc.id);
       await refreshDocuments();
     }
   };
@@ -323,7 +330,7 @@ export default function DocumentHistoryPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleDelete(doc.id)}
+                        onClick={() => handleDelete(doc)}
                         className="h-8 px-2.5 text-sm text-red-600 hover:text-red-700"
                         title="Delete"
                       >

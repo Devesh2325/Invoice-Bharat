@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { TeamApi } from '@invoice/api';
+import { PLANS } from '@invoice/core';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -93,9 +94,9 @@ export const PlanBadge: React.FC = () => {
         icon: ShieldCheck,
         color: '#64748B',
         perks: [
-          'Up to 500 Invoices & Documents / month',
+          'Unlimited Invoices & Documents',
           'Multi-Currency & Instant Scannable UPI QR',
-          '5 Team Member Seats Included',
+          `${PLANS.pro.maxMembers} Team Member Seats Included`,
           'Automated Payment Reminders & Webhooks',
         ],
       };

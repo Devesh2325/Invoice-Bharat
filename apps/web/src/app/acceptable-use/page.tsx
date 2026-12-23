@@ -104,11 +104,6 @@ export default function AcceptableUsePage() {
               </a>
             )}
           </div>
-          {!hasRealEmail && (
-            <p className="text-xs text-muted-foreground">
-              Abuse email contact: {siteConfig.supportEmail}
-            </p>
-          )}
         </section>
       </main>
 

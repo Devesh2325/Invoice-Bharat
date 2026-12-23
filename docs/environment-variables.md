@@ -6,7 +6,7 @@
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL | Optional | `https://your-project.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public Supabase anonymous API key | Optional | `eyJhbG...` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role key for administrative functions (never exposed to client) | Optional | `eyJhbG...` |
-| `RESEND_API_KEY` | API key for Resend transactional email service | Optional | `re_123456...` |
+| `RESEND_API_KEY` | API key for Resend, which sends password reset emails | Needed for "Forgot password" | `re_123456...` |
 | `EMAIL_FROM_ADDRESS` | Verified sending address for transactional emails | Optional | `invoices@yourdomain.com` |
 | `SUPER_ADMIN_EMAIL` | Super admin sign-in email (server only) | Required for admin | `admin@yourdomain.com` |
 | `SUPER_ADMIN_PASSWORD` | Super admin password (server only) | Required for admin | Long, unique value |

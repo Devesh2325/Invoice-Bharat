@@ -10,6 +10,7 @@ export declare const DEFAULT_NUMBERING_RULES: Record<DocumentType, NumberingRule
 /**
  * Formats a document number according to rule, sequence number, and optional date.
  * E.g., rule prefix "INV", includeYear true, padLength 5, sequence 42 -> "INV-2026-00042"
+ * A prefix that already ends in a year, such as "WF-2026", keeps a single, current year.
  */
 export declare function formatDocumentNumber(rule: NumberingRule, sequence: number, date?: Date): string;
 /**

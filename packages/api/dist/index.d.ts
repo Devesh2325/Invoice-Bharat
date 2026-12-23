@@ -113,6 +113,7 @@ export declare const TenantApi: {
     }>;
     getDocuments(tenantId: string): Promise<DocumentModel[]>;
     getDocumentById(tenantId: string, docId: string): Promise<DocumentModel | null>;
+    /** Throws PaidDocumentError when money has been received, because that record must be kept. */
     deleteDocument(tenantId: string, docId: string): Promise<boolean>;
     saveDocument(tenantId: string, doc: DocumentModel): Promise<DocumentModel>;
     updateDocumentStatus(tenantId: string, docId: string, newStatus: DocumentStatus): Promise<DocumentModel | null>;
@@ -120,6 +121,13 @@ export declare const TenantApi: {
     getPartyById(tenantId: string, partyId: string): Promise<Party | null>;
     deleteParty(tenantId: string, partyId: string): Promise<boolean>;
     saveParty(tenantId: string, party: Party): Promise<Party>;
+    /** Adds the document's customer to the customer list, unless it's there already. */
+    saveCustomerFromDocument(tenantId: string, doc: DocumentModel): Promise<Party | null>;
+    /**
+     * Adds customers from invoices saved before invoices did this themselves. Runs once per workspace,
+     * so a customer who is deleted later stays deleted.
+     */
+    addMissingCustomers(tenantId: string): Promise<void>;
     importPartiesBatch(tenantId: string, incomingParties: Party[], duplicateStrategy?: "skip" | "update" | "import"): Promise<{
         importedCount: number;
         updatedCount: number;
@@ -135,12 +143,15 @@ export declare const TenantApi: {
         reference?: string;
         reason?: string;
     }): Promise<StockMovement | null>;
-    deductStockForInvoice(tenantId: string, doc: DocumentModel): Promise<void>;
+    /** Takes a sold document's items off stock, counting only what changed since they were last taken off. */
+    updateStockForDocument(tenantId: string, doc: DocumentModel, deductedItems: DocumentModel["items"] | undefined, products: ProductCatalogItem[]): Promise<void>;
     getLowStockProducts(tenantId: string): Promise<ProductCatalogItem[]>;
     getBrandSettings(tenantId: string): Promise<TenantBrandSettings>;
     updateBrandSettings(tenantId: string, settings: Partial<TenantBrandSettings>): Promise<TenantBrandSettings>;
     uploadAsset(file: File): Promise<string | null>;
     recordPayment(tenantId: string, docId: string, amount: number, method: PaymentMethod, reference?: string, notes?: string, paymentDate?: string): Promise<DocumentModel | null>;
+    /** Removes a payment that was recorded by mistake, such as one entered twice. The audit trail keeps a note of it. */
+    removePayment(tenantId: string, docId: string, paymentId: string): Promise<DocumentModel | null>;
     recordRefund(tenantId: string, docId: string, amount: number, method: PaymentMethod, reason?: string, reference?: string, notes?: string, refundDate?: string): Promise<DocumentModel | null>;
     getAuditLogs(tenantId: string): Promise<(AuditHistoryEntry & {
         docNumber: string;

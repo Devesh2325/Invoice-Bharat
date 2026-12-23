@@ -2,14 +2,18 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { TenantApi } from '@invoice/api';
 import {
   DocumentModel,
   formatCurrency,
   PaymentMethod,
+  PaymentRecord,
   computeEffectiveInvoiceStatus,
   formatInvoiceStatusLabel,
+  hasPayments,
 } from '@invoice/core';
 import { DocumentPreview } from '@/components/document/document-preview';
 import { Card, CardContent } from '@/components/ui/card';
@@ -30,14 +34,24 @@ import {
   History,
   Undo2,
   Ban,
-  Copy,
+  FileMinus,
   Trash2,
 } from 'lucide-react';
 import { exportDocumentToPdf, triggerPrint } from '@/lib/pdf/export-pdf';
 import { deleteDocument } from '@/lib/storage/indexed-db';
+import { checkDocumentIsReady, confirmPaymentReference } from '@/lib/document/document-checks';
+import { createCreditNote } from '@/lib/document/credit-note';
+import { removePayment } from '@/lib/document/remove-payment';
+import { useEscapeKey } from '@/lib/hooks/use-escape-key';
 import { toast } from '@/components/ui/use-toast';
 
+const ShareInvoiceModal = dynamic(
+  () => import('@/components/modals/share-invoice-modal').then((mod) => mod.ShareInvoiceModal),
+  { ssr: false }
+);
+
 export default function TenantInvoicesPage() {
+  const router = useRouter();
   const { activeTenant, tenantCurrency } = useTenant();
   const [documents, setDocuments] = useState<DocumentModel[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +85,11 @@ export default function TenantInvoicesPage() {
 
   // Share Modal State
   const [selectedDocForShare, setSelectedDocForShare] = useState<DocumentModel | null>(null);
+
+  useEscapeKey(Boolean(previewDoc), () => setPreviewDoc(null));
+  useEscapeKey(Boolean(selectedDocForPayment), () => setSelectedDocForPayment(null));
+  useEscapeKey(Boolean(selectedDocForRefund), () => setSelectedDocForRefund(null));
+  useEscapeKey(Boolean(selectedDocForHistory), () => setSelectedDocForHistory(null));
 
   const loadDocuments = async () => {
     if (!activeTenant) return;
@@ -128,6 +147,7 @@ export default function TenantInvoicesPage() {
   const handleRecordPaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeTenant || !selectedDocForPayment || paymentAmount <= 0) return;
+    if (!confirmPaymentReference(documents, paymentRef)) return;
 
     await TenantApi.recordPayment(
       activeTenant.id,
@@ -169,11 +189,38 @@ export default function TenantInvoicesPage() {
     await loadDocuments();
   };
 
+  const handleRemovePayment = async (doc: DocumentModel, payment: PaymentRecord) => {
+    if (!activeTenant) return;
+    const updated = await removePayment(activeTenant.id, doc, payment);
+    if (!updated) return;
+    setSelectedDocForHistory(updated);
+    await loadDocuments();
+  };
+
   const handleCancelInvoice = async (doc: DocumentModel) => {
     if (!activeTenant) return;
-    if (!window.confirm(`Cancel invoice #${doc.documentNumber}?`)) return;
+    const question = hasPayments(doc)
+      ? `Cancel invoice #${doc.documentNumber}? Its payments stay on record. If you return the money, record a refund too.`
+      : `Cancel invoice #${doc.documentNumber}?`;
+    if (!window.confirm(question)) return;
     await TenantApi.updateDocumentStatus(activeTenant.id, doc.id, 'cancelled');
     await loadDocuments();
+  };
+
+  const handleCreateCreditNote = async (doc: DocumentModel) => {
+    if (!activeTenant) return;
+    if (!window.confirm(`Create a credit note for invoice #${doc.documentNumber}? You can change the items and amounts before sending it.`)) return;
+    try {
+      const creditNote = createCreditNote(doc, documents);
+      await TenantApi.saveDocument(activeTenant.id, creditNote);
+      router.push(`/edit/${creditNote.id}`);
+    } catch (err: any) {
+      toast({
+        title: 'Credit note not created',
+        description: err?.message || 'Please try again.',
+        variant: 'destructive',
+      });
+    }
   };
 
   const handleDeleteInvoice = async (doc: DocumentModel) => {
@@ -181,18 +228,23 @@ export default function TenantInvoicesPage() {
       return;
     }
     try {
-      await deleteDocument(doc.id);
+      // The workspace refuses to delete a paid invoice, so ask it before removing this device's copy.
       if (activeTenant?.id) {
         await TenantApi.deleteDocument(activeTenant.id, doc.id);
       }
+      await deleteDocument(doc.id);
       setDocuments((prev) => prev.filter((d) => d.id !== doc.id));
       toast({
         title: 'Invoice Deleted',
         description: `Invoice #${doc.documentNumber} has been permanently deleted.`,
       });
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to delete invoice:', err);
-      alert('Failed to delete invoice.');
+      toast({
+        title: 'Invoice not deleted',
+        description: err?.message || 'Please try again.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -200,6 +252,7 @@ export default function TenantInvoicesPage() {
     return documents.filter(
       (doc) =>
         (doc.status === 'draft' || !doc.status) &&
+        !hasPayments(doc) &&
         (doc.summary?.grandTotal === 0 || !doc.items || doc.items.length === 0 || !doc.items.some((i) => i.unitPrice > 0))
     );
   }, [documents]);
@@ -216,10 +269,10 @@ export default function TenantInvoicesPage() {
     try {
       setLoading(true);
       for (const draft of emptyDrafts) {
-        await deleteDocument(draft.id);
         if (activeTenant?.id) {
           await TenantApi.deleteDocument(activeTenant.id, draft.id);
         }
+        await deleteDocument(draft.id);
       }
       await loadDocuments();
       toast({
@@ -403,7 +456,7 @@ export default function TenantInvoicesPage() {
                               Due: {doc.dueDate || 'On Receipt'}
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-right font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                          <td className="py-3.5 px-4 text-right font-semibold whitespace-nowrap text-slate-900 dark:text-slate-100 tabular-nums">
                             <div>{formatCurrency(doc.summary.grandTotal, docCurr)}</div>
                             {doc.summary.roundOffAmount !== undefined &&
                               doc.summary.roundOffAmount !== 0 && (
@@ -415,15 +468,15 @@ export default function TenantInvoicesPage() {
                                 </div>
                               )}
                           </td>
-                          <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
                             {formatCurrency(doc.summary.amountPaid || 0, docCurr)}
                           </td>
-                          <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-rose-600 dark:text-rose-400">
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums font-semibold text-rose-600 dark:text-rose-400">
                             {(doc.summary.refundedAmount || 0) > 0
                               ? formatCurrency(doc.summary.refundedAmount || 0, docCurr)
                               : '—'}
                           </td>
-                          <td className="py-3.5 px-4 text-right tabular-nums font-bold">
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums font-bold">
                             {doc.summary.balanceDue > 0 ? (
                               <span className="text-amber-600 dark:text-amber-400">
                                 {formatCurrency(doc.summary.balanceDue, docCurr)}
@@ -454,7 +507,7 @@ export default function TenantInvoicesPage() {
                               </Button>
 
                               {/* Record Payment */}
-                              {doc.summary.balanceDue > 0 && effStatus !== 'cancelled' && (
+                              {doc.summary.balanceDue > 0 && effStatus !== 'cancelled' && doc.type !== 'credit_note' && (
                                 <Button
                                   size="sm"
                                   variant="outline"
@@ -500,7 +553,9 @@ export default function TenantInvoicesPage() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => setSelectedDocForShare(doc)}
+                                onClick={() => {
+                                  if (checkDocumentIsReady(doc)) setSelectedDocForShare({ ...doc, tenantId: activeTenant?.id });
+                                }}
                                 className="h-7 w-7 p-0 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                 title="Send or Share Invoice"
                               >
@@ -531,8 +586,21 @@ export default function TenantInvoicesPage() {
                                 </Button>
                               </Link>
 
+                              {/* Credit Note */}
+                              {doc.type === 'invoice' && effStatus !== 'draft' && effStatus !== 'cancelled' && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleCreateCreditNote(doc)}
+                                  className="h-7 w-7 p-0 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                  title="Create Credit Note"
+                                >
+                                  <FileMinus className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+
                               {/* Cancel Invoice */}
-                              {effStatus !== 'cancelled' && effStatus !== 'paid' && (
+                              {effStatus !== 'cancelled' && (
                                 <Button
                                   variant="ghost"
                                   size="sm"
@@ -544,16 +612,18 @@ export default function TenantInvoicesPage() {
                                 </Button>
                               )}
 
-                              {/* Delete Invoice */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteInvoice(doc)}
-                                className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
-                                title="Delete Invoice permanently"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+                              {/* Delete Invoice. One with payments has to stay on record, so it can only be cancelled or credited. */}
+                              {!hasPayments(doc) && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteInvoice(doc)}
+                                  className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
+                                  title="Delete Invoice permanently"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -584,7 +654,9 @@ export default function TenantInvoicesPage() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={triggerPrint}
+                    onClick={() => {
+                      if (checkDocumentIsReady(previewDoc)) triggerPrint();
+                    }}
                     className="h-8 text-xs font-semibold"
                   >
                     <Printer className="h-3.5 w-3.5 mr-1" /> Print Invoice
@@ -593,6 +665,7 @@ export default function TenantInvoicesPage() {
                     size="sm"
                     disabled={isExportingPdf}
                     onClick={async () => {
+                      if (!checkDocumentIsReady(previewDoc)) return;
                       setIsExportingPdf(true);
                       try {
                         await exportDocumentToPdf(
@@ -994,8 +1067,8 @@ export default function TenantInvoicesPage() {
                     </div>
                   ) : (
                     <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg">
-                      {selectedDocForHistory.payments.map((p) => (
-                        <div key={p.id} className="p-3 flex justify-between items-center">
+                      {selectedDocForHistory.payments.map((p, index) => (
+                        <div key={`${p.id}-${index}`} className="p-3 flex justify-between items-center gap-3">
                           <div>
                             <div className="font-bold text-slate-900 dark:text-slate-100 capitalize">
                               {p.paymentMethod.replace('_', ' ')} • {p.paymentDate}
@@ -1005,9 +1078,21 @@ export default function TenantInvoicesPage() {
                               {p.notes ? `• ${p.notes}` : ''}
                             </div>
                           </div>
-                          <span className="tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
-                            +{formatCurrency(p.amount, selectedDocForHistory.currency)}
-                          </span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
+                              +{formatCurrency(p.amount, selectedDocForHistory.currency)}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Remove payment"
+                              aria-label="Remove payment"
+                              onClick={() => handleRemovePayment(selectedDocForHistory, p)}
+                              className="h-8 w-8 p-0 text-slate-400 hover:text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1064,73 +1149,13 @@ export default function TenantInvoicesPage() {
 
         {/* MODAL 5: SEND OR SHARE INVOICE */}
         {selectedDocForShare && (
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-            <Card className="w-full max-w-md bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xl">
-              <div className="p-6 space-y-4">
-                <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
-                  <h3 className="font-bold text-base text-slate-900 dark:text-slate-100">
-                    Share Invoice #{selectedDocForShare.documentNumber}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDocForShare(null)}
-                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold"
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div className="text-xs space-y-3">
-                  <div>
-                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                      Customer Email
-                    </label>
-                    <Input defaultValue={selectedDocForShare.client.email || ''} />
-                  </div>
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 tabular-nums text-xs text-slate-800 dark:text-slate-200 space-y-1">
-                    <div>
-                      <strong>Invoice:</strong> {selectedDocForShare.documentNumber}
-                    </div>
-                    <div>
-                      <strong>Customer:</strong> {selectedDocForShare.client.name}
-                    </div>
-                    <div>
-                      <strong>Amount:</strong>{' '}
-                      {formatCurrency(
-                        selectedDocForShare.summary.grandTotal,
-                        selectedDocForShare.currency
-                      )}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(
-                        `${window.location.origin}/edit/${selectedDocForShare.id}`
-                      );
-                      alert('Invoice link copied!');
-                    }}
-                  >
-                    <Copy className="h-3.5 w-3.5 mr-1" /> Copy Link
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedDocForShare(null);
-                      alert(`Invoice #${selectedDocForShare.documentNumber} dispatched!`);
-                    }}
-                    className="bg-primary text-white"
-                  >
-                    Send Email
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          </div>
+          <ShareInvoiceModal
+            open
+            onOpenChange={(open) => {
+              if (!open) setSelectedDocForShare(null);
+            }}
+            document={selectedDocForShare}
+          />
         )}
       </div>
     </>

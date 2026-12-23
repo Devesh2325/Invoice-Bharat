@@ -1,4 +1,5 @@
-import type { WorkspaceConfig } from '@invoice/core';
+import { detectCurrency, type WorkspaceConfig } from '@invoice/core';
+import { markSettingsAsSynced } from './data-sync';
 
 /** Copies what the server knows about a workspace into the browser storage the app reads from. */
 
@@ -67,7 +68,8 @@ export function adoptWorkspace(workspace: WorkspaceConfig) {
   write('billcraft_registered_users', [...users, user]);
 
   const tenants = read<{ id: string }[]>('billcraft_custom_tenants', []);
-  if (!tenants.some((tenant) => tenant.id === workspace.id)) {
+  const isNewHere = !tenants.some((tenant) => tenant.id === workspace.id);
+  if (isNewHere) {
     write('billcraft_custom_tenants', [
       {
         id: workspace.id,
@@ -75,7 +77,8 @@ export function adoptWorkspace(workspace: WorkspaceConfig) {
         slug: workspace.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         ownerUserId: email,
         role: 'owner',
-        currency: 'USD',
+        // Only until the saved settings arrive from the server.
+        currency: detectCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language),
         plan: workspace.plan,
         isWhiteLabel: workspace.isWhiteLabel,
       },
@@ -85,6 +88,7 @@ export function adoptWorkspace(workspace: WorkspaceConfig) {
 
   window.localStorage.removeItem(`billcraft_workspace_synced_${workspace.id}`);
   applyWorkspaceConfig(workspace);
+  if (isNewHere) markSettingsAsSynced(workspace.id);
 
   write('billcraft_current_user', user);
   window.localStorage.setItem('billcraft_current_user_id', userId);

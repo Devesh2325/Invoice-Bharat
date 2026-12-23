@@ -18,13 +18,14 @@ Everything in the codebase is rename-ready, SEO-hardened, legally disclosed with
   - `NEXT_PUBLIC_APP_URL=https://yourdomain.com`
   - `CANONICAL_REDIRECT=true` (keep `false` or unset in local `.env.local` and Vercel Preview environments).
 
-## 3. Fill Required Legal & Contact Details (`TODO_OWNER` Placeholders)
-Search `TODO_OWNER` across the repo or configure all four environment variables in Vercel Production:
+## 3. Fill Required Legal & Contact Details
+Set these environment variables in Vercel Production. Until you do, pages leave the detail out: the brand name stands in for the company name, and the contact form for the support email.
 - [ ] `NEXT_PUBLIC_LEGAL_ENTITY_NAME` — Registered company/proprietorship/LLP name (displayed in footer, Terms, Privacy, Refund, and Acceptable Use policies).
 - [ ] `NEXT_PUBLIC_SUPPORT_EMAIL` — Monitored support & abuse/grievance inbox (powers `/contact`, footer `mailto:`, and DPDP grievance disclosures).
 - [ ] `NEXT_PUBLIC_BUSINESS_ADDRESS` — Registered postal address for legal notices, `/privacy`, `/terms`, `/refund-policy`, `/acceptable-use`, and `/contact`.
 - [ ] **Social links**: Populate `SITE_CONFIG.social` (`x`, `linkedin`, `github`) in `packages/core/src/config/site.ts` once official brand accounts exist.
-- [ ] **Refund Policy cooling-off window**: Update the `TODO_OWNER` item in `apps/web/src/app/refund-policy/page.tsx` once payment gateway terms and statutory cooling-off rules are finalized with legal counsel.
+- [ ] **Refund Policy cooling-off window**: `apps/web/src/app/refund-policy/page.tsx` says requests for new subscriptions are reviewed one by one. Replace that with a fixed number of days once legal counsel has agreed one.
+- [ ] **Password reset email**: Verify your domain in [Resend](https://resend.com), then set `RESEND_API_KEY` and `EMAIL_FROM_ADDRESS` (for example `no-reply@yourdomain.com`). "Forgot password" needs both.
 
 ## 4. Search Engines & Indexing Verification
 - [ ] **Google Search Console**: Add your verified custom domain property (`sc-domain:yourdomain.com`), submit `https://yourdomain.com/sitemap.xml`, and inspect `/` plus `/create`, `/templates/in-gst`, `/blog`, and `/tools/gst-calculator`.

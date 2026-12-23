@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { siteConfig, isTodoPlaceholder } from '@/config/site';
+import { siteConfig } from '@/config/site';
+import { SupportContact } from '@/components/ui/support-contact';
 import { PublicHeader } from '@/components/layout/public-header';
 import { PublicFooter } from '@/components/layout/public-footer';
 import { JsonLd } from '@/components/seo/json-ld';
@@ -48,14 +49,7 @@ export default function RefundPolicyPage() {
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">2. Subscription Cancellations</h2>
           <p>
-            You may request cancellation or plan downgrade at any time before your next billing renewal date by reaching out via our <Link href="/contact" className="text-primary underline">Contact page</Link> or emailing{' '}
-            {isTodoPlaceholder(siteConfig.supportEmail) ? (
-              <span>{siteConfig.supportEmail}</span>
-            ) : (
-              <a href={`mailto:${siteConfig.supportEmail}`} className="text-primary underline">
-                {siteConfig.supportEmail}
-              </a>
-            )}. Paid features remain active through the end of the current paid period unless terminated earlier for policy violations.
+            You may request cancellation or plan downgrade at any time before your next billing renewal date by writing to us through <SupportContact />. Paid features remain active through the end of the current paid period unless terminated earlier for policy violations.
           </p>
         </section>
 
@@ -66,7 +60,7 @@ export default function RefundPolicyPage() {
               <strong className="text-foreground">Duplicate charges or billing errors:</strong> Verified duplicate transactions or technical over-charges are eligible for a full refund back to the original payment method.
             </li>
             <li>
-              <strong className="text-foreground">Newly activated paid subscriptions:</strong> TODO_OWNER — Confirm statutory cooling-off window and gateway settlement policy (for example, 7-day / 14-day review for unused paid workspace seats) with legal counsel before enabling automated checkout.
+              <strong className="text-foreground">Newly activated paid subscriptions:</strong> We review each request individually. Any refund or cooling-off right you have by law still applies.
             </li>
             <li>
               <strong className="text-foreground">Policy-violating accounts:</strong> Accounts terminated for generating fraudulent documents under our <Link href="/acceptable-use" className="text-primary underline">Acceptable Use Policy</Link> are not eligible for refunds.
@@ -77,18 +71,10 @@ export default function RefundPolicyPage() {
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">4. How to Request a Refund</h2>
           <p>
-            Send your workspace email address, payment reference/date, and reason to{' '}
-            {isTodoPlaceholder(siteConfig.supportEmail) ? (
-              <span>{siteConfig.supportEmail}</span>
-            ) : (
-              <a href={`mailto:${siteConfig.supportEmail}`} className="text-primary underline">
-                {siteConfig.supportEmail}
-              </a>
-            )}{' '}
-            or submit a ticket through our <Link href="/contact" className="text-primary underline">Contact form</Link>.
+            Send your workspace email address, payment reference/date, and reason through <SupportContact />.
           </p>
           <p className="text-xs text-muted-foreground">
-            Operator: {siteConfig.legalEntityName} &bull; {siteConfig.address}
+            Operator: {[siteConfig.legalEntityName, siteConfig.address].filter(Boolean).join(' • ')}
           </p>
         </section>
 

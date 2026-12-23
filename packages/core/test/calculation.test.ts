@@ -407,8 +407,9 @@ describe('calculating a saved document again', () => {
     expect(again.summary.grandTotal).toBe(125);
   });
 
-  it('finds payments in the summary, or in the payment records when the summary has none', () => {
+  it('takes payments from the entries, and from the summary only when there are none', () => {
     expect(getRecordedAmounts({ summary: { amountPaid: 40, refundedAmount: 5 } })).toEqual({ amountPaid: 40, refundedAmount: 5 });
+    expect(getRecordedAmounts({ summary: { amountPaid: 999 }, payments: [{ amount: 40 }] }).amountPaid).toBe(40);
     expect(getRecordedAmounts({ summary: { amountPaid: 0 }, payments: [{ amount: 0.1 }, { amount: 0.2 }], refunds: [{ amount: 0.1 }] })).toEqual({
       amountPaid: 0.3,
       refundedAmount: 0.1,
