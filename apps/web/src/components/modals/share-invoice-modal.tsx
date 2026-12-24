@@ -1,16 +1,17 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   DocumentModel,
   formatCurrency,
 } from '@invoice/core';
-import { getSiteUrl, siteConfig } from '@/config/site';
+import { getSiteUrl } from '@/config/site';
 import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { syncWorkspaceData } from '@/lib/platform/data-sync';
+import { buildShareMessages } from '@/lib/document/share-message';
 import {
   Share2,
   Mail,
@@ -32,18 +33,7 @@ interface ShareInvoiceModalProps {
   onPrint?: () => void;
 }
 
-export function generatePublicShareToken(tenantId: string, docId: string): string {
-  try {
-    const raw = `${tenantId}:${docId}`;
-    if (typeof window !== 'undefined' && window.btoa) {
-      return window.btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-    return Buffer.from(raw).toString('base64url');
-  } catch {
-    return `${tenantId}_${docId}`;
-  }
-}
-
+/** Reads links made before links were signed. New links come from the server. */
 export function decodePublicShareToken(token: string): { tenantId: string; docId: string } | null {
   try {
     let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
@@ -74,113 +64,72 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
   onPrint,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [link, setLink] = useState<string | null>(null);
+  const [linkStatus, setLinkStatus] = useState<'none' | 'creating' | 'failed'>('none');
+  const latestRequest = useRef(0);
 
-  const tenantId = document.tenantId || 'default';
   const docId = document.id;
   const docNumber = document.documentNumber;
   const clientName = document.client?.name || 'Customer';
-  const clientEmail = document.client?.email || '';
-  const clientPhone = document.client?.phone || '';
-  const senderName = document.sender?.name || siteConfig.brandName;
-  const grandTotal = document.summary?.grandTotal || 0;
-  const currency = document.currency || 'INR';
-  const dueDate = document.dueDate || 'On Receipt';
+  const { subject, text, textWithLink, emailBody } = buildShareMessages(document, link || '');
 
-  // A signed link works on the customer's own device. Without a server copy, the older link is all there is.
-  const [signedToken, setSignedToken] = useState<string | null>(null);
-  const [preparing, setPreparing] = useState(true);
+  // Each time this opens it starts without a link, because the document may have changed.
   useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    setSignedToken(null);
-    setPreparing(true);
-    (async () => {
-      try {
-        if (document.tenantId && document.tenantId !== 'default' && document.tenantId !== 'guest') {
-          await syncWorkspaceData(document.tenantId as string);
-          const res = await fetch(`/api/workspaces/${encodeURIComponent(document.tenantId as string)}/share`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ documentId: docId }),
-          });
-          if (res.ok && !cancelled) setSignedToken((await res.json()).token);
-        } else {
-          // Anonymous / guest invoice: sync to guest cloud share endpoint
-          const res = await fetch('/api/share/guest', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ document }),
-          });
-          if (res.ok && !cancelled) {
-            const data = await res.json();
-            if (data.token) setSignedToken(data.token);
-          }
-        }
-      } catch {}
-      if (!cancelled) setPreparing(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [open, document.tenantId, docId, document]);
+    latestRequest.current++;
+    setLink(null);
+    setLinkStatus('none');
+    setCopied(false);
+  }, [open, docId]);
 
-  const shareToken = useMemo(() => {
-    return signedToken || generatePublicShareToken(tenantId, docId);
-  }, [signedToken, tenantId, docId]);
-
-  const publicShareUrl = useMemo(() => {
-    return `${getSiteUrl()}/share/${shareToken}`;
-  }, [shareToken]);
-
-  const shareMessage = `Hello ${clientName}, please find your invoice #${docNumber} for ${formatCurrency(
-    grandTotal,
-    currency
-  )} from ${senderName}. Due date: ${dueDate}. View and pay online here: ${publicShareUrl}`;
-
-  const emailSubject = `Invoice #${docNumber} from ${senderName}`;
-  const emailBody = `Dear ${clientName},\n\nPlease find attached invoice #${docNumber} for ${formatCurrency(
-    grandTotal,
-    currency
-  )}.\n\nDue Date: ${dueDate}\nView and pay online: ${publicShareUrl}\n\nThank you for your business!\n${senderName}`;
-
+  /** Nothing leaves this device until the user presses the button that calls this. */
+  const createLink = async () => {
+    const request = ++latestRequest.current;
+    setLinkStatus('creating');
+    let token: string | undefined;
+    try {
+      const { tenantId } = document;
+      const hasWorkspace = tenantId && tenantId !== 'default' && tenantId !== 'guest';
+      if (hasWorkspace) await syncWorkspaceData(tenantId);
+      const res = await fetch(hasWorkspace ? `/api/workspaces/${encodeURIComponent(tenantId)}/share` : '/api/share/guest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(hasWorkspace ? { documentId: docId } : { document }),
+      });
+      if (res.ok) token = (await res.json()).token;
+    } catch {}
+    if (latestRequest.current !== request) return;
+    setLink(token ? `${getSiteUrl()}/share/${token}` : null);
+    setLinkStatus(token ? 'none' : 'failed');
+  };
   const handleCopyLink = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(publicShareUrl);
-      trackAnalyticsEvent('share_click', { channel: 'copy_link' });
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    if (!link || !navigator.clipboard) return;
+    navigator.clipboard.writeText(link);
+    trackAnalyticsEvent('share_click', { channel: 'copy_link' });
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleNativeShare = async () => {
+    if (!link) return;
     trackAnalyticsEvent('share_click', { channel: 'native_share' });
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({
-          title: emailSubject,
-          text: shareMessage,
-          url: publicShareUrl,
-        });
-      } catch (err) {
-        // Share cancelled or unsupported
-      }
-    } else {
-      handleCopyLink();
+    try {
+      await navigator.share({ title: subject, text, url: link });
+    } catch {
+      // Closing the share sheet also ends up here.
     }
   };
-
-  const cleanPhone = clientPhone.replace(/[^0-9]/g, '');
+  const cleanPhone = (document.client?.phone || '').replace(/[^0-9]/g, '');
   const whatsAppUrl = cleanPhone
-    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(shareMessage)}`
-    : `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
+    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(textWithLink)}`
+    : `https://wa.me/?text=${encodeURIComponent(textWithLink)}`;
 
   const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(
-    publicShareUrl
-  )}&text=${encodeURIComponent(shareMessage)}`;
+    link || ''
+  )}&text=${encodeURIComponent(text)}`;
 
-  const smsUrl = `sms:${cleanPhone}?body=${encodeURIComponent(shareMessage)}`;
-  const mailtoUrl = `mailto:${clientEmail}?subject=${encodeURIComponent(
-    emailSubject
+  const smsUrl = `sms:${cleanPhone}?body=${encodeURIComponent(textWithLink)}`;
+  const mailtoUrl = `mailto:${document.client?.email || ''}?subject=${encodeURIComponent(
+    subject
   )}&body=${encodeURIComponent(emailBody)}`;
 
   return (
@@ -194,34 +143,52 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
             </div>
             <div>
               <h3 className="font-semibold text-base text-foreground">
-                Share Invoice #{docNumber}
+                <span>Send or share</span> <bdi translate="no">{docNumber}</bdi>
               </h3>
-              <p className="text-xs text-muted-foreground">
-                Billed to {clientName} • {formatCurrency(grandTotal, currency)}
+              <p className="text-xs text-muted-foreground" translate="no">
+                {clientName} • {formatCurrency(document.summary?.grandTotal || 0, document.currency)}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Public Share Link Box */}
+        {!link ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Create a link your customer can open on any device, without signing in. Nothing is shared until you press the button.
+            </p>
+            {linkStatus === 'failed' && (
+              <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+                We could not create the link. Please try again, or send the PDF instead.
+              </p>
+            )}
+            <Button
+              onClick={createLink}
+              disabled={linkStatus === 'creating'}
+              className="w-full bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
+            >
+              <Globe className="h-4 w-4 me-2" />
+              {linkStatus === 'creating' ? 'Creating secure link...' : 'Create link'}
+            </Button>
+          </div>
+        ) : (
+        <>
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5 text-primary" />
-              Tokenized Public Link (Read-Only)
-            </span>
-            <span className="text-xs text-muted-foreground">Unguessable & Scoped</span>
+          <label htmlFor="share-link" className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+            <Globe className="h-3.5 w-3.5 text-primary" />
+            <span>Link for your customer (read-only)</span>
           </label>
           <div className="flex items-center gap-2">
             <Input
+              id="share-link"
               readOnly
-              value={preparing ? 'Creating secure link...' : publicShareUrl}
+              dir="ltr"
+              value={link}
               className="text-xs font-mono bg-muted/50 border-border select-all"
             />
             <Button
               size="sm"
               onClick={handleCopyLink}
-              disabled={preparing}
               className="shrink-0 text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-xs"
             >
               {copied ? (
@@ -235,21 +202,12 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
               )}
             </Button>
           </div>
-          {!preparing && !signedToken && (
-            <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">
-              We could not create a secure link, so this one only opens on this device. Send the PDF instead, or try again.
-            </p>
-          )}
         </div>
 
-        {/* Instant Dispatch Channels: these messages contain the link, so they wait for it */}
-        <div className={`space-y-2 ${preparing ? 'invisible' : ''}`}>
-          <div className="text-xs font-bold text-foreground text-xs">
-            Instant Send Channels
-          </div>
+        <div className="space-y-2">
+          <div className="text-xs font-bold text-foreground">Instant Send Channels</div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {/* WhatsApp */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">            {/* WhatsApp */}
             <a
               href={whatsAppUrl}
               target="_blank"
@@ -300,12 +258,13 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
           <Button
             variant="outline"
             onClick={handleNativeShare}
-            disabled={preparing}
             className="w-full text-xs font-bold border-border shadow-2xs"
           >
             <Share2 className="h-4 w-4 me-2 text-primary" />
             Share via Mobile Device Apps
           </Button>
+        )}
+        </>
         )}
 
         {/* Action Controls: PDF Download & Print */}

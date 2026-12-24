@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isTemplateAllowedForPlan, getCurrencyTaxProfile, CURRENCIES, TEMPLATE_CURRENCIES, templateForCurrency } from '@invoice/core';
+import { calculateDocument, isTemplateAllowedForPlan, getCurrencyTaxProfile, CURRENCIES, TEMPLATE_CURRENCIES, templateForCurrency } from '@invoice/core';
 import { getInvoiceTemplate, getTemplate, getTemplatesByCategory, INVOICE_TEMPLATES, mapCanonicalDocumentToTemplateInv, renderInvoice, TEMPLATES } from '../src/index';
 
 describe('Document Theme & Templates', () => {
@@ -101,6 +101,94 @@ describe('printed details', () => {
     const html = renderInvoice(inv, 'credit-note');
     expect(html).toContain('INV-7');
     expect(html).not.toContain('Due Date');
+  });
+
+  const priced = (options: object = {}, overrides: object = {}) =>
+    document({
+      ...calculateDocument({
+        currency: 'INR',
+        items: [{ description: 'Chair', quantity: 3, unitPrice: 100, taxRate: 18 }],
+        documentDiscountType: 'percentage',
+        documentDiscountValue: 10,
+        ...options,
+      }),
+      ...overrides,
+    });
+  const text = (doc: any) => renderInvoice(mapCanonicalDocumentToTemplateInv(doc), 'in-gst').replace(/<[^>]+>/g, '|');
+
+  it('takes the extra discount off the item rows, so they match the totals', () => {
+    const inv = mapCanonicalDocumentToTemplateInv(priced());
+    expect(inv.items[0].calculated).toMatchObject({ taxable: 270, tax: 48.6, total: 318.6 });
+    expect(text(priced())).not.toContain('₹354.00');
+  });
+
+  it('shows what is left to pay after the amount paid', () => {
+    const html = text(priced({ amountPaid: 50 }));
+    expect(html).not.toContain('Final payable amount');
+    const order = ['Total amount', '₹318.60', 'Amount paid', '-₹50.00', 'Balance due', '₹268.60'];
+    let from = html.indexOf('Total amount');
+    for (const part of order) {
+      const at = html.indexOf(part, from);
+      expect(at, part).toBeGreaterThanOrEqual(from);
+      from = at;
+    }
+    expect(text(priced())).toContain('Final payable amount');
+  });
+
+  it('shows a refund and what was kept after it', () => {
+    const html = text(priced({ amountPaid: 600, refundedAmount: 281.4 }));
+    expect(html).toMatch(/Refunded\|+₹281\.40/);
+    expect(html).toMatch(/Net paid\|+-₹318\.60/);
+    expect(text(priced({ amountPaid: 50 }))).not.toContain('Net paid');
+  });
+
+  it('prints as many decimals as the currency has', () => {
+    const inCurrency = (currency: string) =>
+      renderInvoice(
+        mapCanonicalDocumentToTemplateInv(
+          document({ currency, ...calculateDocument({ currency, items: [{ description: 'Pen', quantity: 1, unitPrice: 1.235, taxRate: 0 }] }) })
+        ),
+        getCurrencyTaxProfile(currency).defaultTemplateId
+      );
+    expect(inCurrency('KWD')).toContain('1.235');
+    expect(inCurrency('KWD')).not.toMatch(/1\.24\b/);
+  });
+
+  it('does not call an estimate a tax invoice', () => {
+    const html = text(document({ type: 'estimate', dueDate: '2026-02-01' }));
+    expect(html).toMatch(/Valid until/i);
+    expect(html).not.toMatch(/Tax Invoice Details|Original for recipient/i);
+    expect(text(document())).toMatch(/Original for recipient/i);
+  });
+
+  it('never prints a wrong UPI ID', () => {
+    const withUpi = (upiId: string) =>
+      mapCanonicalDocumentToTemplateInv(
+        document({ paymentConfig: { bankAccounts: [], upiId, display: { showBankDetails: true, showUpiId: true, showQrCode: true } } })
+      ).payment.vpa;
+    expect(withUpi('badupi')).toBeUndefined();
+    expect(withUpi('shop@hdfcbank')).toBe('shop@hdfcbank');
+  });
+
+  it('names the tax ID by country, not by its length', () => {
+    const labels = (currency: string, country: string) => {
+      const inv = mapCanonicalDocumentToTemplateInv(
+        document({
+          currency,
+          sender: { name: 'A', taxId: 'SHORT', address: { country } },
+          client: { name: 'B', taxId: '27AAPFU0939F1ZV', billingAddress: { country } },
+        })
+      );
+      return [inv.seller.taxIdLabel, inv.buyer.taxIdLabel];
+    };
+    expect(labels('INR', 'India')).toEqual(['GSTIN', 'GSTIN']);
+    expect(labels('JPY', 'Japan')).toEqual(['Invoice Reg. No.', 'Invoice Reg. No.']);
+  });
+
+  it('does not print sample words for details that are still empty', () => {
+    const html = text(document({ client: { name: '' }, items: [{ description: '', quantity: 1, unitPrice: 1 }] }));
+    expect(html).not.toContain('Client Name');
+    expect(html.match(/Item description/g)).toHaveLength(1);
   });
 
   it('never prints a hosting address on a free invoice', () => {

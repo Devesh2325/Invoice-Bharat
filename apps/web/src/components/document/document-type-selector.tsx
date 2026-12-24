@@ -266,7 +266,7 @@ export const DocumentTypeSelector: React.FC<DocumentTypeSelectorProps> = ({
               color: primaryColor,
             }}
           >
-            {currentOption.prefix}
+            <bdi dir="ltr">{currentOption.prefix}</bdi>
           </span>
         </span>
 
@@ -394,7 +394,7 @@ export const DocumentTypeSelector: React.FC<DocumentTypeSelectorProps> = ({
                                 color: isSelected ? primaryColor : undefined,
                               }}
                             >
-                              {opt.prefix}
+                              <bdi dir="ltr">{opt.prefix}</bdi>
                             </span>
                             {isSelected && (
                               <div

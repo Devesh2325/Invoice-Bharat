@@ -32,32 +32,28 @@ export function computeGstBreakdown({
   let totalTax = 0;
   let totalAmount = 0;
 
+  // CGST and SGST are each worked out at half the rate, so they are always the same amount.
+  const parts = supplyType === 'intra' ? 2 : 1;
+  const partOf = (exactTax: number) => round2(exactTax / parts);
+  let partTax = 0;
+
   if (mode === 'exclusive') {
     taxableValue = round2(safeAmount);
-    totalTax = round2((taxableValue * safeRate) / 100);
+    partTax = partOf((taxableValue * safeRate) / 100);
+    totalTax = round2(partTax * parts);
     totalAmount = round2(taxableValue + totalTax);
   } else {
     totalAmount = round2(safeAmount);
-    taxableValue = round2(totalAmount / (1 + safeRate / 100));
-    totalTax = round2(totalAmount - taxableValue);
-  }
-
-  let cgstAmount = 0;
-  let sgstAmount = 0;
-  let igstAmount = 0;
-
-  if (supplyType === 'intra') {
-    cgstAmount = round2(totalTax / 2);
-    sgstAmount = round2(totalTax - cgstAmount);
-  } else {
-    igstAmount = totalTax;
+    partTax = partOf((totalAmount * safeRate) / (100 + safeRate));
+    totalTax = round2(partTax * parts);
+    taxableValue = round2(totalAmount - totalTax);
   }
 
   return {
     taxableValue,
-    cgstAmount,
-    sgstAmount,
-    igstAmount,
+    cgstAmount: supplyType === 'intra' ? partTax : 0,
+    sgstAmount: supplyType === 'intra' ? partTax : 0,
+    igstAmount: supplyType === 'intra' ? 0 : partTax,
     totalTax,
     totalAmount,
   };
@@ -70,24 +66,6 @@ export interface InvoiceNumberFormatInput {
   padding: number;
   startSeq: number;
   count?: number;
-}
-
-export interface GstNumberValidation {
-  valid: boolean;
-  length: number;
-  within16Chars: boolean;
-  allowedCharsOnly: boolean;
-}
-
-export function validateGstInvoiceNumber(value: string): GstNumberValidation {
-  const within16Chars = value.length > 0 && value.length <= 16;
-  const allowedCharsOnly = /^[A-Za-z0-9/-]+$/.test(value);
-  return {
-    valid: within16Chars && allowedCharsOnly,
-    length: value.length,
-    within16Chars,
-    allowedCharsOnly,
-  };
 }
 
 export function generateInvoiceNumberSeries({

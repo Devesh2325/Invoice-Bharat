@@ -185,7 +185,7 @@
 
 /* Right-to-left languages. Layout classes use start and end, so they flip by themselves. */
 /* Menus and tabs from Radix are marked left-to-right, so they need turning round too. */
-html[dir="rtl"] [dir="ltr"] { direction: rtl; }
+html[dir="rtl"] [dir="ltr"]:not(bdi, input) { direction: rtl; }
 /* The invoice goes to the customer, so it keeps its own direction, like its language. */
 html[dir="rtl"] [translate="no"], html[dir="rtl"] [translate="no"] [dir="ltr"] { direction: ltr; }
 html[dir="rtl"] [translate="yes"] { direction: rtl; }

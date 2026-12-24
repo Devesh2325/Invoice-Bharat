@@ -13,6 +13,8 @@ import {
   PaymentRecord,
   computeEffectiveInvoiceStatus,
   formatInvoiceStatusLabel,
+  getPaymentAmountError,
+  getTaxIdLabel,
   hasPayments,
 } from '@invoice/core';
 import { DocumentPreview } from '@/components/document/document-preview';
@@ -144,9 +146,11 @@ export default function TenantInvoicesPage() {
     await loadDocuments();
   };
 
+  const paymentAmountError = selectedDocForPayment && getPaymentAmountError(selectedDocForPayment, paymentAmount);
+
   const handleRecordPaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeTenant || !selectedDocForPayment || paymentAmount <= 0) return;
+    if (!activeTenant || !selectedDocForPayment || paymentAmountError) return;
     if (!confirmPaymentReference(documents, paymentRef)) return;
 
     await TenantApi.recordPayment(
@@ -446,7 +450,7 @@ export default function TenantInvoicesPage() {
                             <div className="font-medium text-slate-800 dark:text-slate-200">{doc.client.name}</div>
                             {doc.client.taxId && (
                               <div className="text-xs tabular-nums text-slate-400 dark:text-slate-500">
-                                GSTIN: {doc.client.taxId}
+                                {getTaxIdLabel(docCurr, doc.client.billingAddress)}: {doc.client.taxId}
                               </div>
                             )}
                           </td>
@@ -757,13 +761,15 @@ export default function TenantInvoicesPage() {
                     <Input
                       type="number"
                       step="any"
-                      min="0.01"
-                      max={selectedDocForPayment.summary.balanceDue}
                       value={paymentAmount}
+                      aria-invalid={Boolean(paymentAmountError)}
                       onChange={(e) => setPaymentAmount(Number(e.target.value))}
                       required
                       className="bg-white dark:bg-slate-950 border-slate-300 dark:border-slate-800 text-slate-900 dark:text-slate-100"
                     />
+                    {paymentAmountError && (
+                      <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400" role="alert">{paymentAmountError}</p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">

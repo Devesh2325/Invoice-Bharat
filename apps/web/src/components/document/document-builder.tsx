@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   DocumentModel,
@@ -34,10 +34,17 @@ import {
   templateForCurrency,
   addPaymentRecord,
   countryForState,
+  dueDateForTerms,
+  findDocumentProblems,
+  findDuplicateNumber,
+  getPaymentAmountError,
+  getTermsDays,
+  termsForDueDate,
 } from '@invoice/core';
 import { TEMPLATES, TEMPLATE_DOCUMENT_TYPES, getTemplate, getTemplatesByCategory } from '@invoice/theme';
 import { TenantApi, AdminApi, ProductCatalogItem } from '@invoice/api';
 import { useTenant } from '@/lib/auth/tenant-context';
+import { useTranslation } from '@/lib/i18n/i18n-context';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { getAllDocuments, saveDocument } from '@/lib/storage/indexed-db';
 import { exportDocumentToPdf, triggerPrint } from '@/lib/pdf/export-pdf';
@@ -45,6 +52,7 @@ import { exportDocumentToCsv, exportDocumentToExcel, exportDocumentToPng } from 
 import { trackAnalyticsEvent } from '@/lib/analytics/tracker';
 import { checkClientExportRateLimit } from '@/lib/security/bot-protection';
 import { checkDocumentIsReady, confirmPaymentReference } from '@/lib/document/document-checks';
+import { CurrencyMemory, switchCurrencyFields } from '@/lib/document/currency-switch';
 import { useEscapeKey } from '@/lib/hooks/use-escape-key';
 import dynamic from 'next/dynamic';
 import { DocumentPreview } from './document-preview';
@@ -123,7 +131,6 @@ const THEME_COLOR_SWATCHES = [
 ];
 
 const LAST_SENDER_KEY = 'app_last_sender';
-const isIndianState = (state: string) => /^\d{2} - /.test(state);
 
 const DEFAULT_PAYMENT_CONFIG: DocumentPaymentConfig = {
   bankAccounts: [],
@@ -186,6 +193,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   onDocumentChange,
 }) => {
   const tenantContext = useTenant();
+  const { language } = useTranslation();
   const { activeTenant, brandSettings, tenantCurrency, user } = embed ? EMBED_TENANT : tenantContext;
   const tenantLoading = !embed && tenantContext.isLoading;
   const [generatorSettings, setGeneratorSettings] = useState<GeneratorFieldSettings>(() =>
@@ -240,12 +248,23 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [issueDate, setIssueDate] = useState<string>(
     initialDocument?.issueDate || new Date().toISOString().split('T')[0]
   );
-  const [dueDate, setDueDate] = useState<string>(
-    initialDocument?.dueDate ||
-      new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
-  );
   const initialCurrency = initialDocument?.currency || brandSettings?.currency || tenantCurrency || 'INR';
   const initialTaxProfile = useMemo(() => getCurrencyTaxProfile(initialCurrency), [initialCurrency]);
+  // The terms and the due date say the same thing, so changing one changes the other.
+  const [paymentTerms, setPaymentTerms] = useState<string>(
+    () =>
+      initialDocument?.paymentTerms ||
+      termsForDueDate(initialDocument?.issueDate, initialDocument?.dueDate) ||
+      brandSettings?.defaultTerms ||
+      initialTaxProfile.defaultTerms
+  );
+  const [dueDate, setDueDate] = useState<string>(
+    () => initialDocument?.dueDate || dueDateForTerms(paymentTerms, issueDate) || dueDateForTerms(initialTaxProfile.defaultTerms, issueDate) || ''
+  );
+  const applyPaymentTerms = (terms: string) => {
+    setPaymentTerms(terms);
+    setDueDate((current) => dueDateForTerms(terms, issueDate) ?? current);
+  };
 
   const [currency, setCurrency] = useState<string>(initialCurrency);
 
@@ -403,9 +422,6 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [notes, setNotes] = useState<string>(
     initialDocument?.notes || ''
   );
-  const [paymentTerms, setPaymentTerms] = useState<string>(
-    initialDocument?.paymentTerms || brandSettings?.defaultTerms || initialTaxProfile.defaultTerms
-  );
   const [paymentInstructions, setPaymentInstructions] = useState<string>(
     initialDocument?.paymentInstructions ||
       brandSettings?.defaultInstructions ||
@@ -441,12 +457,14 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     });
   };
 
+  const currencyMemory = useRef<CurrencyMemory>(new Map());
+
   const handleCurrencyChange = (newCurrency: string) => {
+    if (newCurrency === currency) return;
     setCurrency(newCurrency);
     const newProfile = getCurrencyTaxProfile(newCurrency);
     const prevProfile = getCurrencyTaxProfile(currency);
-    // A saved business keeps its own address when it bills in another currency.
-    const hasSavedAddress = Boolean(brandSettings?.street || brandSettings?.city);
+
 
     const nextTemplateId = templateForCurrency(templateId, newCurrency);
     if (nextTemplateId !== templateId) {
@@ -454,30 +472,43 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       setCustomPrimaryColor(undefined);
     }
     setDecimalPrecision(getCurrencyConfig(newCurrency).decimalPlaces);
-    if (paymentTerms === prevProfile.defaultTerms) setPaymentTerms(newProfile.defaultTerms);
+    if (paymentTerms === prevProfile.defaultTerms) applyPaymentTerms(newProfile.defaultTerms);
     // Rounding to whole rupees is common in India. Elsewhere it would remove the cents from the total.
     if (prevProfile.isIndiaGst !== newProfile.isIndiaGst && brandSettings?.enableRoundOff === undefined) {
       setEnableRoundOff(newProfile.isIndiaGst);
     }
 
+    const { fields, cleared } = switchCurrencyFields({
+      from: currency,
+      to: newCurrency,
+      memory: currencyMemory.current,
+      keepSender: Boolean(
+        senderStreet || senderCity || senderTaxId || brandSettings?.street || brandSettings?.city || brandSettings?.taxId || brandSettings?.gstState
+      ),
+      fields: {
+        sender: { state: senderState, country: senderCountry, taxId: senderTaxId },
+        client: { name: clientName, state: clientState, country: clientCountry, taxId: clientTaxId },
+        items: Object.fromEntries(items.map((it) => [it.id, { hsnCode: it.hsnCode || '', taxRate: Number(it.taxRate) || 0 }])),
+      },
+    });
+    const homeState = newProfile.isIndiaGst && fields.sender.country === 'India' ? brandSettings?.gstState : '';
+    setSenderState(fields.sender.state || homeState || '');
+    setSenderCountry(fields.sender.country);
+    setSenderTaxId(fields.sender.taxId);
+    setClientState(fields.client.state);
+    setClientCountry(fields.client.country);
+    setClientTaxId(fields.client.taxId);
+    setItems((prev) => prev.map((it) => ({ ...it, ...fields.items[it.id] })));
+    if (cleared) {
+      toast({
+        title: 'Tax details cleared',
+        description: `They were for ${currency}. Switch back to ${currency} to get them back.`,
+      });
+    }
+
     // If switching between Indian GST (INR) and International (GBP, USD, EUR, KWD, etc.)
     if (prevProfile.isIndiaGst && !newProfile.isIndiaGst) {
-      // Switching from INR to foreign currency:
-      if (!hasSavedAddress && (senderCountry.toLowerCase() === 'india' || !senderCountry || isIndianState(senderState))) {
-        setSenderCountry(newProfile.defaultCountry);
-        setSenderState(newProfile.defaultState);
-      }
-      if (clientCountry.toLowerCase() === 'india' || !clientCountry || isIndianState(clientState)) {
-        setClientCountry(newProfile.defaultCountry);
-        setClientState(newProfile.defaultState);
-      }
-      setItems((prev) =>
-        prev.map((it) => ({
-          ...it,
-          taxRate: it.taxRate === 18 ? newProfile.defaultTaxRate : it.taxRate,
-          hsnCode: '',
-        }))
-      );
+
       setPaymentConfig((prev) => ({
         ...prev,
         display: {
@@ -495,21 +526,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
         setPaymentInstructions('Bank transfer accepted. Please quote Invoice No. in payment remarks.');
       }
     } else if (!prevProfile.isIndiaGst && newProfile.isIndiaGst) {
-      // Switching from foreign currency to INR:
-      if (!hasSavedAddress && (!senderCountry || senderCountry === prevProfile.defaultCountry)) {
-        setSenderCountry('India');
-        setSenderState(brandSettings?.gstState || '');
-      }
-      if (!clientCountry || clientCountry === prevProfile.defaultCountry) {
-        setClientCountry('India');
-        setClientState('');
-      }
-      setItems((prev) =>
-        prev.map((it) => ({
-          ...it,
-          taxRate: it.taxRate === prevProfile.defaultTaxRate ? 18 : it.taxRate,
-        }))
-      );
+
       setPaymentConfig((prev) => ({
         ...prev,
         display: {
@@ -521,20 +538,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       }));
     } else if (!prevProfile.isIndiaGst && !newProfile.isIndiaGst) {
       // Switching between foreign currencies (e.g. USD <-> GBP <-> KWD)
-      if (!hasSavedAddress && (senderCountry === prevProfile.defaultCountry || !senderCountry)) {
-        setSenderCountry(newProfile.defaultCountry);
-        setSenderState(newProfile.defaultState);
-      }
-      if (clientCountry === prevProfile.defaultCountry || !clientCountry) {
-        setClientCountry(newProfile.defaultCountry);
-        setClientState(newProfile.defaultState);
-      }
-      setItems((prev) =>
-        prev.map((it) => ({
-          ...it,
-          taxRate: it.taxRate === prevProfile.defaultTaxRate ? newProfile.defaultTaxRate : it.taxRate,
-        }))
-      );
+
       setPaymentConfig((prev) => ({
         ...prev,
         bankAccounts: localizeSampleBanks(prev.bankAccounts, newProfile),
@@ -638,7 +642,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       const targetCurr = brandSettings.currency || activeTenant.currency || 'INR';
       const prof = getCurrencyTaxProfile(targetCurr);
       setCurrency(targetCurr);
-      setSenderName(brandSettings.businessName || activeTenant.name || 'Your Business Name');
+      setSenderName(brandSettings.businessName || activeTenant.name || '');
       if (brandSettings.email) setSenderEmail(brandSettings.email);
       if (brandSettings.phone) setSenderPhone(brandSettings.phone);
       if (brandSettings.taxId || activeTenant.taxId) {
@@ -662,7 +666,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
       if (brandSettings.roundingMode) setRoundingMode(brandSettings.roundingMode);
       setDecimalPrecision(brandSettings.decimalPrecision ?? getCurrencyConfig(targetCurr).decimalPlaces);
       if (brandSettings.paymentConfig) setPaymentConfig(brandSettings.paymentConfig);
-      if (brandSettings.defaultTerms) setPaymentTerms(brandSettings.defaultTerms);
+      if (brandSettings.defaultTerms) applyPaymentTerms(brandSettings.defaultTerms);
       if (brandSettings.defaultInstructions)
         setPaymentInstructions(brandSettings.defaultInstructions);
       if (brandSettings.signatoryName) setSignatoryName(brandSettings.signatoryName);
@@ -672,12 +676,18 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   }, [initialDocument, activeTenant, brandSettings, appliedTenantId]);
 
   // UI & Modal state
+  const isFirstView = useRef(true);
   // In an embed, the starting document is the host's prefill, not something already saved.
   const [isPersisted, setIsPersisted] = useState<boolean>(Boolean(initialDocument) && !embed);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>(
     Boolean(initialDocument) && !embed ? 'saved' : 'unsaved'
   );
   const [activeView, setActiveView] = useState<'editor' | 'preview'>('editor');
+  // The two views have different heights, so keeping the old scroll position lands somewhere random.
+  useLayoutEffect(() => {
+    if (!isFirstView.current) window.scrollTo(0, 0);
+    isFirstView.current = false;
+  }, [activeView]);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   // Modals for Payment Settings, Record Payment, Issue Refund, Payment History, Share
@@ -689,7 +699,21 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string>('');
 
-  useEscapeKey(paymentSettingsModalOpen, () => setPaymentSettingsModalOpen(false));
+  // Closing the payment settings puts back what was there when they opened. Bank accounts have their own Save button, so they stay.
+  const paymentConfigBeforeEdit = useRef<DocumentPaymentConfig | null>(null);
+  const openPaymentSettings = () => {
+    paymentConfigBeforeEdit.current = paymentConfig;
+    setPaymentSettingsModalOpen(true);
+  };
+  const discardPaymentSettings = () => {
+    const before = paymentConfigBeforeEdit.current;
+    if (before) {
+      setPaymentConfig(({ bankAccounts, selectedBankAccountIds }) => ({ ...before, bankAccounts, selectedBankAccountIds }));
+    }
+    setPaymentSettingsModalOpen(false);
+  };
+
+  useEscapeKey(paymentSettingsModalOpen, discardPaymentSettings);
   useEscapeKey(historyModalOpen, () => setHistoryModalOpen(false));
   useEscapeKey(refundModalOpen, () => setRefundModalOpen(false));
   useEscapeKey(recordPaymentModalOpen, () => setRecordPaymentModalOpen(false));
@@ -721,21 +745,31 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     }
   }, [initialDocument, embed, appliedTenantId, activeTenant?.plan]);
 
+  const loadSavedDocuments = () => (activeTenant?.id ? TenantApi.getDocuments(activeTenant.id) : getAllDocuments());
+  const nextFreeNumber = (docs: DocumentModel[]) => {
+    const sameType = docs.filter((d) => d.type === docType);
+    return getNextSequenceNumber(
+      sameType.map((d) => d.documentNumber),
+      {
+        ...DEFAULT_NUMBERING_RULES[docType],
+        nextNumber: sameType.length + 1,
+        ...(docType === 'invoice' && brandSettings?.invoicePrefix ? { prefix: brandSettings.invoicePrefix } : {}),
+      }
+    ).number;
+  };
+
   // New documents get the next free number for their type, not always 00001.
   useEffect(() => {
     if (initialDocument || embed) return;
+    // The number generator passes on the format someone designed there.
+    const designed = docType === 'invoice' && new URLSearchParams(window.location.search).get('number')?.trim().slice(0, 40);
+    if (designed) {
+      setDocNumber(designed);
+      return;
+    }
     let active = true;
     const loadNextNumber = async () => {
-      const docs = activeTenant?.id ? await TenantApi.getDocuments(activeTenant.id) : await getAllDocuments();
-      const sameType = docs.filter((d) => d.type === docType);
-      const { number } = getNextSequenceNumber(
-        sameType.map((d) => d.documentNumber),
-        {
-          ...DEFAULT_NUMBERING_RULES[docType],
-          nextNumber: sameType.length + 1,
-          ...(docType === 'invoice' && brandSettings?.invoicePrefix ? { prefix: brandSettings.invoicePrefix } : {}),
-        }
-      );
+      const number = nextFreeNumber(await loadSavedDocuments());
       if (active) setDocNumber(number);
     };
     loadNextNumber().catch((err) => console.error('Could not work out the next number:', err));
@@ -877,13 +911,16 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             invoiceNumber: docNumber,
           })
         : paymentConfig.qrCodeDataUrl) || undefined;
+    // A wrong UPI ID must never reach a customer.
+    const upiId = validateUpiId(paymentConfig.upiId).valid ? paymentConfig.upiId : '';
     return {
       ...paymentConfig,
+      upiId,
       qrCodeDataUrl,
       display: {
         ...paymentConfig.display,
         showBankDetails: paymentConfig.display.showBankDetails && paymentConfig.bankAccounts.length > 0,
-        showUpiId: paymentConfig.display.showUpiId && Boolean(paymentConfig.upiId),
+        showUpiId: paymentConfig.display.showUpiId && Boolean(upiId),
         showQrCode: paymentConfig.display.showQrCode && Boolean(qrCodeDataUrl),
       },
     };
@@ -1189,9 +1226,9 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     else if (field === 'referenceNumber') setReferenceNumber(value);
     else if (field === 'issueDate') {
       setIssueDate(value);
-      if (dueDate && value && dueDate < value) {
-        setDueDate(value);
-      }
+      const nextDueDate = dueDateForTerms(paymentTerms, value);
+      if (nextDueDate) setDueDate(nextDueDate);
+      else if (dueDate && value && dueDate < value) setDueDate(value);
     }
     else if (field === 'dueDate') {
       if (value && issueDate && value < issueDate) {
@@ -1203,11 +1240,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
         return;
       }
       setDueDate(value);
+      const nextTerms = getTermsDays(paymentTerms) !== null && termsForDueDate(issueDate, value);
+      if (nextTerms) setPaymentTerms(nextTerms);
     }
     else if (field === 'currency') handleCurrencyChange(value);
     else if (field === 'templateId') applyTemplate(value);
     else if (field === 'notes') setNotes(value);
-    else if (field === 'paymentTerms') setPaymentTerms(value);
+    else if (field === 'paymentTerms') applyPaymentTerms(value);
     else if (field === 'paymentInstructions') setPaymentInstructions(value);
     else if (field === 'signatoryName') setSignatoryName(value);
     else if (field === 'enableRoundOff') setEnableRoundOff(Boolean(value));
@@ -1219,12 +1258,49 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Wrong values are marked as they're typed. Empty fields are only marked once someone tries to finish the document.
+  const [showMissing, setShowMissing] = useState(false);
+  const [duplicate, setDuplicate] = useState<{ number: string; message: string } | null>(null);
+  const shownProblems = useMemo(() => {
+    const problems = findDocumentProblems(documentModel).filter((problem) => !problem.missing || showMissing);
+    return duplicate?.number === docNumber ? [...problems, { field: 'documentNumber', message: duplicate.message }] : problems;
+  }, [documentModel, showMissing, duplicate, docNumber]);
+
+  const showFieldToFix = () => {
+    setActiveView('editor');
+    setTimeout(() => {
+      const field = window.document.querySelector<HTMLElement>('main [aria-invalid="true"]');
+      field?.scrollIntoView({ block: 'center' });
+      field?.focus({ preventScroll: true });
+    }, 50);
+  };
+
+  const isReady = () => {
+    if (checkDocumentIsReady(documentModel)) return true;
+    setShowMissing(true);
+    showFieldToFix();
+    return false;
+  };
+
+  /** Two documents of the same type can't share a number, or their payments and tax returns get mixed up. */
+  const isNumberFree = async () => {
+    // A document already issued with a shared number can still be opened and saved.
+    if (embed || docNumber === initialDocument?.documentNumber) return true;
+    const savedDocs = await loadSavedDocuments().catch(() => []);
+    if (!findDuplicateNumber(documentModel, savedDocs)) return true;
+    const message = `This number is already used. The next free number is ${nextFreeNumber(savedDocs)}.`;
+    setDuplicate({ number: docNumber, message });
+    showFieldToFix();
+    toast({ title: 'Please change the document number', description: message, variant: 'destructive' });
+    return false;
+  };
+
   const handlePrint = () => {
-    if (checkDocumentIsReady(documentModel)) triggerPrint();
+    if (isReady()) triggerPrint();
   };
 
   const handleDownload = async (format: DownloadFormat) => {
-    if (!checkDocumentIsReady(documentModel)) return;
+    if (!isReady()) return;
     const rate = checkClientExportRateLimit();
     if (!rate.allowed) {
       toast({
@@ -1251,10 +1327,11 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     }
   };
 
+  // A draft can be unfinished, so only its number is checked.
   const handleSaveDraft = async () => {
+    setSaveStatus('saving');
+    if (!(await isNumberFree())) return setSaveStatus('unsaved');
     try {
-      setSaveStatus('saving');
-
       // Verify and sync authoritative calculations from backend
       try {
         const calcRes = await fetch('/api/calculate', {
@@ -1300,8 +1377,10 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const handleSaveInvoice = async () => {
+    if (saveStatus === 'saving' || !isReady()) return;
+    setSaveStatus('saving');
+    if (!(await isNumberFree())) return setSaveStatus('unsaved');
     try {
-      setSaveStatus('saving');
       const nextStatus: DocumentStatus = status === 'draft' ? 'pending' : status;
       setStatus(nextStatus);
       const nextEffectiveStatus = computeEffectiveInvoiceStatus({
@@ -1347,11 +1426,15 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
     }
   };
 
+  const payAmountError = getPaymentAmountError(documentModel, Number(payAmountInput));
+
   // Record Payment handler inside Builder
   const handleRecordPaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amt = Number(payAmountInput);
-    if (amt <= 0) return;
+    if (payAmountError) return;
+    // The payment saves the whole document, so it has to be complete first.
+    if (!isReady() || !(await isNumberFree())) return setRecordPaymentModalOpen(false);
     // This page's own payments may not be saved yet, so they take the place of the saved copy.
     const savedDocs = activeTenant?.id ? await TenantApi.getDocuments(activeTenant.id).catch(() => []) : [];
     if (!confirmPaymentReference([documentModel, ...savedDocs.filter((d) => d.id !== docId)], payRefInput)) return;
@@ -1482,6 +1565,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
   };
 
   const upiValidation = useMemo(() => validateUpiId(paymentConfig.upiId), [paymentConfig.upiId]);
+  const hasWrongUpiId = getCurrencyTaxProfile(currency).supportsUpi && Boolean(paymentConfig.upiId) && !upiValidation.valid;
   const liveQrPreviewUrl = useMemo(() => {
     if (!paymentConfig.autoGenerateUpiQr && paymentConfig.qrCodeDataUrl) {
       return paymentConfig.qrCodeDataUrl;
@@ -1622,7 +1706,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               <DropdownMenuItem
                 onClick={() => {
                   trackAnalyticsEvent('share_click', { source: 'builder_menu' });
-                  if (checkDocumentIsReady(documentModel)) setShareModalOpen(true);
+                  if (isReady()) setShareModalOpen(true);
                 }}
                 className="flex cursor-pointer items-center gap-2.5 py-2 text-sm"
               >
@@ -1634,7 +1718,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               <DropdownMenuSeparator className="my-1 border-border" />
               <DropdownMenuItem
                 onClick={() => {
-                  setPayAmountInput(calculated.summary.balanceDue > 0 ? calculated.summary.balanceDue : calculated.summary.grandTotal);
+                  setPayAmountInput(calculated.summary.balanceDue);
                   setRecordPaymentModalOpen(true);
                 }}
                 className="flex cursor-pointer items-center gap-2.5 py-2 text-sm"
@@ -1683,11 +1767,16 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             onInvoiceNameChange={setInvoiceName}
             roundOff={enableRoundOff}
             onRoundOffChange={setEnableRoundOff}
-            onOpenPaymentSettings={() => setPaymentSettingsModalOpen(true)}
+            onOpenPaymentSettings={openPaymentSettings}
           />
+
+          {language !== 'en' && (
+            <p className="text-sm text-muted-foreground">The invoice stays in English because it goes to your customer.</p>
+          )}
 
           <InlineDocumentCanvas
             document={documentModel}
+            problems={shownProblems}
             savedCustomers={savedCustomers}
             savedItems={savedItems}
             selectedCustomerId={selectedCustomerId}
@@ -1770,7 +1859,8 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setPaymentSettingsModalOpen(false)}
+                  onClick={discardPaymentSettings}
+                  aria-label="Close"
                   className="text-slate-400 hover:text-slate-700 font-bold text-lg"
                 >
                   ✕
@@ -2166,7 +2256,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                         placeholder="businessname@hdfcbank"
                       />
                       {paymentConfig.upiId && !upiValidation.valid && (
-                        <p className="text-xs text-amber-600 mt-1">
+                        <p className="text-xs font-medium text-red-600 mt-1" role="alert">
                           {upiValidation.error}
                         </p>
                       )}
@@ -2266,6 +2356,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                 <Button
                   type="button"
                   size="sm"
+                  disabled={hasWrongUpiId}
                   onClick={async () => {
                     if (activeTenant?.id) {
                       await TenantApi.updateBrandSettings(activeTenant.id, {
@@ -2333,11 +2424,14 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                   <Input
                     type="number"
                     step="any"
-                    min="0.01"
                     required
                     value={payAmountInput}
+                    aria-invalid={Boolean(payAmountError)}
                     onChange={(e) => setPayAmountInput(Number(e.target.value))}
                   />
+                  {payAmountError && (
+                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400" role="alert">{payAmountError}</p>
+                  )}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
@@ -2358,7 +2452,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="font-semibold text-slate-700 block mb-1">
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                       Payment Date
                     </label>
                     <Input
@@ -2369,7 +2463,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                   </div>
                 </div>
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Transaction Reference
                   </label>
                   <Input
@@ -2379,7 +2473,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Notes
                   </label>
                   <Input
@@ -2444,21 +2538,21 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                     {formatCurrency(calculated.summary.grandTotal, currency)}
                   </div>
                 </div>
-                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
-                  <div className="text-xs text-emerald-700 uppercase font-bold">Collected</div>
-                  <div className="font-mono font-semibold text-emerald-700 text-sm mt-0.5">
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800">
+                  <div className="text-xs text-emerald-700 dark:text-emerald-400 uppercase font-bold">Collected</div>
+                  <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 text-sm mt-0.5">
                     {formatCurrency(calculated.summary.amountPaid, currency)}
                   </div>
                 </div>
-                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200">
-                  <div className="text-xs text-rose-700 uppercase font-bold">Refunded</div>
-                  <div className="font-mono font-semibold text-rose-700 text-sm mt-0.5">
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 dark:bg-rose-950/30 dark:border-rose-800">
+                  <div className="text-xs text-rose-700 dark:text-rose-400 uppercase font-bold">Refunded</div>
+                  <div className="font-mono font-semibold text-rose-700 dark:text-rose-400 text-sm mt-0.5">
                     {formatCurrency(calculated.summary.refundedAmount || 0, currency)}
                   </div>
                 </div>
-                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200">
-                  <div className="text-xs text-amber-700 uppercase font-bold">Balance Due</div>
-                  <div className="font-mono font-semibold text-amber-700 text-sm mt-0.5">
+                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 dark:bg-amber-950/30 dark:border-amber-800">
+                  <div className="text-xs text-amber-700 dark:text-amber-400 uppercase font-bold">Balance Due</div>
+                  <div className="font-mono font-semibold text-amber-700 dark:text-amber-400 text-sm mt-0.5">
                     {formatCurrency(calculated.summary.balanceDue, currency)}
                   </div>
                 </div>
@@ -2467,7 +2561,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               {/* Payments List */}
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <h4 className="text-xs font-bold text-slate-500">
+                  <h4 className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     Collected Payments ({payments.length})
                   </h4>
                   <div className="flex gap-2">
@@ -2482,7 +2576,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                           );
                           setRefundModalOpen(true);
                         }}
-                        className="h-7 text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
+                        className="h-7 text-xs text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                       >
                         <Undo2 className="h-3 w-3 me-1" /> Issue Refund
                       </Button>
@@ -2510,15 +2604,15 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                     {payments.map((p) => (
                       <div key={p.id} className="p-3 flex justify-between items-center">
                         <div>
-                          <div className="font-bold text-slate-900 capitalize">
+                          <div className="font-bold text-slate-900 dark:text-slate-100 capitalize">
                             {p.paymentMethod.replace('_', ' ')} • {p.paymentDate}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
                             {p.reference ? `Ref: ${p.reference}` : 'No reference'}{' '}
                             {p.notes ? `• ${p.notes}` : ''}
                           </div>
                         </div>
-                        <div className="font-mono font-bold text-emerald-700">
+                        <div className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
                           +{formatCurrency(p.amount, currency)}
                         </div>
                       </div>
@@ -2530,22 +2624,22 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               {/* Refunds List */}
               {refunds.length > 0 && (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold text-rose-600">
+                  <h4 className="text-xs font-bold text-rose-600 dark:text-rose-400">
                     Refunds Issued ({refunds.length})
                   </h4>
-                  <div className="divide-y border border-rose-200 bg-rose-50/30 rounded-lg text-xs">
+                  <div className="divide-y divide-rose-200 dark:divide-rose-900 border border-rose-200 dark:border-rose-900 bg-rose-50/30 dark:bg-rose-950/20 rounded-lg text-xs">
                     {refunds.map((r) => (
                       <div key={r.id} className="p-3 flex justify-between items-center">
                         <div>
-                          <div className="font-bold text-slate-900 capitalize">
+                          <div className="font-bold text-slate-900 dark:text-slate-100 capitalize">
                             Refund via {r.refundMethod.replace('_', ' ')} • {r.refundDate}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
                             {r.reason ? `Reason: ${r.reason}` : ''}{' '}
                             {r.reference ? `• Ref: ${r.reference}` : ''}
                           </div>
                         </div>
-                        <div className="font-mono font-bold text-rose-600">
+                        <div className="font-mono font-bold text-rose-600 dark:text-rose-400">
                           -{formatCurrency(r.amount, currency)}
                         </div>
                       </div>
@@ -2558,15 +2652,15 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
               {refundModalOpen && (
                 <form
                   onSubmit={handleIssueRefundSubmit}
-                  className="p-4 rounded-xl border border-rose-200 bg-rose-50/50 space-y-3 text-xs"
+                  className="p-4 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20 space-y-3 text-xs"
                 >
-                  <div className="font-bold text-rose-900">
+                  <div className="font-bold text-rose-900 dark:text-rose-200">
                     Issue Partial or Full Refund (Max Refundable:{' '}
                     {formatCurrency(totalPaymentsRecorded - totalRefundsRecorded, currency)})
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
-                      <label className="font-semibold text-slate-700 block mb-1">
+                      <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                         Refund Amount *
                       </label>
                       <Input
@@ -2580,7 +2674,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="font-semibold text-slate-700 block mb-1">
+                      <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                         Refund Method
                       </label>
                       <select
@@ -2595,7 +2689,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="font-semibold text-slate-700 block mb-1">
+                      <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                         Refund Date
                       </label>
                       <Input

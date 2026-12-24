@@ -25,6 +25,13 @@ export const SUPPORTED_LANGUAGES: LanguageMeta[] = [
 export const findLanguage = (code: string | null | undefined): LanguageMeta | undefined =>
   SUPPORTED_LANGUAGES.find((language) => language.code === code);
 
+/** Starts the download early, so the page changes at once when the language is chosen. The browser keeps the result. */
+export function preloadDictionary(code: string) {
+  findLanguage(code)?.load?.().catch(() => {
+    // Choosing the language tries again.
+  });
+}
+
 /** Waits between tries. The last one repeats, so the page still changes once a bad connection recovers. */
 export const RETRY_DELAYS_MS = [1000, 3000, 8000, 15000];
 

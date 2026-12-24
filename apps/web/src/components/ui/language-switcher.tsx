@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useTranslation } from '@/lib/i18n/i18n-context';
-import { SUPPORTED_LANGUAGES, findLanguage } from '@/lib/i18n/languages';
+import { SUPPORTED_LANGUAGES, findLanguage, preloadDictionary } from '@/lib/i18n/languages';
 import { Check, ChevronDown, Globe, Loader2 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -24,7 +24,12 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   const chosen = findLanguage(loadingLanguage ?? language) ?? SUPPORTED_LANGUAGES[0];
 
   return (
-    <DropdownMenu>
+    <DropdownMenu
+      onOpenChange={(open) => {
+        // Most people pick a language their browser already prefers, so those words start downloading straight away.
+        if (open) navigator.languages.forEach((preferred) => preloadDictionary(preferred.slice(0, 2)));
+      }}
+    >
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -51,6 +56,8 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
             <DropdownMenuItem
               key={lang.code}
               onClick={() => setLanguage(lang.code)}
+              onPointerEnter={() => preloadDictionary(lang.code)}
+              onFocus={() => preloadDictionary(lang.code)}
               className={`flex items-center justify-between gap-2 text-sm px-2.5 py-2 rounded-md cursor-pointer ${
                 isSelected ? 'font-bold bg-primary/10 text-primary' : 'text-foreground'
               }`}

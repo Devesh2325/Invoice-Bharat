@@ -1074,6 +1074,7 @@ export default function TenantSettingsPage() {
                 </label>
                 <Input
                   value={invoicePrefix}
+                  dir="ltr"
                   onChange={(e) => setInvoicePrefix(e.target.value.toUpperCase())}
                   placeholder="INV"
                   className="text-xs tabular-nums"

@@ -106,7 +106,16 @@ Enquiries, plan settings and the workspace directory must be the same for everyo
 - **Totals across documents:** use `totalsByCurrency`, and show one amount per currency with `CurrencyAmounts`. Never add different currencies together. Drafts and cancelled documents don't count, and credit notes are taken off.
 - **Paid documents** can't be deleted: `TenantApi` throws `PaidDocumentError`. They are cancelled, or corrected with `createCreditNote`.
 - **Stock** comes off once, when an invoice or receipt is first paid. `stockDeducted` on the saved document records that, and later saves only move the difference in quantity.
-- **Before a print, download or share,** call `checkDocumentIsReady`. It blocks empty quantities and wrong GSTINs.
+- **Before a save, print, download or share,** call `checkDocumentIsReady`. The rules are in `findDocumentProblems` in core: empty names, quantities and prices, wrong GSTINs, emails and phone numbers, negative charges, discounts above the amount and overpayment. Each problem names its field, and the canvas shows it there. Only "Save as draft" allows an unfinished document.
+- **Extra discount:** `calculateDocument` shares it across the lines, so `lineTaxable`, `taxAmount` and `lineTotal` are after it and add up to the summary. Print lines through `getLineAmounts`, which also handles documents saved before that. `lineNet` is before it.
+- **CGST and SGST** are each worked out at half the rate, so they are always equal.
+- **Recording a payment:** check it with `getPaymentAmountError`. It can't be more than the balance.
+- **Refunds** print as Amount paid, Refunded and Net paid.
+- **Document numbers:** the builder refuses a number another document of the same type already uses (`findDuplicateNumber`). GST's 16 characters and allowed symbols only show a warning (`getGstNumberWarning`).
+- **Terms and due date** follow each other through `payment-terms.ts`.
+- **Changing currency** goes through `switchCurrencyFields` in `apps/web/src/lib/document`, which clears another country's tax details and brings them back on return.
+- **Tax ID names** come from `getTaxIdLabel` for each party, and words such as "Valid until" from `getDocumentLabels` in the theme package.
+- **Sharing:** no link is made and nothing is uploaded until the person presses Create link. Message texts are in `share-message.ts`.
 - **GST:** rates are in `GST_RATES` (0, 5, 18 and 40, plus a custom rate) and GSTIN checks are in `validateGstin`, both in `core/src/types/india-gst.ts`. When the client's state is missing, ask for it instead of guessing.
 - **Status:** stored status passes through `computeEffectiveInvoiceStatus`, which turns `finalized` and `sent` into `pending` and derives `paid`, `overdue` and `refunded`. Allowed transitions are in `isValidStatusTransition`.
 - **Tax defaults:** `getCurrencyTaxProfile` holds tax labels, default rates and default templates per currency.
@@ -147,7 +156,7 @@ Pages are written in English, and people can switch to Hindi, Spanish, French, G
 
 When you add interface text, add it to every `*-phrases.json`, or it stays in English. `test/dom-translator.test.ts` fails for text in the markup that has no Hindi, and when the other languages don't have the same keys as Hindi. A `#` in a key matches any value and `$1` places it in the translation. For counts use `{n}`, which only matches numbers, so a customer or product name can't be mistaken for one. In JSX, text and a value after it are separate pieces, so `Refund #{n}` needs the key `Refund #` with a translation that also ends in `#`.
 
-Arabic runs right to left. Use `ms`, `me`, `ps`, `pe`, `start`, `end`, `text-start` and `text-end` classes instead of left and right ones. German and French words are long, so check buttons and headers at 320px. `alert` and `confirm` messages are translated too. Don't add Google's website translator: it was retired in 2026, it breaks React pages, and it would send customers' invoices to Google. Anything inside `translate="no"` is skipped: the invoice canvas, preview and print sheet use that, because invoices go to customers and must not follow the screen language. Admin pages, legal pages, the blog and messages sent to customers are English only.
+Arabic runs right to left, and `globals.css` turns the `dir="ltr"` that Radix adds around. Put codes such as `INV-` in a `<bdi dir="ltr">`, which it leaves alone. Use `ms`, `me`, `ps`, `pe`, `start`, `end`, `text-start` and `text-end` classes instead of left and right ones. German and French words are long, so check buttons and headers at 320px. `alert` and `confirm` messages are translated too. Don't add Google's website translator: it was retired in 2026, it breaks React pages, and it would send customers' invoices to Google. Anything inside `translate="no"` is skipped: the invoice canvas, preview and print sheet use that, because invoices go to customers and must not follow the screen language. Admin pages, legal pages, the blog and messages sent to customers are English only.
 
 ### Embedding
 

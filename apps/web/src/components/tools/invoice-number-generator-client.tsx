@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { ArrowRight, Check, CheckCircle2, Copy, AlertTriangle, Hash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { generateInvoiceNumberSeries, validateGstInvoiceNumber } from '@/lib/tools/calculators';
+import { validateGstInvoiceNumber } from '@invoice/core';
+import { generateInvoiceNumberSeries } from '@/lib/tools/calculators';
 
 const PRESETS = [
   { label: 'India GST Financial Year', prefix: 'INV', separator: '/' as const, yearSegment: '26-27', padding: 4 },
@@ -36,7 +37,11 @@ export function InvoiceNumberGeneratorClient() {
     [prefix, separator, yearSegment, padding, startSeq]
   );
 
-  const validation = useMemo(() => validateGstInvoiceNumber(series[0] || ''), [series]);
+  // Numbers get longer as they count up, so every number listed is checked. This shows the first one that breaks the rule.
+  const { checkedNumber, validation } = useMemo(() => {
+    const checks = series.map((number) => ({ checkedNumber: number, validation: validateGstInvoiceNumber(number) }));
+    return checks.find((check) => !check.validation.valid) ?? checks[checks.length - 1];
+  }, [series]);
 
   const handleCopy = (value: string, idx: number) => {
     navigator.clipboard?.writeText(value).catch(() => null);
@@ -75,6 +80,7 @@ export function InvoiceNumberGeneratorClient() {
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Prefix</span>
             <Input
               value={prefix}
+              dir="ltr"
               maxLength={8}
               onChange={(e) => setPrefix(e.target.value)}
               placeholder="INV"
@@ -86,6 +92,7 @@ export function InvoiceNumberGeneratorClient() {
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Year Segment</span>
             <Input
               value={yearSegment}
+              dir="ltr"
               maxLength={8}
               onChange={(e) => setYearSegment(e.target.value)}
               placeholder="26-27"
@@ -152,6 +159,7 @@ export function InvoiceNumberGeneratorClient() {
                 ? `India GST Rule 46 Check Passed (${validation.length}/16 characters)`
                 : `Exceeds or breaks Rule 46 constraints (${validation.length}/16 characters)`}
             </div>
+            {!validation.valid && <bdi translate="no" className="block font-mono font-semibold">{checkedNumber}</bdi>}
             <p className="opacity-90">
               {validation.within16Chars
                 ? 'Length stays within the 16-character ceiling.'
@@ -176,7 +184,7 @@ export function InvoiceNumberGeneratorClient() {
                 key={num}
                 className="flex items-center justify-between rounded-lg border border-border bg-card px-3.5 py-2.5"
               >
-                <span className="font-mono text-sm font-semibold text-foreground">{num}</span>
+                <bdi translate="no" className="font-mono text-sm font-semibold text-foreground">{num}</bdi>
                 <Button
                   type="button"
                   size="sm"
@@ -199,7 +207,7 @@ export function InvoiceNumberGeneratorClient() {
           </ul>
         </div>
 
-        <Link href="/create" className="block">
+        <Link href={`/create?number=${encodeURIComponent(series[0])}`} className="block">
           <Button className="w-full brand-gradient text-white font-bold h-11 rounded-xl">
             Start Creating Invoice <ArrowRight className="ms-2 h-4 w-4" aria-hidden="true" />
           </Button>

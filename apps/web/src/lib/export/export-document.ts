@@ -1,5 +1,14 @@
-import { APP_CONFIG, DocumentModel, getCurrencyConfig, getCurrencyTaxProfile } from '@invoice/core';
+import {
+  APP_CONFIG,
+  DocumentModel,
+  getCurrencyConfig,
+  getCurrencyTaxProfile,
+  getLineAmounts,
+  getTaxIdLabel,
+  validateUpiId,
+} from '@invoice/core';
 import { getInvoiceTemplate } from '@invoice/theme';
+import { getDocumentTitle } from '@/lib/document/document-title';
 import { captureInvoice } from '@/lib/pdf/export-pdf';
 
 const safeFileName = (doc: DocumentModel) => (doc.documentNumber || 'invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -14,9 +23,6 @@ function saveBlob(blob: Blob, fileName: string) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
-
-const documentTitle = (doc: DocumentModel) =>
-  doc.customTerminology?.[doc.type] || APP_CONFIG.defaultTerminology[doc.type] || 'Invoice';
 
 const lines = (values: (string | undefined)[]) => values.filter(Boolean) as string[];
 
@@ -75,8 +81,9 @@ function csvCell(value: string | number) {
 }
 
 export function buildCsv(doc: DocumentModel): string {
+  const amounts = getLineAmounts(doc);
   const rows: (string | number)[][] = [
-    [documentTitle(doc), doc.documentNumber],
+    [getDocumentTitle(doc), doc.documentNumber],
     ['Issue date', doc.issueDate],
     ['Due date', doc.dueDate || ''],
     ['From', doc.sender.name],
@@ -92,10 +99,10 @@ export function buildCsv(doc: DocumentModel): string {
       (item as { unit?: string }).unit || '',
       item.unitPrice,
       item.lineDiscount,
-      item.lineNet,
+      amounts[index].taxable,
       item.taxRate || 0,
-      item.taxAmount,
-      item.lineTotal,
+      amounts[index].tax,
+      amounts[index].total,
     ]),
     [],
     ...summaryRows(doc),
@@ -134,7 +141,7 @@ export async function exportDocumentToExcel(doc: DocumentModel): Promise<void> {
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = APP_CONFIG.brandName;
-  const sheet = workbook.addWorksheet(worksheetName(documentTitle(doc)), {
+  const sheet = workbook.addWorksheet(worksheetName(getDocumentTitle(doc)), {
     views: [{ showGridLines: false }],
     pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
@@ -160,7 +167,7 @@ export async function exportDocumentToExcel(doc: DocumentModel): Promise<void> {
     rightCell.font = { size: 10, bold: row === 1, color: { argb: onColor(accent) } };
     rightCell.alignment = { vertical: 'middle', horizontal: 'right', indent: 1 };
   };
-  band(1, documentTitle(doc).toUpperCase(), `# ${doc.documentNumber}`, 22, true, 40);
+  band(1, getDocumentTitle(doc).toUpperCase(), `# ${doc.documentNumber}`, 22, true, 40);
   band(2, doc.sender.name, `Issue date: ${doc.issueDate}`, 11, true, 20);
   band(3, '', doc.dueDate ? `Due date: ${doc.dueDate}` : '', 10, false, 20);
 
@@ -179,8 +186,8 @@ export async function exportDocumentToExcel(doc: DocumentModel): Promise<void> {
     return details.length + 2;
   };
   const used = Math.max(
-    block(1, 3, 'FROM', doc.sender.name, partyLines(doc.sender, doc.sender.address, profile.taxIdLabel)),
-    block(6, lastColumn, 'BILL TO', doc.client.name, partyLines(doc.client, doc.client.billingAddress, profile.taxIdLabel))
+    block(1, 3, 'FROM', doc.sender.name, partyLines(doc.sender, doc.sender.address, getTaxIdLabel(doc.currency, doc.sender.address))),
+    block(6, lastColumn, 'BILL TO', doc.client.name, partyLines(doc.client, doc.client.billingAddress, getTaxIdLabel(doc.currency, doc.client.billingAddress)))
   );
   row += used + 1;
 
@@ -197,6 +204,7 @@ export async function exportDocumentToExcel(doc: DocumentModel): Promise<void> {
   });
   sheet.getRow(row).height = 24;
   row += 1;
+  const amounts = getLineAmounts(doc);
   doc.items.forEach((item, index) => {
     const values: (string | number)[] = [
       index + 1,
@@ -206,10 +214,10 @@ export async function exportDocumentToExcel(doc: DocumentModel): Promise<void> {
       (item as { unit?: string }).unit || '',
       item.unitPrice,
       item.lineDiscount,
-      item.lineNet,
+      amounts[index].taxable,
       (item.taxRate || 0) / 100,
-      item.taxAmount,
-      item.lineTotal,
+      amounts[index].tax,
+      amounts[index].total,
     ];
     values.forEach((value, columnIndex) => {
       const column = columnIndex + 1;
@@ -269,7 +277,7 @@ export async function exportDocumentToExcel(doc: DocumentModel): Promise<void> {
       `A/C: ${account.accountNumber}`,
       `${profile.routingLabel}: ${account.ifscOrRoutingCode}`,
     ]),
-    payment?.display.showUpiId && payment.upiId ? `UPI: ${payment.upiId}` : undefined,
+    payment?.display.showUpiId && validateUpiId(payment.upiId).valid ? `UPI: ${payment.upiId}` : undefined,
     doc.paymentTerms && payment?.display.showPaymentTerms !== false ? `Terms: ${doc.paymentTerms}` : undefined,
     payment?.display.showPaymentInstructions !== false ? doc.paymentInstructions : undefined,
     doc.notes,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { validateGstInvoiceNumber } from '@invoice/core';
 import { TEMPLATES } from '@invoice/theme';
 import { getMarkdownBlogPosts, getMarkdownBlogPostBySlug } from '@/lib/content/blog-loader';
 import { countWords, parseMarkdownBlocks } from '@/lib/content/markdown';
@@ -6,7 +7,6 @@ import { countTemplateGuideWords, TEMPLATE_GUIDES } from '@/content/template-gui
 import {
   computeGstBreakdown,
   generateInvoiceNumberSeries,
-  validateGstInvoiceNumber,
 } from '@/lib/tools/calculators';
 
 describe('Phase 3 editorial content coverage & word counts', () => {
@@ -70,6 +70,15 @@ describe('Phase 3 mini tool calculators', () => {
     expect(interIncl.igstAmount).toBe(1800);
     expect(interIncl.cgstAmount).toBe(0);
     expect(interIncl.totalAmount).toBe(11800);
+  });
+
+  it('gives CGST and SGST the same amount', () => {
+    for (const mode of ['exclusive', 'inclusive'] as const) {
+      const gst = computeGstBreakdown({ amount: 299.97, gstRatePercent: 18, mode, supplyType: 'intra' });
+      expect(gst.cgstAmount).toBe(gst.sgstAmount);
+      expect(gst.taxableValue + gst.cgstAmount + gst.sgstAmount).toBeCloseTo(gst.totalAmount, 2);
+    }
+    expect(computeGstBreakdown({ amount: 299.97, gstRatePercent: 18, mode: 'exclusive', supplyType: 'intra' }).cgstAmount).toBe(27);
   });
 
   it('generates sequential invoice numbers and validates Rule 46 constraints', () => {

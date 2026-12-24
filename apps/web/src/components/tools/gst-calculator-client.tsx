@@ -19,6 +19,7 @@ export function GstCalculatorClient() {
   const [supplyType, setSupplyType] = useState<GstSupplyType>('intra');
 
   const numericAmount = parseFloat(amountInput) || 0;
+  const isNegative = numericAmount < 0;
 
   const result = useMemo(
     () =>
@@ -77,10 +78,17 @@ export function GstCalculatorClient() {
               step="0.01"
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
-              className="ps-8 h-11 text-base font-semibold tabular-nums"
+              aria-invalid={isNegative}
+              aria-describedby={isNegative ? 'gst-amount-error' : undefined}
+              className={`ps-8 h-11 text-base font-semibold tabular-nums ${isNegative ? 'border-destructive' : ''}`}
               placeholder="10000"
             />
           </div>
+          {isNegative && (
+            <p id="gst-amount-error" role="alert" className="text-sm font-medium text-destructive">
+              Price can't be negative. Enter zero or more.
+            </p>
+          )}
         </div>
 
         <div className="space-y-2">

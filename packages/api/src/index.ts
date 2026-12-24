@@ -1435,9 +1435,9 @@ export const TenantApi = {
       customersCount: parties.filter((p) => p.type === 'customer').length,
       vendorsCount: parties.filter((p) => p.type === 'vendor').length,
       productsCount: products.length,
-      totalBilled: Number(totalBilled.toFixed(2)),
-      totalCollected: Number(totalCollected.toFixed(2)),
-      totalOutstanding: Number(totalOutstanding.toFixed(2)),
+      totalBilled: Number(totalBilled.toFixed(3)),
+      totalCollected: Number(totalCollected.toFixed(3)),
+      totalOutstanding: Number(totalOutstanding.toFixed(3)),
     };
   },
 

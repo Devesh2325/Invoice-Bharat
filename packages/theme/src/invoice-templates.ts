@@ -11,6 +11,11 @@ import {
   getSiteUrl,
   getWatermarkText,
   resolveTemplateId,
+  getCurrencyConfig,
+  getDocumentPrecision,
+  getLineAmounts,
+  getTaxIdLabel,
+  validateUpiId,
 } from '@invoice/core';
 
 /* ---------- tiny helpers ---------- */
@@ -153,6 +158,8 @@ export interface TemplatePreset {
   defaultNotes: string[];
 }
 
+const ORIGINAL_BADGE = 'Original for recipient';
+
 const BASE: Omit<TemplatePreset, 'id' | 'name' | 'region'> = {
   font: "'Helvetica Neue',Helvetica,sans-serif",
   googleFont: '',
@@ -216,7 +223,7 @@ export const INVOICE_TEMPLATES: TemplatePreset[] = [
     taxLabel: 'IGST',
     taxRate: 18,
     taxIdLabel: 'GSTIN',
-    badge: 'Original for recipient',
+    badge: ORIGINAL_BADGE,
     routingLabel: 'IFSC',
     vpaLabel: 'UPI ID / VPA',
     qrLabel: 'Scan to pay (UPI)',
@@ -638,7 +645,7 @@ const party = (x: any, p: any = {}, size: number) => {
 
 const heading = (x: any, align: string = 'right', size: number = 30, color?: string) => {
   const { inv, t } = x,
-    badge = inv.badge ?? t.badge,
+    badge = inv.badge ?? getBadge(t, inv.isTaxDocument !== false),
     sub = inv.subtitle ?? t.subtitle;
   return d(
     `text-align:${align};`,
@@ -822,7 +829,6 @@ const totals = (x: any) => {
     C.shipping > 0 && ['Shipping', m(C.shipping)],
     C.extra > 0 && ['Other charges', m(C.extra)],
     C.roundOff !== 0 && ['Round-off', m(C.roundOff)],
-    C.paid > 0 && ['Amount paid', m(-C.paid)],
   ].filter(Boolean) as [string, string][];
 
   const bar =
@@ -832,22 +838,26 @@ const totals = (x: any) => {
       txt: `border-top:2px solid ${t.ink};color:${a};padding-top:10px;`,
     } as any)[t.totals] || '';
 
+  const line = (label: string, value: string, style = '') =>
+    d(`display:flex;justify-content:space-between;font-size:11px;padding:4px 0;${style}`, d('', esc(label)) + d('', value));
+  // With money already received, the bar is the whole amount and what is left to pay comes after it.
+  const isPartPaid = C.paid > 0;
+  const finalLabel = inv.finalLabel ?? getFinalLabel(t, isPartPaid);
+
   return card(
     x,
-    rows
-      .map(([k, v]) =>
-        d(
-          'display:flex;justify-content:space-between;font-size:11px;padding:4px 0;',
-          d('', esc(k)) + d('', v)
-        )
-      )
-      .join('') +
+    rows.map(([k, v]) => line(k, v)).join('') +
       d(
         'display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-weight:800;' +
           bar,
-        d('font-size:11px;', esc(inv.finalLabel ?? t.finalLabel)) +
+        d('font-size:11px;', esc(finalLabel)) +
           d('font-size:18px;', m(C.final))
-      )
+      ) +
+      (isPartPaid
+        ? line('Amount paid', m(-C.paid), 'margin-top:8px;') +
+          (C.refunded > 0 ? line('Refunded', m(C.refunded)) + line('Net paid', m(-C.netPaid)) : '') +
+          line(inv.balanceLabel ?? t.balanceLabel, m(C.balance), 'font-weight:800;')
+        : '')
   );
 };
 
@@ -1116,17 +1126,49 @@ export function renderInvoiceDocument(
   );
 }
 
+/* ---------- wording shared by the editor and the printed document ---------- */
+const DUE_LABELS: Record<string, string> = {
+  estimate: 'Valid until',
+  pro_forma: 'Valid until',
+  purchase_order: 'Delivery date',
+  receipt: 'Payment date',
+};
+
+const BALANCE_LABELS: Record<string, string> = {
+  estimate: 'Total quoted',
+  pro_forma: 'Amount payable in advance',
+  purchase_order: 'Total order value',
+  receipt: 'Remaining balance',
+  credit_note: 'Credit due',
+  debit_note: 'Total payable',
+};
+
+/** Documents that charge or correct tax. An estimate, order or receipt must not call itself a tax invoice. */
+const TAX_DOCUMENT_TYPES = ['invoice', 'credit_note', 'debit_note'];
+
+export function getDocumentLabels(doc: Pick<CanonicalDocument, 'type' | 'summary'>, tpl: TemplatePreset) {
+  const isPartPaid = Number(doc.summary?.amountPaid) > 0;
+  return {
+    due: DUE_LABELS[doc.type] || 'Due date',
+    // Labels such as "Total quoted" are wrong once part of the amount has been paid.
+    balance: isPartPaid && !['receipt', 'credit_note'].includes(doc.type) ? 'Balance due' : BALANCE_LABELS[doc.type] || 'Balance due',
+    final: getFinalLabel(tpl, isPartPaid),
+    badge: getBadge(tpl, TAX_DOCUMENT_TYPES.includes(doc.type)),
+  };
+}
+
+/** With money already received, the total is no longer what is left to pay. */
+const getFinalLabel = (t: TemplatePreset, isPartPaid: boolean) =>
+  isPartPaid && t.finalLabel === BASE.finalLabel ? 'Total amount' : t.finalLabel;
+
+const getBadge = (t: TemplatePreset, isTaxDocument: boolean) => (!isTaxDocument && t.badge === ORIGINAL_BADGE ? '' : t.badge);
+
+/** Shorter than in the app, where several currencies can be on one screen. */
+const PRINTED_SYMBOLS: Record<string, string> = { CAD: 'C$', AUD: 'A$' };
+
 /* ---------- Mapper: CanonicalDocument -> InvoiceData ---------- */
 export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
-  let cur = doc.currency || '₹';
-  if (cur === 'INR') cur = '₹';
-  else if (cur === 'USD') cur = '$';
-  else if (cur === 'GBP') cur = '£';
-  else if (cur === 'EUR') cur = '€';
-  else if (cur === 'AED') cur = 'AED ';
-  else if (cur === 'SGD') cur = 'S$';
-  else if (cur === 'CAD') cur = 'C$';
-  else if (cur === 'AUD') cur = 'A$';
+  const cur = PRINTED_SYMBOLS[doc.currency] || getCurrencyConfig(doc.currency).symbol;
 
   const sAddr: string[] = [];
   if (doc.sender.address?.street1) sAddr.push(doc.sender.address.street1);
@@ -1162,26 +1204,9 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
     debit_note: 'Debit Note',
   };
 
-  const dueLabels: Record<string, string> = {
-    invoice: 'Due date',
-    estimate: 'Valid until',
-    pro_forma: 'Valid until',
-    purchase_order: 'Delivery date',
-    receipt: 'Payment date',
-    debit_note: 'Due date',
-  };
 
-  const balanceLabels: Record<string, string> = {
-    invoice: 'Balance due',
-    estimate: 'Total quoted',
-    pro_forma: 'Amount payable in advance',
-    purchase_order: 'Total order value',
-    receipt: 'Remaining balance',
-    credit_note: 'Credit due',
-    debit_note: 'Total payable',
-  };
-
-  const items = (doc.items || []).map((it) => {
+  const lineAmounts = getLineAmounts(doc);
+  const items = (doc.items || []).map((it, index) => {
     const line = it as any;
     const hasCalculated = line.lineNet !== undefined && line.lineTotal !== undefined && line.taxAmount !== undefined;
     const qty = Number(it.quantity) || 0;
@@ -1193,7 +1218,7 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
       discountPct = Math.round(((Number(it.discountValue) || 0) / (qty * rate)) * 10000) / 100;
     }
     return {
-      description: it.description || 'Item description',
+      description: it.description || '',
       code: it.hsnCode || (it as any).code || '—',
       unit: it.unit || '',
       qty,
@@ -1203,9 +1228,8 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
       calculated: hasCalculated
         ? {
             gross: Number(line.lineGross ?? line.lineNet),
-            taxable: Number(line.lineNet),
-            tax: Number(line.taxAmount),
-            total: Number(line.lineTotal),
+            ...lineAmounts[index],
+
           }
         : undefined,
     };
@@ -1227,6 +1251,8 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
         roundOff: Number(summary.roundOffAmount) || 0,
         final: Number(summary.grandTotal) || 0,
         paid: Number(summary.amountPaid) || 0,
+        refunded: Number(summary.refundedAmount) || 0,
+        netPaid: Number(summary.netAmountPaid ?? Number(summary.amountPaid) - Number(summary.refundedAmount || 0)) || 0,
         balance: Number(summary.balanceDue) || 0,
         groups: Array.isArray(summary.taxBreakdown)
           ? summary.taxBreakdown.map((g: any) => ({
@@ -1241,7 +1267,10 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
     : undefined;
 
   const isIndia = (doc.currency || 'INR') === 'INR';
+  const isTaxDocument = TAX_DOCUMENT_TYPES.includes(doc.type);
+  const labels = getDocumentLabels(doc, getInvoiceTemplate(doc.templateId));
   const isInterState = doc.summary?.gstSupplyType === 'inter';
+  const taxDetailsTitle = isTaxDocument ? 'Tax Invoice Details' : 'Tax Details';
   const supplierState = doc.sender.address?.state || '';
   const placeOfSupply = doc.client.billingAddress?.state || (doc as any).placeOfSupply || '';
 
@@ -1258,6 +1287,8 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
     const showUpi = isIndia && (payConfig.display ? payConfig.display.showUpiId : Boolean(payConfig.upiId));
     const showQr = payConfig.display ? payConfig.display.showQrCode : Boolean(payConfig.qrCodeDataUrl);
 
+    const upiId = payConfig.upiId || bank?.upiId;
+
     payment = {
       // Real documents never show the sample QR used in the template gallery
       realDocument: true,
@@ -1266,7 +1297,7 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
       accountNo: showBank ? (bank?.accountNumber || bank?.accountNo) : undefined,
       routingValue: showBank ? (bank?.ifscOrRoutingCode || bank?.ifscCode || bank?.routingValue) : undefined,
       branch: showBank ? (bank?.branchName || bank?.branch) : undefined,
-      vpa: showUpi ? (payConfig.upiId || bank?.upiId) : undefined,
+      vpa: showUpi && validateUpiId(upiId).valid ? upiId : undefined,
       vpaLabel: isIndia ? 'UPI ID / VPA' : 'Payment reference',
       qrImage: showQr && (isIndia || !payConfig.autoGenerateUpiQr) ? (payConfig.qrCodeDataUrl || bank?.qrImage || '') : undefined,
       qrLabel: isIndia ? 'Scan to pay (UPI)' : 'Scan to pay',
@@ -1286,9 +1317,12 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
         : doc.dueDate,
     originalInvoice: doc.type === 'credit_note' ? doc.referenceNumber : undefined,
     title: doc.customTerminology?.[doc.type] || titles[doc.type] || (doc.currency === 'GBP' ? 'VAT Invoice' : 'Tax Invoice'),
-    dueLabel: dueLabels[doc.type] || 'Due date',
-    balanceLabel: balanceLabels[doc.type] || 'Balance due',
+    dueLabel: labels.due,
+    isTaxDocument,
+    balanceLabel: labels.balance,
+
     currency: cur,
+    decimals: getDocumentPrecision(doc),
     locale: doc.currency === 'INR' ? 'en-IN' : doc.currency === 'GBP' ? 'en-GB' : 'en-US',
     seller: {
       name: doc.sender.name || 'Your Business',
@@ -1296,18 +1330,18 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
       email: doc.sender.email,
       phone: doc.sender.phone,
       taxId: doc.sender.taxId,
-      taxIdLabel:
-        doc.sender.taxId && doc.sender.taxId.length === 15 ? 'GSTIN' : (doc.currency === 'GBP' ? 'VAT Reg No.' : 'Tax ID'),
+      taxIdLabel: getTaxIdLabel(doc.currency, doc.sender.address),
+
       logoUrl: doc.sender.logoUrl,
     },
     buyer: {
-      name: doc.client.name || 'Client Name',
+      name: doc.client.name || '',
       address: bAddr,
       email: doc.client.email,
       phone: doc.client.phone,
       taxId: doc.client.taxId,
-      taxIdLabel:
-        doc.client.taxId && doc.client.taxId.length === 15 ? 'GSTIN' : (doc.currency === 'GBP' ? 'VAT Reg No.' : 'Tax ID'),
+      taxIdLabel: getTaxIdLabel(doc.currency, doc.client.billingAddress),
+
     },
     items,
     supply: isIndia
@@ -1315,7 +1349,7 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
         ? {
             // Which tax applies is only known once both states are.
             title: !supplierState || !placeOfSupply
-              ? 'Tax Invoice Details'
+              ? taxDetailsTitle
               : isInterState
               ? 'Inter-state supply (IGST applicable)'
               : 'Intra-state supply (CGST + SGST applicable)',
@@ -1325,7 +1359,7 @@ export function mapCanonicalDocumentToTemplateInv(doc: CanonicalDocument): any {
             },
           }
         : {
-            title: 'Tax Invoice Details',
+            title: taxDetailsTitle,
             fields: {},
           }
       : {

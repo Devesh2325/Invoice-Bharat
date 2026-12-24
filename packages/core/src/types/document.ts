@@ -196,7 +196,10 @@ export interface CalculatedLineItem extends DocumentLineItemInput {
   id: string;
   lineGross: number;
   lineDiscount: number;
+  /** Before tax and before the document discount. */
   lineNet: number;
+  /** Taxable value after this line's share of the document discount. Missing on older saved documents. */
+  lineTaxable?: number;
   taxAmount: number;
   cgstRate?: number;
   cgstAmount?: number;

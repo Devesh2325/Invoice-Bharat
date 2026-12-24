@@ -1,3 +1,4 @@
+import { getCurrencyTaxProfile } from './currency';
 import { INDIAN_STATES, IndianStateInfo } from './document';
 
 /** GST rates in force since 22 September 2025. Other rates are entered as a custom rate. */
@@ -77,6 +78,21 @@ export function countryForState(state: string | undefined, country: string): str
 /** True when a tax ID in this place must be a GSTIN. */
 export function usesGstin(currency: string | undefined, address?: { state?: string; country?: string }): boolean {
   if ((currency || 'INR').toUpperCase() !== 'INR') return false;
+  return !(address?.country || '').trim() || isInIndia(address);
+}
+
+function isInIndia(address?: { state?: string; country?: string }): boolean {
   const country = (address?.country || '').trim().toLowerCase();
-  return !country || country === 'india' || country === 'in' || Boolean(findIndianState(address?.state));
+  return country === 'india' || country === 'in' || Boolean(findIndianState(address?.state));
+}
+
+/**
+ * What to call a business's tax ID on a document. An Indian business has a GSTIN whatever currency it
+ * bills in. Everyone else gets the name used in the currency's country.
+ */
+export function getTaxIdLabel(currency: string | undefined, address?: { state?: string; country?: string }): string {
+  if (usesGstin(currency, address) || isInIndia(address)) return 'GSTIN';
+  const profile = getCurrencyTaxProfile(currency);
+  // "Invoice Reg. No. (T+13 digits)" has a hint for whoever fills it in, which doesn't belong in print.
+  return profile.isIndiaGst ? 'Tax ID' : profile.taxIdLabel.replace(/\s*\(.*\)$/, '');
 }

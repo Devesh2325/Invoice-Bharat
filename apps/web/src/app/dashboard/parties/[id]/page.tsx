@@ -16,6 +16,7 @@ import {
   formatInvoiceStatusLabel,
   getCurrencyTaxProfile,
   getDocumentPrecision,
+  getPaymentAmountError,
   totalsByCurrency,
   usesGstin,
   validateGstin,
@@ -198,10 +199,14 @@ export default function CustomerDetailPage() {
     setEditModalOpen(false);
   };
 
+  // An advance isn't for an invoice, so it has no balance to compare with.
+  const payTargetDoc = invoices.find((d) => d.id === payTargetDocId);
+  const payAmountError = payTargetDoc ? getPaymentAmountError(payTargetDoc, payAmount) : null;
+
   // Handle Record Payment
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeTenant || !customer || !payTargetDocId || payAmount <= 0) return;
+    if (!activeTenant || !customer || !payTargetDocId || payAmount <= 0 || payAmountError) return;
     if (!confirmPaymentReference(allDocuments, payRef)) return;
 
     if (payTargetDocId === 'advance') {
@@ -934,11 +939,14 @@ export default function CustomerDetailPage() {
                   <Input
                     type="number"
                     step="any"
-                    min="1"
                     value={payAmount}
+                    aria-invalid={Boolean(payAmountError)}
                     onChange={(e) => setPayAmount(Number(e.target.value))}
                     required
                   />
+                  {payAmountError && (
+                    <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400" role="alert">{payAmountError}</p>
+                  )}
                 </div>
 
                 <div>
@@ -1023,7 +1031,7 @@ export default function CustomerDetailPage() {
                       href={`mailto:${customer.email}?subject=${encodeURIComponent(
                         `Payment Reminder — ${activeTenant?.name}`
                       )}&body=${encodeURIComponent(
-                        `Dear ${customer.name},\n\nThis is a friendly reminder that you have an outstanding balance of ${financialSummary.outstandingText} with ${activeTenant?.name}.\n\nPlease find your statement attached or reach out with any questions.\n\nWarm regards,\n${activeTenant?.name}`
+                        `Dear ${customer.name},\n\nThis is a friendly reminder that you have an outstanding balance of ${financialSummary.outstandingText} with ${activeTenant?.name}.\n\nPlease reach out with any questions.\n\nWarm regards,\n${activeTenant?.name}`
                       )}`}
                     >
                       <Button variant="outline" className="w-full text-xs font-semibold">

@@ -60,6 +60,31 @@ export function roundToCurrency(
 }
 
 /**
+ * Rounds each amount so that together they come to exactly `target`. Rounding lines one by one can
+ * leave them a few paise away from the total, so the lines that were rounded furthest take the difference.
+ */
+export function allocateRounded(
+  exact: Decimal[],
+  target: Decimal,
+  decimalPlaces: number,
+  roundingMode: Decimal.Rounding = Decimal.ROUND_HALF_UP
+): Decimal[] {
+  const rounded = exact.map((value) => roundToCurrency(value, decimalPlaces, roundingMode));
+  // An empty line stays at zero.
+  const adjustable = exact.flatMap((value, index) => (value.isZero() ? [] : [index]));
+  if (adjustable.length === 0) return rounded;
+  const unit = new Decimal(10).pow(-decimalPlaces);
+  const difference = target.minus(rounded.reduce((sum, value) => sum.plus(value), new Decimal(0)));
+  const step = difference.isNegative() ? unit.negated() : unit;
+  const drift = (index: number) => exact[index].minus(rounded[index]).times(step);
+  for (let steps = difference.dividedBy(step).round().toNumber(); steps > 0; steps--) {
+    const furthest = adjustable.reduce((best, index) => (drift(index).greaterThan(drift(best)) ? index : best));
+    rounded[furthest] = rounded[furthest].plus(step);
+  }
+  return rounded;
+}
+
+/**
  * What has been paid and refunded on a saved document. The payment and refund entries decide it.
  * The summary only counts when there are no entries, such as an amount typed in as already paid.
  */
@@ -93,13 +118,18 @@ export function calculateDocument(input: CalculationInput): CalculationResult {
   const isIndiaCurrency = (currency || 'INR').toUpperCase() === 'INR';
   const isInterState = isIndiaCurrency && Boolean(sState && cState && sState !== cState);
   const gstSupplyType: 'intra' | 'inter' = isInterState ? 'inter' : 'intra';
+  const splitsGst = isIndiaCurrency && !isInterState;
 
   let totalGross = new Decimal(0);
   let totalLineDiscounts = new Decimal(0);
   let rawTaxableSubtotal = new Decimal(0);
 
   const calculatedItems: CalculatedLineItem[] = [];
-  const taxBuckets = new Map<number, { taxable: Decimal; tax: Decimal }>();
+  const exactNets: Decimal[] = [];
+  const taxBuckets = new Map<
+    number,
+    { taxable: Decimal; pricesTotal: Decimal; lineIndexes: number[]; allInclusive: boolean }
+  >();
 
   // Step 1: Process each line item
   for (let i = 0; i < input.items.length; i++) {
@@ -123,20 +153,8 @@ export function calculateDocument(input: CalculationInput): CalculationResult {
 
     // Tax calculation
     const taxRate = new Decimal(Math.max(0, raw.taxRate || 0));
-    let lineNet = netBeforeTax;
-    let lineTax = new Decimal(0);
-
-    if (taxRate.greaterThan(0)) {
-      if (raw.taxInclusive) {
-        const rateFactor = taxRate.dividedBy(100).plus(1);
-        lineNet = netBeforeTax.dividedBy(rateFactor);
-        lineTax = netBeforeTax.minus(lineNet);
-      } else {
-        lineTax = netBeforeTax.times(taxRate.dividedBy(100));
-      }
-    }
-
-    const lineTotal = raw.taxInclusive ? netBeforeTax : lineNet.plus(lineTax);
+    const lineNet = raw.taxInclusive ? netBeforeTax.dividedBy(taxRate.dividedBy(100).plus(1)) : netBeforeTax;
+    exactNets.push(lineNet);
 
     totalGross = totalGross.plus(gross);
     totalLineDiscounts = totalLineDiscounts.plus(lineDisc);
@@ -147,16 +165,16 @@ export function calculateDocument(input: CalculationInput): CalculationResult {
     if (rateKey > 0) {
       const existing = taxBuckets.get(rateKey) || {
         taxable: new Decimal(0),
-        tax: new Decimal(0),
+        pricesTotal: new Decimal(0),
+        lineIndexes: [],
+        allInclusive: true,
       };
       existing.taxable = existing.taxable.plus(lineNet);
-      existing.tax = existing.tax.plus(lineTax);
+      existing.pricesTotal = existing.pricesTotal.plus(netBeforeTax);
+      existing.lineIndexes.push(i);
+      existing.allInclusive = existing.allInclusive && Boolean(raw.taxInclusive);
       taxBuckets.set(rateKey, existing);
     }
-
-    const roundedLineTax = roundToCurrency(lineTax, dp, roundingModeEnum);
-    const halfTax = roundToCurrency(roundedLineTax.dividedBy(2), dp, roundingModeEnum);
-    const otherHalfTax = roundToCurrency(roundedLineTax.minus(halfTax), dp, roundingModeEnum);
 
     calculatedItems.push({
       ...raw,
@@ -167,14 +185,16 @@ export function calculateDocument(input: CalculationInput): CalculationResult {
       lineGross: roundToCurrency(gross, dp, roundingModeEnum).toNumber(),
       lineDiscount: roundToCurrency(lineDisc, dp, roundingModeEnum).toNumber(),
       lineNet: roundToCurrency(lineNet, dp, roundingModeEnum).toNumber(),
-      taxAmount: roundedLineTax.toNumber(),
-      cgstRate: isIndiaCurrency ? (isInterState ? 0 : rateKey / 2) : 0,
-      cgstAmount: isIndiaCurrency ? (isInterState ? 0 : halfTax.toNumber()) : 0,
-      sgstRate: isIndiaCurrency ? (isInterState ? 0 : rateKey / 2) : 0,
-      sgstAmount: isIndiaCurrency ? (isInterState ? 0 : otherHalfTax.toNumber()) : 0,
-      igstRate: isIndiaCurrency ? (isInterState ? rateKey : 0) : 0,
-      igstAmount: isIndiaCurrency ? (isInterState ? roundedLineTax.toNumber() : 0) : 0,
-      lineTotal: roundToCurrency(lineTotal, dp, roundingModeEnum).toNumber(),
+      cgstRate: splitsGst ? rateKey / 2 : 0,
+      sgstRate: splitsGst ? rateKey / 2 : 0,
+      igstRate: isInterState ? rateKey : 0,
+      // Filled in below, once the document discount is known.
+      lineTaxable: 0,
+      taxAmount: 0,
+      cgstAmount: 0,
+      sgstAmount: 0,
+      igstAmount: 0,
+      lineTotal: 0,
     });
   }
 
@@ -199,41 +219,64 @@ export function calculateDocument(input: CalculationInput): CalculationResult {
     ? docDiscount.dividedBy(rawTaxableSubtotal)
     : new Decimal(0);
 
+  const discountedShare = new Decimal(1).minus(discountRatio);
+  const lineTaxes: Decimal[] = exactNets.map(() => new Decimal(0));
+  // How far the taxable value moves so that a price including tax still comes to that price.
+  let inclusiveAdjustment = new Decimal(0);
+
   taxBuckets.forEach((bucket, rate) => {
-    const adjustedTaxable = bucket.taxable.times(new Decimal(1).minus(discountRatio));
-    const adjustedTax = roundToCurrency(
-      adjustedTaxable.times(new Decimal(rate).dividedBy(100)),
-      dp,
-      roundingModeEnum
-    );
+    const adjustedTaxable = bucket.taxable.times(discountedShare);
+    // CGST and SGST are each worked out at half the rate, so they are always the same amount.
+    const parts = splitsGst ? 2 : 1;
+    const partRate = new Decimal(rate).dividedBy(100 * parts);
+    const partTax = roundToCurrency(adjustedTaxable.times(partRate), dp, roundingModeEnum);
+    const adjustedTax = partTax.times(parts);
     totalTax = totalTax.plus(adjustedTax);
 
-    const halfBucketTax = roundToCurrency(adjustedTax.dividedBy(2), dp, roundingModeEnum);
-    const secondHalfBucketTax = roundToCurrency(
-      adjustedTax.minus(halfBucketTax),
+    let bucketTaxable = roundToCurrency(adjustedTaxable, dp, roundingModeEnum);
+    if (bucket.allInclusive) {
+      const pricesTotal = roundToCurrency(bucket.pricesTotal.times(discountedShare), dp, roundingModeEnum);
+      const fromTotal = pricesTotal.minus(adjustedTax);
+      inclusiveAdjustment = inclusiveAdjustment.plus(fromTotal.minus(bucketTaxable));
+      bucketTaxable = fromTotal;
+    }
+
+    const lineParts = allocateRounded(
+      bucket.lineIndexes.map((index) => exactNets[index].times(discountedShare).times(partRate)),
+      partTax,
       dp,
       roundingModeEnum
     );
-
-    if (isIndiaCurrency) {
-      if (isInterState) {
-        igstTotal = igstTotal.plus(adjustedTax);
-      } else {
-        cgstTotal = cgstTotal.plus(halfBucketTax);
-        sgstTotal = sgstTotal.plus(secondHalfBucketTax);
+    bucket.lineIndexes.forEach((lineIndex, position) => {
+      const part = lineParts[position].toNumber();
+      const item = calculatedItems[lineIndex];
+      lineTaxes[lineIndex] = lineParts[position].times(parts);
+      item.taxAmount = lineTaxes[lineIndex].toNumber();
+      if (splitsGst) {
+        item.cgstAmount = part;
+        item.sgstAmount = part;
+      } else if (isInterState) {
+        item.igstAmount = part;
       }
+    });
+
+    if (splitsGst) {
+      cgstTotal = cgstTotal.plus(partTax);
+      sgstTotal = sgstTotal.plus(partTax);
+    } else if (isInterState) {
+      igstTotal = igstTotal.plus(adjustedTax);
     }
 
     taxBreakdown.push({
       rate,
-      taxableAmount: roundToCurrency(adjustedTaxable, dp, roundingModeEnum).toNumber(),
+      taxableAmount: bucketTaxable.toNumber(),
       taxAmount: adjustedTax.toNumber(),
-      cgstRate: isIndiaCurrency && !isInterState ? rate / 2 : 0,
-      cgstAmount: isIndiaCurrency && !isInterState ? halfBucketTax.toNumber() : 0,
-      sgstRate: isIndiaCurrency && !isInterState ? rate / 2 : 0,
-      sgstAmount: isIndiaCurrency && !isInterState ? secondHalfBucketTax.toNumber() : 0,
-      igstRate: isIndiaCurrency && isInterState ? rate : 0,
-      igstAmount: isIndiaCurrency && isInterState ? adjustedTax.toNumber() : 0,
+      cgstRate: splitsGst ? rate / 2 : 0,
+      cgstAmount: splitsGst ? partTax.toNumber() : 0,
+      sgstRate: splitsGst ? rate / 2 : 0,
+      sgstAmount: splitsGst ? partTax.toNumber() : 0,
+      igstRate: isInterState ? rate : 0,
+      igstAmount: isInterState ? adjustedTax.toNumber() : 0,
     });
   });
 
@@ -243,7 +286,16 @@ export function calculateDocument(input: CalculationInput): CalculationResult {
     Decimal.max(0, rawTaxableSubtotal.minus(docDiscount)),
     dp,
     roundingModeEnum
+  ).plus(inclusiveAdjustment);
+
+  // Each line carries its share of the document discount, so the rows add up to the totals.
+  allocateRounded(exactNets.map((net) => net.times(discountedShare)), roundedTaxableSubtotal, dp, roundingModeEnum).forEach(
+    (taxable, index) => {
+      calculatedItems[index].lineTaxable = taxable.toNumber();
+      calculatedItems[index].lineTotal = taxable.plus(lineTaxes[index]).toNumber();
+    }
   );
+
   const roundedTotalTax = roundToCurrency(totalTax, dp, roundingModeEnum);
   const roundedShipping = roundToCurrency(new Decimal(Math.max(0, input.shippingFee || 0)), dp, roundingModeEnum);
   const roundedExtra = roundToCurrency(new Decimal(Math.max(0, input.extraCharges || 0)), dp, roundingModeEnum);

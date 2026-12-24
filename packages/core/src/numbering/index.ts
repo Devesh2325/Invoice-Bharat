@@ -65,3 +65,32 @@ export function getNextSequenceNumber(
 
   return { number: candidate, sequence: seq };
 }
+
+export interface GstNumberValidation {
+  valid: boolean;
+  length: number;
+  within16Chars: boolean;
+  allowedCharsOnly: boolean;
+}
+
+/** Rule 46 of the CGST Rules: up to 16 characters, using letters, numbers, hyphens and slashes. */
+export function validateGstInvoiceNumber(value: string): GstNumberValidation {
+  const within16Chars = value.length > 0 && value.length <= 16;
+  const allowedCharsOnly = /^[A-Za-z0-9/-]+$/.test(value);
+  return {
+    valid: within16Chars && allowedCharsOnly,
+    length: value.length,
+    within16Chars,
+    allowedCharsOnly,
+  };
+}
+
+/** What GST would not accept in this document number. Null when it's fine or still empty. */
+export function getGstNumberWarning(value: string): string | null {
+  const number = value.trim();
+  if (!number) return null;
+  const check = validateGstInvoiceNumber(number);
+  if (!check.allowedCharsOnly) return 'GST allows only letters, numbers, hyphens (-) and slashes (/) in this number.';
+  if (!check.within16Chars) return `GST allows up to 16 characters in this number. This one has ${check.length}.`;
+  return null;
+}

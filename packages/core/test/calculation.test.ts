@@ -188,6 +188,72 @@ describe('Financial Calculation Engine', () => {
     expect(result.items[0].igstRate).toBe(18);
     expect(result.items[0].igstAmount).toBe(1800);
   });
+
+  it('shares the document discount across the lines, so the table and the totals agree', () => {
+    const { items, summary } = calculateDocument({
+      currency: 'INR',
+      items: [{ description: 'Chair', quantity: 3, unitPrice: 100, taxRate: 18 }],
+      documentDiscountType: 'percentage',
+      documentDiscountValue: 10,
+    });
+    expect(items[0]).toMatchObject({ lineNet: 300, lineTaxable: 270, taxAmount: 48.6, cgstAmount: 24.3, sgstAmount: 24.3, lineTotal: 318.6 });
+    expect(summary).toMatchObject({ taxableSubtotal: 270, totalTax: 48.6, grandTotal: 318.6 });
+  });
+
+  it('charges the same CGST and SGST', () => {
+    const { items, summary } = calculateDocument({
+      currency: 'INR',
+      senderState: '27 - Maharashtra',
+      clientState: '27 - Maharashtra',
+      items: [{ description: 'Chair', quantity: 3, unitPrice: 99.99, taxRate: 18 }],
+    });
+    expect(summary).toMatchObject({ cgstTotal: 27, sgstTotal: 27, totalTax: 54, grandTotal: 353.97 });
+    expect(items[0]).toMatchObject({ cgstAmount: 27, sgstAmount: 27, taxAmount: 54 });
+    expect(summary.taxBreakdown[0]).toMatchObject({ cgstAmount: 27, sgstAmount: 27 });
+  });
+
+  it('keeps a price that includes GST exactly as entered', () => {
+    const { items, summary } = calculateDocument({
+      currency: 'INR',
+      items: [{ description: 'Pen', quantity: 1, unitPrice: 100, taxRate: 18, taxInclusive: true }],
+    });
+    expect(summary).toMatchObject({ cgstTotal: 7.63, sgstTotal: 7.63, taxableSubtotal: 84.74, grandTotal: 100 });
+    expect(items[0].lineTotal).toBe(100);
+  });
+
+  it('has lines that add up to the totals, whatever the prices, rates and discounts', () => {
+    // A fixed sequence, so a failure can be repeated.
+    let seed = 7;
+    const next = (limit: number) => (seed = (seed * 48271) % 2147483647) % limit;
+    for (let run = 0; run < 400; run++) {
+      const currency = ['INR', 'USD', 'JPY', 'KWD'][next(4)];
+      const { items, summary } = calculateDocument({
+        currency,
+        senderState: '27 - Maharashtra',
+        clientState: next(2) ? '27 - Maharashtra' : '29 - Karnataka',
+        items: Array.from({ length: 1 + next(8) }, (_, i) => ({
+          description: `Item ${i}`,
+          quantity: next(12),
+          unitPrice: next(100000) / 1000,
+          taxRate: [0, 5, 18, 40][next(4)],
+          taxInclusive: next(3) === 0,
+          discountType: 'percentage' as const,
+          discountValue: next(30),
+        })),
+        documentDiscountType: next(2) ? 'percentage' : 'fixed',
+        documentDiscountValue: next(50),
+      });
+      const sum = (key: 'lineTaxable' | 'taxAmount' | 'cgstAmount' | 'sgstAmount' | 'igstAmount' | 'lineTotal') =>
+        Number(items.reduce((total, item) => total + (item[key] || 0), 0).toFixed(3));
+      expect(sum('lineTaxable')).toBe(summary.taxableSubtotal);
+      expect(sum('taxAmount')).toBe(summary.totalTax);
+      expect(sum('cgstAmount')).toBe(summary.cgstTotal);
+      expect(sum('sgstAmount')).toBe(summary.cgstTotal);
+      expect(sum('igstAmount')).toBe(summary.igstTotal);
+      expect(sum('lineTotal')).toBe(summary.grandTotal);
+      expect(items.every((item) => (item.lineTaxable || 0) >= 0 && item.taxAmount >= 0)).toBe(true);
+    }
+  });
 });
 
 describe('Document Lifecycle State Machine', () => {

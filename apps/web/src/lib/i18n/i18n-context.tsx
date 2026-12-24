@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { startDomTranslator, type PhraseDictionary } from './dom-translator';
 import { findLanguage, loadDictionary, type LanguageCode } from './languages';
 
@@ -77,6 +78,17 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <I18nContext.Provider value={{ language: shown.language, loadingLanguage, setLanguage }}>
       {children}
+      {loadingLanguage && (
+        <div
+          role="status"
+          translate="no"
+          lang={loadingLanguage}
+          className="no-print pointer-events-none fixed inset-x-0 top-20 z-[60] mx-auto flex w-fit items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-lg"
+        >
+          <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+          {findLanguage(loadingLanguage)?.label}…
+        </div>
+      )}
     </I18nContext.Provider>
   );
 };

@@ -11,10 +11,13 @@ import {
   getCurrencyTaxProfile,
   usesGstin,
   validateGstin,
+  getTaxIdLabel,
+  getGstNumberWarning,
+  type DocumentProblem,
 } from '@invoice/core';
 import { GstRateSelect } from '@/components/ui/gst-rate-select';
 import { ProductCatalogItem } from '@invoice/api';
-import { getInvoiceTemplate } from '@invoice/theme';
+import { getDocumentLabels, getInvoiceTemplate } from '@invoice/theme';
 import {
   Upload,
   Plus,
@@ -34,6 +37,8 @@ import {
 
 interface InlineDocumentCanvasProps {
   document: DocumentModel;
+  /** Shown next to the fields they belong to. */
+  problems?: DocumentProblem[];
   savedCustomers?: Party[];
   savedItems?: ProductCatalogItem[];
   selectedCustomerId?: string;
@@ -66,6 +71,7 @@ interface InlineDocumentCanvasProps {
 
 export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
   document,
+  problems = [],
   savedCustomers = [],
   savedItems = [],
   selectedCustomerId = '',
@@ -153,9 +159,9 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
     return document.items.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
   }, [document.items]);
 
-  const effectiveTaxIdLabel = isIndiaGst
-    ? 'GSTIN'
-    : (taxProfile.taxIdLabel || (tpl.id === 'in-gst' ? 'Tax ID' : (tpl.taxIdLabel || 'Tax ID')));
+  const labels = getDocumentLabels(document, tpl);
+  const senderTaxIdLabel = getTaxIdLabel(currency, document.sender.address);
+  const clientTaxIdLabel = getTaxIdLabel(currency, document.client.billingAddress);
   const effectiveTaxLabel = isIndiaGst
     ? 'GST'
     : (taxProfile.taxLabel || (tpl.id === 'in-gst' ? 'Tax' : (tpl.taxLabel || 'Tax')));
@@ -166,6 +172,8 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
   const summary = document.summary;
   const isInterState = isIndiaGst && summary.gstSupplyType === 'inter';
   const bothStatesChosen = Boolean(document.sender.address?.state && document.client.billingAddress?.state);
+
+  const hasProblem = (field: string) => problems.some((problem) => problem.field === field);
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -187,16 +195,16 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
 
   // Dynamic input styling
   const editableInput = isDarkPaper
-    ? 'bg-white/5 hover:bg-white/10 focus:bg-slate-900 text-slate-100 placeholder-slate-500 border border-slate-700/60 focus:border-lime-400 rounded px-1.5 py-0.5 outline-none transition-all'
-    : 'bg-slate-500/[0.04] hover:bg-slate-500/10 focus:bg-white text-slate-900 placeholder-slate-400 border border-transparent focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-md px-1.5 py-0.5 outline-none transition-all';
+    ? 'bg-white/5 hover:bg-white/10 focus:bg-slate-900 text-slate-100 placeholder-slate-500 border border-slate-700/60 focus:border-lime-400 rounded px-1.5 py-0.5 outline-none transition-all aria-[invalid=true]:border-red-500'
+    : 'bg-slate-500/[0.04] hover:bg-slate-500/10 focus:bg-white text-slate-900 placeholder-slate-400 border border-transparent focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-md px-1.5 py-0.5 outline-none transition-all aria-[invalid=true]:border-red-500';
 
   // Crisp, modern, seamless input styling for line items table (no messy dashed outlines)
   const tableCellInput = isDarkPaper
-    ? 'bg-transparent hover:bg-white/5 focus:bg-slate-900 text-slate-100 placeholder:text-slate-500 border border-transparent hover:border-slate-700/80 focus:border-primary focus:ring-1 focus:ring-primary/30 rounded-md px-2 py-1.5 outline-none transition-all text-xs md:text-sm font-medium'
-    : 'bg-transparent hover:bg-slate-100/70 focus:bg-white text-slate-900 placeholder:text-slate-400 border border-transparent hover:border-slate-300 focus:border-primary focus:ring-1 focus:ring-primary/30 rounded-md px-2 py-1.5 outline-none transition-all text-xs md:text-sm font-medium';
+    ? 'bg-transparent hover:bg-white/5 focus:bg-slate-900 text-slate-100 placeholder:text-slate-500 border border-transparent hover:border-slate-700/80 focus:border-primary focus:ring-1 focus:ring-primary/30 rounded-md px-2 py-1.5 outline-none transition-all text-xs md:text-sm font-medium aria-[invalid=true]:border-red-500'
+    : 'bg-transparent hover:bg-slate-100/70 focus:bg-white text-slate-900 placeholder:text-slate-400 border border-transparent hover:border-slate-300 focus:border-primary focus:ring-1 focus:ring-primary/30 rounded-md px-2 py-1.5 outline-none transition-all text-xs md:text-sm font-medium aria-[invalid=true]:border-red-500';
 
   const bannerEditableInput =
-    'bg-white/15 hover:bg-white/25 focus:bg-white focus:text-slate-900 text-white placeholder-white/60 border border-white/30 rounded px-1.5 py-0.5 outline-none transition-all';
+    'bg-white/15 hover:bg-white/25 focus:bg-white focus:text-slate-900 text-white placeholder-white/60 border border-white/30 rounded px-1.5 py-0.5 outline-none transition-all aria-[invalid=true]:border-red-500';
 
   // Active bank accounts
   const activeBankAccounts = useMemo(() => {
@@ -332,7 +340,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
           <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded border border-current/20">
             {tpl.region}
           </span>
-          {tpl.badge && (
+          {labels.badge && (
             <span
               className="text-[10px] font-bold px-2 py-0.5 rounded-full"
               style={{
@@ -340,7 +348,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 color: effectiveAccent,
               }}
             >
-              {tpl.badge}
+              {labels.badge}
             </span>
           )}
         </div>
@@ -373,17 +381,20 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 <input
                   type="text"
                   value={document.sender.name}
+                  aria-invalid={hasProblem('sender.name')}
                   onChange={(e) => onUpdateSender('name', e.target.value)}
                   placeholder="Business Name"
                   className={`${bannerEditableInput} text-lg font-black w-full`}
                 />
+                {renderProblem('sender.name', true)}
               </div>
               <div className="space-y-1 text-xs">
                 <input
                   type="text"
                   value={document.sender.taxId || ''}
+                  aria-invalid={hasProblem('sender.taxId')}
                   onChange={(e) => onUpdateSender('taxId', e.target.value.toUpperCase())}
-                  placeholder={`${tpl.taxIdLabel}: e.g. CHE-123.456.789`}
+                  placeholder={senderTaxIdLabel}
                   className={`${bannerEditableInput} font-mono w-full`}
                 />
                 {renderGstinHint('sender', true)}
@@ -429,15 +440,18 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
               <input
                 type="text"
                 value={document.client.name}
+                aria-invalid={hasProblem('client.name')}
                 onChange={(e) => onUpdateClient('name', e.target.value)}
                 placeholder="Client Name"
                 className={`${bannerEditableInput} font-bold text-sm w-full`}
               />
+              {renderProblem('client.name', true)}
               <input
                 type="text"
                 value={document.client.taxId || ''}
+                aria-invalid={hasProblem('client.taxId')}
                 onChange={(e) => onUpdateClient('taxId', e.target.value.toUpperCase())}
-                placeholder={`${tpl.taxIdLabel}: Customer Tax ID`}
+                placeholder={`${clientTaxIdLabel}: Customer Tax ID`}
                 className={`${bannerEditableInput} font-mono text-xs w-full`}
               />
               {renderGstinHint('client', true)}
@@ -451,17 +465,21 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
               <input
                 type="email"
                 value={document.client.email || ''}
+                aria-invalid={hasProblem('client.email')}
                 onChange={(e) => onUpdateClient('email', e.target.value)}
                 placeholder="Email"
                 className={`${bannerEditableInput} text-xs w-full`}
               />
+              {renderProblem('client.email', true)}
               <input
                 type="text"
                 value={document.client.phone || ''}
+                aria-invalid={hasProblem('client.phone')}
                 onChange={(e) => onUpdateClient('phone', e.target.value)}
                 placeholder="Phone"
                 className={`${bannerEditableInput} text-xs w-full`}
               />
+              {renderProblem('client.phone', true)}
               <input
                 type="text"
                 value={document.client.billingAddress?.street1 || ''}
@@ -541,9 +559,11 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 <input
                   type="text"
                   value={document.documentNumber}
+                  aria-invalid={hasProblem('documentNumber')}
                   onChange={(e) => onUpdateDoc('documentNumber', e.target.value)}
                   className={`${editableInput} font-mono font-bold w-full`}
                 />
+                {renderNumberHint(false)}
               </div>
               <div>
                 <span className="text-[10px] font-bold block" style={{ color: mutedTextColor }}>Issue Date:</span>
@@ -555,7 +575,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 />
               </div>
               <div>
-                <span className="text-[10px] font-bold block" style={{ color: mutedTextColor }}>{tpl.dueLabel}:</span>
+                <span className="text-[10px] font-bold block" style={{ color: mutedTextColor }}>{labels.due}:</span>
                 <input
                   type="date"
                   value={document.dueDate || ''}
@@ -618,9 +638,9 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     <span className="text-2xl md:text-3xl font-black uppercase tracking-tight text-white">
                       {resolvedHeading}
                     </span>
-                    {tpl.badge && (
+                    {labels.badge && (
                       <span className="text-[10px] font-bold bg-white/20 text-white px-2 py-0.5 rounded-full">
-                        {tpl.badge}
+                        {labels.badge}
                       </span>
                     )}
                   </div>
@@ -635,15 +655,18 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     <input
                       type="text"
                       value={document.sender.name}
+                      aria-invalid={hasProblem('sender.name')}
                       onChange={(e) => onUpdateSender('name', e.target.value)}
                       placeholder="Your Business Name"
                       className={`${bannerEditableInput} text-lg font-black w-full`}
                     />
+                    {renderProblem('sender.name', true)}
                     <input
                       type="text"
                       value={document.sender.taxId || ''}
+                      aria-invalid={hasProblem('sender.taxId')}
                       onChange={(e) => onUpdateSender('taxId', e.target.value.toUpperCase())}
-                      placeholder={effectiveTaxIdLabel}
+                      placeholder={senderTaxIdLabel}
                       className={`${bannerEditableInput} font-mono text-xs w-full`}
                     />
                     {renderGstinHint('sender', true)}
@@ -658,10 +681,12 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     <input
                       type="text"
                       value={document.documentNumber}
+                      aria-invalid={hasProblem('documentNumber')}
                       onChange={(e) => onUpdateDoc('documentNumber', e.target.value)}
                       className={`${bannerEditableInput} font-mono font-bold w-36 md:text-right`}
                     />
                   </div>
+                  {renderNumberHint(true)}
                   <div className="flex items-center md:justify-end gap-2">
                     <span className="font-semibold text-white/80">Issue Date:</span>
                     <input
@@ -672,7 +697,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     />
                   </div>
                   <div className="flex items-center md:justify-end gap-2">
-                    <span className="font-semibold text-white/80">{tpl.dueLabel}:</span>
+                    <span className="font-semibold text-white/80">{labels.due}:</span>
                     <input
                       type="date"
                       value={document.dueDate || ''}
@@ -711,15 +736,18 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                   <input
                     type="text"
                     value={document.sender.name}
+                    aria-invalid={hasProblem('sender.name')}
                     onChange={(e) => onUpdateSender('name', e.target.value)}
                     placeholder="Your Business Name"
                     className={`${editableInput} text-xl md:text-2xl font-black text-center w-full`}
                   />
+                  {renderProblem('sender.name')}
                   <div className="flex flex-wrap items-center justify-center gap-2 text-xs mt-1" style={{ color: mutedTextColor }}>
-                    <span>{tpl.taxIdLabel}:</span>
+                    <span>{senderTaxIdLabel}:</span>
                     <input
                       type="text"
                       value={document.sender.taxId || ''}
+                      aria-invalid={hasProblem('sender.taxId')}
                       onChange={(e) => onUpdateSender('taxId', e.target.value.toUpperCase())}
                       placeholder="Tax ID"
                       className={`${editableInput} font-mono text-center w-36`}
@@ -768,16 +796,19 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     <input
                       type="text"
                       value={document.sender.name}
+                      aria-invalid={hasProblem('sender.name')}
                       onChange={(e) => onUpdateSender('name', e.target.value)}
                       placeholder="Your Business Name"
                       className={`${editableInput} text-xl font-black w-full md:text-right`}
                     />
+                    {renderProblem('sender.name')}
                   </div>
                   <div className="text-xs" style={{ color: mutedTextColor }}>
-                    <span>{tpl.taxIdLabel}: </span>
+                    <span>{senderTaxIdLabel}: </span>
                     <input
                       type="text"
                       value={document.sender.taxId || ''}
+                      aria-invalid={hasProblem('sender.taxId')}
                       onChange={(e) => onUpdateSender('taxId', e.target.value.toUpperCase())}
                       placeholder="Tax ID"
                       className={`${editableInput} font-mono font-bold w-36`}
@@ -800,19 +831,22 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     <input
                       type="text"
                       value={document.sender.name}
+                      aria-invalid={hasProblem('sender.name')}
                       onChange={(e) => onUpdateSender('name', e.target.value)}
                       placeholder="Your Business / Company Name"
                       className={`${editableInput} text-xl md:text-2xl font-black w-full`}
                     />
+                    {renderProblem('sender.name')}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
                     <div className="flex items-center gap-1">
                       <span className="font-bold shrink-0" style={{ color: mutedTextColor }}>
-                        {effectiveTaxIdLabel}:
+                        {senderTaxIdLabel}:
                       </span>
                       <input
                         type="text"
                         value={document.sender.taxId || ''}
+                        aria-invalid={hasProblem('sender.taxId')}
                         onChange={(e) => onUpdateSender('taxId', e.target.value.toUpperCase())}
                         placeholder={isIndiaGst ? '27AABCU9603R1ZN' : 'Tax ID Number'}
                         className={`${editableInput} font-mono font-bold uppercase w-full`}
@@ -849,6 +883,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     <input
                       type="email"
                       value={document.sender.email || ''}
+                      aria-invalid={hasProblem('sender.email')}
                       onChange={(e) => onUpdateSender('email', e.target.value)}
                       placeholder="Email"
                       className={`${editableInput} w-full`}
@@ -857,10 +892,13 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     <input
                       type="text"
                       value={document.sender.phone || ''}
+                      aria-invalid={hasProblem('sender.phone')}
                       onChange={(e) => onUpdateSender('phone', e.target.value)}
                       placeholder="Phone"
                       className={`${editableInput} w-full`}
                     />
+                    {renderProblem('sender.email', false, 'sm:col-span-2')}
+                    {renderProblem('sender.phone', false, 'sm:col-span-2')}
 
                     <input
                       type="text"
@@ -912,11 +950,13 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                       <input
                         type="text"
                         value={document.documentNumber}
+                        aria-invalid={hasProblem('documentNumber')}
                         onChange={(e) => onUpdateDoc('documentNumber', e.target.value)}
                         placeholder="INV-2026-00001"
                         className={`${editableInput} font-mono font-bold text-sm md:text-right w-40`}
                       />
                     </div>
+                    {renderNumberHint(false)}
 
                     <div className="flex items-center md:justify-end gap-2">
                       <span style={{ color: mutedTextColor }}>PO / Ref:</span>
@@ -941,7 +981,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                     </div>
 
                     <div className="flex items-center md:justify-end gap-2">
-                      <span style={{ color: mutedTextColor }}>{tpl.dueLabel}:</span>
+                      <span style={{ color: mutedTextColor }}>{labels.due}:</span>
                       <input
                         type="date"
                         value={document.dueDate || ''}
@@ -1017,19 +1057,22 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 <input
                   type="text"
                   value={document.client.name}
+                  aria-invalid={hasProblem('client.name')}
                   onChange={(e) => onUpdateClient('name', e.target.value)}
                   placeholder="Customer / Company Name"
                   className={`${editableInput} font-bold text-sm w-full`}
                 />
+                {renderProblem('client.name')}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
                   <div className="flex items-center gap-1">
                     <span className="font-bold shrink-0" style={{ color: mutedTextColor }}>
-                      {effectiveTaxIdLabel}:
+                      {clientTaxIdLabel}:
                     </span>
                     <input
                       type="text"
                       value={document.client.taxId || ''}
+                      aria-invalid={hasProblem('client.taxId')}
                       onChange={(e) => onUpdateClient('taxId', e.target.value.toUpperCase())}
                       placeholder={isIndiaGst ? '27AAACR5055K1Z7' : 'Customer Tax ID / VAT No.'}
                       className={`${editableInput} font-mono font-bold uppercase w-full`}
@@ -1066,6 +1109,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                   <input
                     type="email"
                     value={document.client.email || ''}
+                    aria-invalid={hasProblem('client.email')}
                     onChange={(e) => onUpdateClient('email', e.target.value)}
                     placeholder="Email"
                     className={`${editableInput} w-full`}
@@ -1074,10 +1118,13 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                   <input
                     type="text"
                     value={document.client.phone || ''}
+                    aria-invalid={hasProblem('client.phone')}
                     onChange={(e) => onUpdateClient('phone', e.target.value)}
                     placeholder="Phone"
                     className={`${editableInput} w-full`}
                   />
+                  {renderProblem('client.email', false, 'sm:col-span-2')}
+                  {renderProblem('client.phone', false, 'sm:col-span-2')}
 
                   <input
                     type="text"
@@ -1185,17 +1232,34 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
     const address = party === 'sender' ? document.sender.address : document.client.billingAddress;
     if (!usesGstin(currency, address)) return null;
     const check = validateGstin(document[party].taxId, address?.state);
-    const message = check.error || check.warning;
+    return renderHint(check.error || check.warning, Boolean(check.error), onDarkHeader, className);
+  }
+
+  function renderHint(message: string | null | undefined, isError: boolean, onDark = false, className = '') {
     if (!message) return null;
     return (
       <p
-        className={`text-[11px] font-medium no-print ${className} ${
-          onDarkHeader || isDarkPaper ? 'text-amber-200' : check.error ? 'text-red-600' : 'text-amber-700'
+        translate="yes"
+        className={`text-start text-[11px] font-medium no-print ${className} ${
+          onDark || isDarkPaper ? 'text-amber-200' : isError ? 'text-red-600' : 'text-amber-700'
         }`}
         role="status"
       >
         {message}
       </p>
+    );
+  }
+
+  function renderProblem(field: string, onDark = false, className = '') {
+    return renderHint(problems.find((problem) => problem.field === field)?.message, true, onDark, className);
+  }
+
+  /** GST only accepts some characters in the number of a tax invoice, so that shows as a warning. */
+  function renderNumberHint(onDark = false) {
+    const isGstDocument = isIndiaGst && ['invoice', 'credit_note', 'debit_note'].includes(document.type);
+    return (
+      renderProblem('documentNumber', onDark) ??
+      renderHint(isGstDocument ? getGstNumberWarning(document.documentNumber) : null, false, onDark)
     );
   }
 
@@ -1210,17 +1274,21 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
         <input
           type="email"
           value={document.sender.email || ''}
+          aria-invalid={hasProblem('sender.email')}
           onChange={(e) => onUpdateSender('email', e.target.value)}
           placeholder="Email"
           className={`${inputClass} w-full`}
         />
+        {renderProblem('sender.email')}
         <input
           type="text"
           value={document.sender.phone || ''}
+          aria-invalid={hasProblem('sender.phone')}
           onChange={(e) => onUpdateSender('phone', e.target.value)}
           placeholder="Phone"
           className={`${inputClass} w-full`}
         />
+        {renderProblem('sender.phone')}
       </div>
     );
   }
@@ -1265,13 +1333,14 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
       { label: 'Doc No', field: 'documentNumber', type: 'text', value: document.documentNumber },
       { label: 'PO / Ref', field: 'referenceNumber', type: 'text', value: document.referenceNumber || '', placeholder: 'Optional' },
       { label: 'Issue Date', field: 'issueDate', type: 'date', value: document.issueDate },
-      { label: tpl.dueLabel, field: 'dueDate', type: 'date', value: document.dueDate || '' },
+      { label: labels.due, field: 'dueDate', type: 'date', value: document.dueDate || '' },
       { label: 'Terms', field: 'paymentTerms', type: 'text', value: document.paymentTerms || '', placeholder: 'Net 30 Days' },
     ];
     return (
       <div className="space-y-1.5 text-xs">
         {rows.map((row) => (
-          <label key={row.field} className="flex items-center justify-between gap-2">
+          <React.Fragment key={row.field}>
+          <label className="flex items-center justify-between gap-2">
             <span className="shrink-0 font-semibold" style={{ color: mutedTextColor }}>
               {row.label}:
             </span>
@@ -1280,9 +1349,12 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
               value={row.value}
               onChange={(e) => onUpdateDoc(row.field, e.target.value)}
               placeholder={row.placeholder}
+              aria-invalid={hasProblem(row.field)}
               className={`${editableInput} w-40 font-medium`}
             />
           </label>
+          {row.field === 'documentNumber' && renderNumberHint()}
+          </React.Fragment>
         ))}
       </div>
     );
@@ -1386,6 +1458,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                         <input
                           type="text"
                           value={item.description}
+                          aria-invalid={hasProblem(`items.${idx}.description`)}
                           onChange={(e) => onUpdateItem(idx, 'description', e.target.value)}
                           placeholder="Item name / Description"
                           className={`${tableCellInput} w-full font-medium`}
@@ -1424,6 +1497,9 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                           </Popover>
                         )}
                       </div>
+                      {['description', 'quantity', 'unitPrice', 'discountValue'].map((field) => (
+                        <React.Fragment key={field}>{renderProblem(`items.${idx}.${field}`, false, 'px-2')}</React.Fragment>
+                      ))}
                     </td>
                     {showHsn && (
                       <td data-label={isIndiaGst ? 'HSN/SAC' : 'Code'} className="py-2 px-2">
@@ -1442,6 +1518,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                         min="0"
                         step="any"
                         value={item.quantity || ''}
+                        aria-invalid={hasProblem(`items.${idx}.quantity`)}
                         onChange={(e) => onUpdateItem(idx, 'quantity', Number(e.target.value))}
                         className={`${tableCellInput} w-full text-right font-mono font-medium`}
                       />
@@ -1464,6 +1541,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                         min="0"
                         step="any"
                         value={item.unitPrice || ''}
+                        aria-invalid={hasProblem(`items.${idx}.unitPrice`)}
                         placeholder="0"
                         onChange={(e) => onUpdateItem(idx, 'unitPrice', Number(e.target.value))}
                         className={`${tableCellInput} w-full text-right font-mono font-medium`}
@@ -1477,6 +1555,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                           max="100"
                           step="any"
                           value={item.discountValue || ''}
+                          aria-invalid={hasProblem(`items.${idx}.discountValue`)}
                           placeholder="0"
                           onChange={(e) =>
                             onUpdateItem(idx, 'discountValue', Number(e.target.value))
@@ -1878,6 +1957,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 type="number"
                 min="0"
                 value={document.documentDiscountValue || ''}
+                aria-invalid={hasProblem('documentDiscountValue')}
                 placeholder="0"
                 onChange={(e) =>
                   onUpdateDiscount(
@@ -1888,6 +1968,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 className={`${editableInput} w-24 text-right font-mono`}
               />
             </div>
+            {renderProblem('documentDiscountValue')}
 
             <div className="flex justify-between border-t pt-1.5" style={{ borderColor }}>
               <span className="font-semibold">Taxable Amount</span>
@@ -1910,11 +1991,13 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 type="number"
                 min="0"
                 value={document.shippingFee || ''}
+                aria-invalid={hasProblem('shippingFee')}
                 placeholder="0"
                 onChange={(e) => onUpdateShipping(Number(e.target.value))}
                 className={`${editableInput} w-24 text-right font-mono`}
               />
             </div>
+            {renderProblem('shippingFee')}
 
             <div className="flex items-center justify-between gap-2" style={{ color: mutedTextColor }}>
               <span>Packaging / Extra Charges</span>
@@ -1922,11 +2005,13 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                 type="number"
                 min="0"
                 value={document.extraCharges || ''}
+                aria-invalid={hasProblem('extraCharges')}
                 placeholder="0"
                 onChange={(e) => onUpdateExtra(Number(e.target.value))}
                 className={`${editableInput} w-24 text-right font-mono`}
               />
             </div>
+            {renderProblem('extraCharges')}
 
             {/* Round-off */}
             {summary.roundOffAmount !== undefined && summary.roundOffAmount !== 0 && (
@@ -1941,7 +2026,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
               className="flex justify-between items-baseline border-t pt-2 mt-1 text-sm font-extrabold"
               style={{ borderColor, color: effectiveAccent }}
             >
-              <span>{tpl.finalLabel || 'Grand Total'}</span>
+              <span>{labels.final}</span>
               <span className="text-lg font-black font-mono">
                 {formatCurrency(summary.grandTotal, currency)}
               </span>
@@ -1955,6 +2040,7 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                   type="number"
                   min="0"
                   value={summary.amountPaid || ''}
+                  aria-invalid={hasProblem('amountPaid')}
                   placeholder="0"
                   // Once payments are recorded, the paid amount comes from those records.
                   readOnly={Boolean(document.payments?.length)}
@@ -1963,12 +2049,24 @@ export const InlineDocumentCanvas: React.FC<InlineDocumentCanvasProps> = ({
                   className={`${editableInput} w-28 text-right font-mono`}
                 />
               </div>
-
+              {renderProblem('amountPaid')}
+              {Number(summary.refundedAmount) > 0 && (
+                <>
+                  <div className="flex justify-between gap-2" style={{ color: mutedTextColor }}>
+                    <span>Refunded</span>
+                    <span className="font-mono">{formatCurrency(summary.refundedAmount || 0, currency)}</span>
+                  </div>
+                  <div className="flex justify-between gap-2 font-semibold">
+                    <span>Net paid</span>
+                    <span className="font-mono">{formatCurrency(summary.netAmountPaid ?? 0, currency)}</span>
+                  </div>
+                </>
+              )}
               <div
                 className="flex justify-between items-baseline pt-1.5 font-black text-sm"
                 style={{ color: effectiveAccent }}
               >
-                <span>{tpl.balanceLabel}:</span>
+                <span>{labels.balance}:</span>
                 <span className="text-xl font-mono">
                   {formatCurrency(summary.balanceDue, currency)}
                 </span>

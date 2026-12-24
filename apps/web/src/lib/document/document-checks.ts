@@ -1,13 +1,23 @@
-import { DocumentModel, findPaymentWithReference, formatCurrency, getDocumentProblems } from '@invoice/core';
+import { createElement } from 'react';
+import { DocumentModel, findDocumentProblems, findPaymentWithReference, formatCurrency } from '@invoice/core';
 import { toast } from '@/components/ui/use-toast';
 
-/** Stops a download, print or share that would show wrong details, and says what to fix. */
+/** Stops a save, download, print or share that would show wrong details, and says what to fix. */
 export function checkDocumentIsReady(document: DocumentModel): boolean {
-  const problems = getDocumentProblems(document);
+  const problems = findDocumentProblems(document);
   if (problems.length === 0) return true;
   toast({
     title: 'Please fix this first',
-    description: problems.slice(0, 3).join(' '),
+    // Each problem is its own line, and its owner is its own piece of text, so both can be translated.
+    description: problems.slice(0, 4).map(({ field, owner, message }) =>
+      createElement(
+        'span',
+        { key: field, className: 'block' },
+        owner && createElement('span', { key: 'owner' }, `${owner}:`),
+        owner && ' ',
+        createElement('span', { key: 'message' }, message)
+      )
+    ),
     variant: 'destructive',
   });
   return false;

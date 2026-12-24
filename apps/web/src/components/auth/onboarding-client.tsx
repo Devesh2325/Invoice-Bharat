@@ -262,6 +262,7 @@ export default function OnboardingPage() {
                   </label>
                   <Input
                     value={prefix}
+                    dir="ltr"
                     onChange={(e) => setPrefix(e.target.value.toUpperCase())}
                     placeholder="INV"
                   />
