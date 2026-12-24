@@ -58,7 +58,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Pro Plan */}
           <div className="p-4 rounded-xl border-2 border-primary bg-primary/5 relative space-y-3">
-            <div className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-primary text-white text-xs font-semibold shadow-xs">
+            <div className="absolute -top-2.5 end-3 px-2 py-0.5 rounded-full bg-primary text-white text-xs font-semibold shadow-xs">
               Most Popular
             </div>
 
@@ -105,7 +105,7 @@ export const UpgradePlanModal: React.FC<UpgradePlanModalProps> = ({
               }}
             >
               <Button className="w-full text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-sm mt-2">
-                Upgrade to Pro <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                Upgrade to Pro <ArrowRight className="h-3.5 w-3.5 ms-1" />
               </Button>
             </Link>
           </div>

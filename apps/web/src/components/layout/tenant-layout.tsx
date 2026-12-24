@@ -195,7 +195,7 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
           </div>
           <button
             onClick={handleExitImpersonation}
-            className="bg-slate-950 hover:bg-slate-900 text-amber-300 hover:text-white px-3 py-1 rounded-md text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer ml-auto"
+            className="bg-slate-950 hover:bg-slate-900 text-amber-300 hover:text-white px-3 py-1 rounded-md text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer ms-auto"
           >
             <span>Exit & Return to Super Admin</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -209,9 +209,9 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
         <div className="min-w-0 truncate">
           <BrandWordmark name={brandName} logoUrl={brandSettings?.logoUrl} size="sm" />
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <PlanBadge />
-          <LanguageSwitcher />
+          <LanguageSwitcher className="max-sm:px-1.5" />
           <button
             onClick={toggleTheme}
             className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -230,8 +230,8 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
 
       {/* Sidebar (Desktop & Mobile Drawer) */}
       <aside
-        className={`fixed md:sticky top-0 left-0 z-40 h-screen w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        className={`fixed md:sticky top-0 start-0 z-40 h-screen w-64 bg-white dark:bg-slate-900 border-e border-slate-200 dark:border-slate-800 flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full rtl:max-md:translate-x-full md:translate-x-0'
         }`}
       >
         <div className="p-4 space-y-4 overflow-y-auto">
@@ -252,7 +252,7 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
             </label>
             <button
               onClick={() => setWorkspaceMenuOpen(!workspaceMenuOpen)}
-              className="w-full text-left p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-950/50 flex items-center justify-between transition-all"
+              className="w-full text-start p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/50 dark:bg-slate-950/50 flex items-center justify-between transition-all"
             >
               <div className="truncate">
                 <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -262,11 +262,11 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
                   Role: {activeTenant?.role || 'Owner'} • {tenantCurrency}
                 </div>
               </div>
-              <ChevronDown className="h-4 w-4 text-slate-400 shrink-0 ml-1" />
+              <ChevronDown className="h-4 w-4 text-slate-400 shrink-0 ms-1" />
             </button>
 
             {workspaceMenuOpen && (
-              <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg z-50 p-1 space-y-1">
+              <div className="absolute top-full start-0 end-0 mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg z-50 p-1 space-y-1">
                 {tenants.map((t) => (
                   <button
                     key={t.id}
@@ -274,7 +274,7 @@ export const TenantLayout: React.FC<TenantLayoutProps> = ({ children }) => {
                       setActiveTenant(t);
                       setWorkspaceMenuOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 rounded text-xs transition-colors flex items-center justify-between ${
+                    className={`w-full text-start px-3 py-2 rounded text-xs transition-colors flex items-center justify-between ${
                       activeTenant?.id === t.id
                         ? 'bg-blue-50 dark:bg-blue-950/40 text-primary font-bold'
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'

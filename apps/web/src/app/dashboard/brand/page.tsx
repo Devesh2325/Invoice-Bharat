@@ -170,7 +170,7 @@ export default function TenantBrandStudioPage() {
                   </label>
                   {logoUrl && (
                     <Button type="button" variant="ghost" size="sm" onClick={() => setLogoUrl('')} className="h-9 text-sm text-destructive">
-                      <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove
+                      <Trash2 className="me-1 h-3.5 w-3.5" /> Remove
                     </Button>
                   )}
                 </div>

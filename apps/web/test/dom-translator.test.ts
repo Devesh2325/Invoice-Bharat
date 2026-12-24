@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as plans from '../src/config/plans';
 import { createPhraseTranslator } from '../src/lib/i18n/dom-translator';
+import { SUPPORTED_LANGUAGES, loadDictionary } from '../src/lib/i18n/languages';
 import phrases from '../src/lib/i18n/locales/hi-phrases.json';
 
 const translate = createPhraseTranslator({
@@ -47,6 +48,45 @@ describe('phrase translator', () => {
     expect(translate('1 free invoice remaining')).toBe('1 मुफ़्त इनवॉइस बाकी');
     expect(translate('₹500 remaining')).toBe('₹500 बाकी');
   });
+});
+
+describe('loading a language', () => {
+  const words = { default: { Save: 'Guardar' } };
+  const noWait = () => Promise.resolve();
+
+  it('tries again when the connection drops', async () => {
+    const load = vi.fn().mockRejectedValueOnce(new Error('reset')).mockRejectedValueOnce(new Error('reset')).mockResolvedValue(words);
+    expect(await loadDictionary(load, () => true, noWait)).toEqual(words.default);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives up when another language was chosen meanwhile', async () => {
+    let wanted = true;
+    const load = vi.fn().mockImplementation(async () => {
+      wanted = false;
+      throw new Error('reset');
+    });
+    expect(await loadDictionary(load, () => wanted, noWait)).toBeNull();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('every language', () => {
+  const hindi = Object.keys(phrases);
+  const slots = (text: string) => [...new Set([...text.matchAll(/\$(\d)/g)].map(([, index]) => index))].sort();
+
+  it.each(SUPPORTED_LANGUAGES.filter(({ load }) => load).map((language) => [language.englishName, language] as const))(
+    '%s has the same phrases and values as Hindi',
+    async (_name, language) => {
+      const { default: dictionary } = await language.load!();
+      expect(hindi.filter((key) => !(key in dictionary))).toEqual([]);
+      expect(Object.keys(dictionary).filter((key) => !(key in phrases))).toEqual([]);
+      const wrongValues = hindi.filter(
+        (key) => !dictionary[key].trim() || slots(dictionary[key]).join() !== slots((phrases as Record<string, string>)[key]).join()
+      );
+      expect(wrongValues).toEqual([]);
+    }
+  );
 });
 
 describe('Hindi dictionary', () => {
@@ -98,6 +138,8 @@ describe('Hindi dictionary', () => {
           if (/[A-Za-z]{2}/.test(text) && !sameInHindi.has(text) && toHindi(text) === text && !(text in phrases)) {
             missing.push(`${path.relative(src, file)}: ${text}`);
           }
+          // A phrase ending in # can sit next to a separate value, so it must work without one.
+          if (/\$\d/.test(toHindi(text))) missing.push(`${path.relative(src, file)}: ${text} shows a bare placeholder`);
         }
         ts.forEachChild(node, visit);
       };

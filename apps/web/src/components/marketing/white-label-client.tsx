@@ -38,7 +38,7 @@ export default function WhiteLabelPage() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/contact">
               <Button size="lg" className="brand-gradient h-12 w-full px-6 text-base font-semibold text-white sm:w-auto">
-                Talk to us <ArrowRight className="ml-2 h-4 w-4" />
+                Talk to us <ArrowRight className="ms-2 h-4 w-4" />
               </Button>
             </Link>
             <Link href="/pricing">

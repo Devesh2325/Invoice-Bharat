@@ -77,7 +77,7 @@ export default function AboutClient() {
         <div className="flex flex-wrap gap-3">
           <Link href="/create">
             <Button size="lg" className="h-12 bg-primary px-6 text-base font-medium text-white hover:bg-primary-hover">
-              Create an invoice <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              Create an invoice <ArrowRight className="ms-2 h-4 w-4" aria-hidden="true" />
             </Button>
           </Link>
           <Link href="/contact">

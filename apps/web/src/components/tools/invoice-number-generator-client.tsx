@@ -201,7 +201,7 @@ export function InvoiceNumberGeneratorClient() {
 
         <Link href="/create" className="block">
           <Button className="w-full brand-gradient text-white font-bold h-11 rounded-xl">
-            Start Creating Invoice <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+            Start Creating Invoice <ArrowRight className="ms-2 h-4 w-4" aria-hidden="true" />
           </Button>
         </Link>
       </div>

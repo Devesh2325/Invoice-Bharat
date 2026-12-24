@@ -348,12 +348,12 @@ export default function TenantInvoicesPage() {
         {/* Filter Toolbar */}
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
             <Input
               placeholder="Search by invoice name, number, customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 text-xs"
+              className="ps-9 text-xs"
             />
           </div>
 
@@ -411,18 +411,18 @@ export default function TenantInvoicesPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-start text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-950/75 text-slate-500 dark:text-slate-400 font-semibold">
                       <th className="py-3 px-4">Invoice Name / No.</th>
                       <th className="py-3 px-4">Customer</th>
                       <th className="py-3 px-4">Issue / Due Date</th>
-                      <th className="py-3 px-4 text-right">Invoice Total</th>
-                      <th className="py-3 px-4 text-right">Collected</th>
-                      <th className="py-3 px-4 text-right">Refunded</th>
-                      <th className="py-3 px-4 text-right">Balance Due</th>
+                      <th className="py-3 px-4 text-end">Invoice Total</th>
+                      <th className="py-3 px-4 text-end">Collected</th>
+                      <th className="py-3 px-4 text-end">Refunded</th>
+                      <th className="py-3 px-4 text-end">Balance Due</th>
                       <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
+                      <th className="py-3 px-4 text-end">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -456,7 +456,7 @@ export default function TenantInvoicesPage() {
                               Due: {doc.dueDate || 'On Receipt'}
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-right font-semibold whitespace-nowrap text-slate-900 dark:text-slate-100 tabular-nums">
+                          <td className="py-3.5 px-4 text-end font-semibold whitespace-nowrap text-slate-900 dark:text-slate-100 tabular-nums">
                             <div>{formatCurrency(doc.summary.grandTotal, docCurr)}</div>
                             {doc.summary.roundOffAmount !== undefined &&
                               doc.summary.roundOffAmount !== 0 && (
@@ -468,15 +468,15 @@ export default function TenantInvoicesPage() {
                                 </div>
                               )}
                           </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
+                          <td className="py-3.5 px-4 text-end whitespace-nowrap tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
                             {formatCurrency(doc.summary.amountPaid || 0, docCurr)}
                           </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums font-semibold text-rose-600 dark:text-rose-400">
+                          <td className="py-3.5 px-4 text-end whitespace-nowrap tabular-nums font-semibold text-rose-600 dark:text-rose-400">
                             {(doc.summary.refundedAmount || 0) > 0
                               ? formatCurrency(doc.summary.refundedAmount || 0, docCurr)
                               : '—'}
                           </td>
-                          <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums font-bold">
+                          <td className="py-3.5 px-4 text-end whitespace-nowrap tabular-nums font-bold">
                             {doc.summary.balanceDue > 0 ? (
                               <span className="text-amber-600 dark:text-amber-400">
                                 {formatCurrency(doc.summary.balanceDue, docCurr)}
@@ -493,7 +493,7 @@ export default function TenantInvoicesPage() {
                               {formatInvoiceStatusLabel(effStatus)}
                             </Badge>
                           </td>
-                          <td className="py-3.5 px-4 text-right">
+                          <td className="py-3.5 px-4 text-end">
                             <div className="flex items-center justify-end gap-1 flex-wrap">
                               {/* Preview / PDF / Print */}
                               <Button
@@ -503,7 +503,7 @@ export default function TenantInvoicesPage() {
                                 className="h-7 px-2 text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                                 title="Preview Invoice, Download PDF or Print"
                               >
-                                <Eye className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300 mr-1" /> Preview
+                                <Eye className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300 me-1" /> Preview
                               </Button>
 
                               {/* Record Payment */}
@@ -518,7 +518,7 @@ export default function TenantInvoicesPage() {
                                   className="h-7 px-2 text-xs text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                                   title="Record Full or Partial Payment"
                                 >
-                                  <CreditCard className="h-3 w-3 mr-1" /> Pay
+                                  <CreditCard className="h-3 w-3 me-1" /> Pay
                                 </Button>
                               )}
 
@@ -534,7 +534,7 @@ export default function TenantInvoicesPage() {
                                   className="h-7 px-2 text-xs text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/60 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                                   title="Issue Partial or Full Refund"
                                 >
-                                  <Undo2 className="h-3 w-3 mr-1" /> Refund
+                                  <Undo2 className="h-3 w-3 me-1" /> Refund
                                 </Button>
                               )}
 
@@ -570,7 +570,7 @@ export default function TenantInvoicesPage() {
                                   className="h-7 px-2 text-xs"
                                   title="Convert Quote to Invoice"
                                 >
-                                  <ArrowRightLeft className="h-3 w-3 mr-1" /> To Invoice
+                                  <ArrowRightLeft className="h-3 w-3 me-1" /> To Invoice
                                 </Button>
                               )}
 
@@ -659,7 +659,7 @@ export default function TenantInvoicesPage() {
                     }}
                     className="h-8 text-xs font-semibold"
                   >
-                    <Printer className="h-3.5 w-3.5 mr-1" /> Print Invoice
+                    <Printer className="h-3.5 w-3.5 me-1" /> Print Invoice
                   </Button>
                   <Button
                     size="sm"
@@ -678,7 +678,7 @@ export default function TenantInvoicesPage() {
                     }}
                     className="h-8 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
                   >
-                    <Download className="h-3.5 w-3.5 mr-1" />
+                    <Download className="h-3.5 w-3.5 me-1" />
                     {isExportingPdf ? 'Generating PDF...' : 'Download PDF'}
                   </Button>
                   <button

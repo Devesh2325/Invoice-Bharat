@@ -69,7 +69,7 @@ export function GstCalculatorClient() {
             {mode === 'exclusive' ? '2. Net Price Before GST (INR)' : '2. Total Gross Price Including GST (INR)'}
           </label>
           <div className="relative">
-            <span className="absolute left-3.5 top-2.5 text-sm font-semibold text-muted-foreground">₹</span>
+            <span className="absolute start-3.5 top-2.5 text-sm font-semibold text-muted-foreground">₹</span>
             <Input
               id="gst-amount-input"
               type="number"
@@ -77,7 +77,7 @@ export function GstCalculatorClient() {
               step="0.01"
               value={amountInput}
               onChange={(e) => setAmountInput(e.target.value)}
-              className="pl-8 h-11 text-base font-semibold tabular-nums"
+              className="ps-8 h-11 text-base font-semibold tabular-nums"
               placeholder="10000"
             />
           </div>
@@ -102,7 +102,7 @@ export function GstCalculatorClient() {
                 {slab}%
               </button>
             ))}
-            <div className="flex items-center gap-1.5 ml-auto">
+            <div className="flex items-center gap-1.5 ms-auto">
               <label htmlFor="custom-gst-rate" className="text-xs text-muted-foreground">
                 Custom %:
               </label>
@@ -211,7 +211,7 @@ export function GstCalculatorClient() {
         <div className="space-y-2.5 pt-2">
           <Link href="/create?template=in-gst" className="block">
             <Button className="w-full brand-gradient text-white font-bold h-11 rounded-xl">
-              Create GST Invoice Now <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+              Create GST Invoice Now <ArrowRight className="ms-2 h-4 w-4" aria-hidden="true" />
             </Button>
           </Link>
           <p className="text-[11px] text-center text-muted-foreground">

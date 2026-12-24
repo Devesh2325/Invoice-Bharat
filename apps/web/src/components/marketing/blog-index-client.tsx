@@ -122,7 +122,7 @@ export default function BlogIndexClient({ initialPosts = [] }: { initialPosts?: 
 
                 <Link href={`/blog/${featured.slug}`}>
                   <Button size="sm" className="text-sm font-bold">
-                    Read Article <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                    Read Article <ArrowRight className="h-3.5 w-3.5 ms-1.5" />
                   </Button>
                 </Link>
               </div>
@@ -149,13 +149,13 @@ export default function BlogIndexClient({ initialPosts = [] }: { initialPosts?: 
           </div>
 
           <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <Search className="absolute start-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <Input
               aria-label="Search blog guides"
               placeholder="Search guides, tags..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 text-sm"
+              className="ps-9 text-sm"
             />
           </div>
         </div>
@@ -208,7 +208,7 @@ export default function BlogIndexClient({ initialPosts = [] }: { initialPosts?: 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link href="/create">
               <Button size="sm" className="font-bold text-sm bg-primary text-primary-foreground">
-                <FilePlus className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" /> Create Invoice Free
+                <FilePlus className="w-3.5 h-3.5 me-1.5" aria-hidden="true" /> Create Invoice Free
               </Button>
             </Link>
             <Link href="/tools/gst-calculator">

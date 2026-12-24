@@ -401,7 +401,7 @@ export default function PublicShareInvoicePage() {
               />
             </div>
 
-            <div className="bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3 text-left text-sm mb-4">
+            <div className="bg-slate-50 dark:bg-slate-800/60 rounded-lg p-3 text-start text-sm mb-4">
               <div className="flex justify-between py-1">
                 <span className="text-slate-500 dark:text-slate-400">Payee UPI ID:</span>
                 <span className="font-semibold text-slate-900 dark:text-slate-100 font-mono">{upiId}</span>
@@ -429,7 +429,7 @@ export default function PublicShareInvoicePage() {
       {/* Direct Bank Transfer Modal */}
       {showBankModal && bankAccounts.length > 0 && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-left animate-in fade-in zoom-in-95 space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 text-start animate-in fade-in zoom-in-95 space-y-4">
             <div className="flex items-center gap-2 border-b pb-3">
               <CreditCard className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Direct Bank Wire / Transfer</h3>

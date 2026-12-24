@@ -163,7 +163,7 @@ export default function SignUpPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center p-6 font-sans relative">
-      <div className="absolute top-4 right-4 flex items-center gap-2">
+      <div className="absolute top-4 end-4 flex items-center gap-2">
         <LanguageSwitcher />
         <button
           type="button"
@@ -222,13 +222,13 @@ export default function SignUpPage() {
                   Company / Business Name
                 </label>
                 <div className="relative">
-                  <Building className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+                  <Building className="absolute start-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
                   <Input
                     required
                     value={workspaceName}
                     onFocus={markSignupStart}
                     onChange={(e) => setWorkspaceName(e.target.value)}
-                    className="pl-9 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="ps-9 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                     placeholder="e.g. Northwind Trading"
                   />
                 </div>
@@ -239,12 +239,12 @@ export default function SignUpPage() {
                   Your Full Name
                 </label>
                 <div className="relative">
-                  <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+                  <User className="absolute start-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
                   <Input
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="pl-9 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="ps-9 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                     placeholder="e.g. Alex Morgan"
                   />
                 </div>
@@ -255,13 +255,13 @@ export default function SignUpPage() {
                   Work Email
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+                  <Mail className="absolute start-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
                   <Input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-9 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="ps-9 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                     placeholder="rahul@company.in"
                   />
                 </div>
@@ -272,20 +272,20 @@ export default function SignUpPage() {
                   Password (min. 8 characters)
                 </label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+                  <Lock className="absolute start-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
                   <Input
                     type={showPassword ? 'text' : 'password'}
                     required
                     minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-9 pr-10 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                    className="ps-9 pe-10 text-sm bg-transparent dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus:outline-none"
+                    className="absolute end-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus:outline-none"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

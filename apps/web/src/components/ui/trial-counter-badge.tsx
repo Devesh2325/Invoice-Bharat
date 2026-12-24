@@ -74,7 +74,7 @@ export const TrialCounterBadge: React.FC<TrialCounterBadgeProps> = ({
         </span>
         <span className="text-[10px] text-muted-foreground hidden sm:inline">invoices used</span>
 
-        <span className="text-[10px] font-bold uppercase tracking-wider text-primary underline underline-offset-2 ml-0.5">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-primary underline underline-offset-2 ms-0.5">
           {isLimitReached ? 'Upgrade' : isWarning ? `Only ${remaining} left` : 'Get Pro'}
         </span>
       </button>
@@ -142,7 +142,7 @@ export const TrialCounterBadge: React.FC<TrialCounterBadgeProps> = ({
           <button
             type="button"
             onClick={onUpgradeClick}
-            className="font-bold text-primary hover:underline underline-offset-2 ml-2 shrink-0 cursor-pointer"
+            className="font-bold text-primary hover:underline underline-offset-2 ms-2 shrink-0 cursor-pointer"
           >
             {isLimitReached ? 'Upgrade Now →' : 'Upgrade →'}
           </button>

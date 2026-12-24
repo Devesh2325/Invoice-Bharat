@@ -114,7 +114,7 @@ export function EmbedKeyManager({ tenantId, onKey }: { tenantId: string; onKey: 
             )}
             <div className="flex flex-wrap gap-2">
               <Button type="button" disabled={busy} onClick={() => send('POST')} className="brand-gradient font-semibold text-white">
-                <KeyRound className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                <KeyRound className="me-1.5 h-4 w-4" aria-hidden="true" />
                 {access.hasKey ? 'Replace key' : 'Create key'}
               </Button>
               {access.hasKey && (

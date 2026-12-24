@@ -53,7 +53,7 @@ export default function AcceptableUsePage() {
             <span>2. Strictly Prohibited Activities (Fake or Fraudulent Invoices)</span>
           </h2>
           <p>You may NOT use {siteConfig.brandName} or any generated share link/PDF to:</p>
-          <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
+          <ul className="list-disc ps-6 space-y-2 text-muted-foreground">
             <li>
               <strong className="text-foreground">Generate fake, forged, or fictitious invoices:</strong> Do not fabricate proof-of-purchase receipts, counterfeit warranty slips, inflated expense claims, circular/bogus GST billing without actual supply of goods or services, or false customs valuations.
             </li>

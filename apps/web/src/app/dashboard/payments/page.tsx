@@ -304,12 +304,12 @@ export default function TenantPaymentsPage() {
           </div>
 
           <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+            <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <Input
               placeholder="Search by invoice #, customer, reference, or method..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 text-xs"
+              className="ps-9 text-xs"
             />
           </div>
         </div>
@@ -329,7 +329,7 @@ export default function TenantPaymentsPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-start text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-950/75 text-slate-500 dark:text-slate-400 font-semibold">
                       <th className="py-3 px-4">Date</th>
@@ -339,7 +339,7 @@ export default function TenantPaymentsPage() {
                       <th className="py-3 px-4">Method</th>
                       <th className="py-3 px-4">Transaction Ref</th>
                       <th className="py-3 px-4">Notes / Reason</th>
-                      <th className="py-3 px-4 text-right">Amount</th>
+                      <th className="py-3 px-4 text-end">Amount</th>
                       <th className="py-3 px-2" aria-label="Actions" />
                     </tr>
                   </thead>
@@ -373,14 +373,14 @@ export default function TenantPaymentsPage() {
                           {entry.notes || '—'}
                         </td>
                         <td
-                          className={`py-3 px-4 text-right font-semibold tabular-nums text-sm whitespace-nowrap ${
+                          className={`py-3 px-4 text-end font-semibold tabular-nums text-sm whitespace-nowrap ${
                             entry.entryType === 'refund' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'
                           }`}
                         >
                           {entry.entryType === 'refund' ? '-' : '+'}
                           {formatCurrency(entry.amount, entry.currency)}
                         </td>
-                        <td className="py-3 px-2 text-right">
+                        <td className="py-3 px-2 text-end">
                           {entry.entryType === 'payment' && (
                             <Button
                               variant="ghost"

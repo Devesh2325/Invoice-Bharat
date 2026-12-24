@@ -132,7 +132,7 @@ export default function BillingPage() {
                   </Badge>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <div className="text-2xl font-semibold tabular-nums text-primary">
                   ₹{currentPlan.priceMonthly}
                   <span className="text-xs font-normal text-muted-foreground"> / mo</span>

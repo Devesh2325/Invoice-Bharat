@@ -47,7 +47,7 @@ export function TemplateGuideSection({ guide, templateId }: TemplateGuideSection
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" aria-hidden="true" />
                 <span>{field.label}</span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed pl-6">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed ps-6">
                 {field.detail}
               </p>
             </div>
@@ -64,14 +64,14 @@ export function TemplateGuideSection({ guide, templateId }: TemplateGuideSection
         </p>
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-          <table className="w-full text-left text-xs sm:text-sm">
+          <table className="w-full text-start text-xs sm:text-sm">
             <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300">
               <tr>
                 <th className="px-4 py-3 font-semibold">Item / Service</th>
                 <th className="px-4 py-3 font-semibold">Qty</th>
-                <th className="px-4 py-3 font-semibold text-right">Rate</th>
-                <th className="px-4 py-3 font-semibold text-right">Tax</th>
-                <th className="px-4 py-3 font-semibold text-right">Line Total</th>
+                <th className="px-4 py-3 font-semibold text-end">Rate</th>
+                <th className="px-4 py-3 font-semibold text-end">Tax</th>
+                <th className="px-4 py-3 font-semibold text-end">Line Total</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -79,9 +79,9 @@ export function TemplateGuideSection({ guide, templateId }: TemplateGuideSection
                 <tr key={row.item}>
                   <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">{row.item}</td>
                   <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{row.qty}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{row.rate}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{row.tax}</td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums">{row.total}</td>
+                  <td className="px-4 py-3 text-end tabular-nums">{row.rate}</td>
+                  <td className="px-4 py-3 text-end tabular-nums">{row.tax}</td>
+                  <td className="px-4 py-3 text-end font-semibold tabular-nums">{row.total}</td>
                 </tr>
               ))}
             </tbody>
@@ -130,7 +130,7 @@ export function TemplateGuideSection({ guide, templateId }: TemplateGuideSection
         </div>
         <Link href={`/create?template=${templateId}`} className="shrink-0">
           <Button className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">
-            Open Template in Studio <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+            Open Template in Studio <ArrowRight className="ms-2 h-4 w-4" aria-hidden="true" />
           </Button>
         </Link>
       </div>

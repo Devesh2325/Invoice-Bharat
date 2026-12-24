@@ -212,7 +212,7 @@ export const DocumentTypeSelector: React.FC<DocumentTypeSelectorProps> = ({
   };
 
   return (
-    <div ref={containerRef} className={`relative inline-block text-left ${className}`}>
+    <div ref={containerRef} className={`relative inline-block text-start ${className}`}>
       {/* Trigger Button with high-contrast label and visible active state */}
       <button
         type="button"
@@ -283,7 +283,7 @@ export const DocumentTypeSelector: React.FC<DocumentTypeSelectorProps> = ({
           role="listbox"
           aria-label="Select Document Type"
           className={`absolute mt-2 w-80 sm:w-96 rounded-xl bg-white dark:bg-slate-900 shadow-2xl border border-slate-200 dark:border-slate-800 ring-1 ring-black/10 overflow-hidden z-50 animate-in fade-in-0 zoom-in-95 duration-150 ${
-            align === 'right' ? 'right-0' : 'left-0'
+            align === 'right' ? 'end-0' : 'start-0'
           }`}
         >
           {/* Header banner */}
@@ -337,7 +337,7 @@ export const DocumentTypeSelector: React.FC<DocumentTypeSelectorProps> = ({
                           role="option"
                           aria-selected={isSelected}
                           onClick={() => handleSelect(opt.value)}
-                          className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-start justify-between gap-3 group cursor-pointer ${
+                          className={`w-full text-start px-3 py-2.5 rounded-xl transition-all flex items-start justify-between gap-3 group cursor-pointer ${
                             isSelected
                               ? 'bg-primary/10 dark:bg-primary/20 ring-1 ring-primary/40 font-semibold'
                               : 'hover:bg-slate-50 dark:hover:bg-slate-800/80'

@@ -151,7 +151,7 @@ export const PlanBadge: React.FC = () => {
                 <div className="text-[11px] text-muted-foreground font-semibold">Plan changes</div>
                 <div className="font-bold text-foreground">On request</div>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <div className="text-[11px] text-muted-foreground font-semibold">Status</div>
                 <div className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-end">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />

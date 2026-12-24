@@ -183,14 +183,14 @@ export default function TeamManagementPage() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
+              <table className="w-full text-start text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-border bg-muted/40 font-bold text-muted-foreground uppercase text-xs tracking-wider">
                     <th className="py-3 px-4">Member</th>
                     <th className="py-3 px-4">Role</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Joined Date</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4 text-end">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
@@ -214,7 +214,7 @@ export default function TeamManagementPage() {
                         </span>
                       </td>
                       <td className="py-3 px-4 text-muted-foreground text-xs">{m.joinedAt}</td>
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 text-end">
                         {m.role !== 'owner' ? (
                           <Button
                             variant="ghost"
@@ -222,7 +222,7 @@ export default function TeamManagementPage() {
                             onClick={() => handleRemoveMember(m.id)}
                             className="text-xs text-destructive hover:bg-destructive/10 h-7 px-2"
                           >
-                            <Trash2 className="h-3.5 w-3.5 mr-1" /> Remove
+                            <Trash2 className="h-3.5 w-3.5 me-1" /> Remove
                           </Button>
                         ) : (
                           <span className="text-xs text-muted-foreground font-semibold">Primary Owner</span>
@@ -246,13 +246,13 @@ export default function TeamManagementPage() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-start text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 font-bold text-muted-foreground uppercase text-xs">
                       <th className="py-3 px-4">Email</th>
                       <th className="py-3 px-4">Role</th>
                       <th className="py-3 px-4">Added on</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
+                      <th className="py-3 px-4 text-end">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/60">
@@ -263,7 +263,7 @@ export default function TeamManagementPage() {
                         <td className="py-3 px-4 text-muted-foreground text-xs">
                           {new Date(inv.invitedAt).toLocaleDateString()}
                         </td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3 px-4 text-end">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -293,7 +293,7 @@ export default function TeamManagementPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-start text-xs border-collapse">
               <thead>
                 <tr className="border-b border-border bg-muted/40 font-bold text-muted-foreground uppercase text-xs">
                   <th className="py-2.5 px-4">Platform Capability</th>

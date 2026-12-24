@@ -85,7 +85,7 @@ export default function BlogPostClient({ initialPost, initialRelated = [] }: Blo
       </div>
 
       <main className="w-full min-w-0 max-w-4xl mx-auto px-4 sm:px-8 py-12 space-y-10">
-        <div className="space-y-4 text-center sm:text-left">
+        <div className="space-y-4 text-center sm:text-start">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <Badge variant="outline" className="text-sm font-semibold text-primary">{post.category}</Badge>
             <span className="text-sm text-muted-foreground flex items-center gap-1">
@@ -117,7 +117,7 @@ export default function BlogPostClient({ initialPost, initialRelated = [] }: Blo
                 {post.author.name[0]}
               </div>
             )}
-            <div className="text-left text-sm">
+            <div className="text-start text-sm">
               <div className="font-bold text-foreground">{post.author.name}</div>
               <div className="text-muted-foreground">{post.author.role}</div>
             </div>
@@ -141,7 +141,7 @@ export default function BlogPostClient({ initialPost, initialRelated = [] }: Blo
         <AdSlot placement="blog-post" />
 
         <div className="p-6 sm:p-8 rounded-xl bg-primary/10 border border-primary/20 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="space-y-1 text-center sm:text-left">
+          <div className="space-y-1 text-center sm:text-start">
             <h2 className="font-bold text-base text-foreground">
               Put this guide to work with {APP_CONFIG.brandName}
             </h2>

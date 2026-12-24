@@ -162,7 +162,7 @@ export default function PricingClient() {
           </div>
 
           <div className="rounded-xl border border-border bg-card overflow-x-auto shadow-xs">
-            <table className="w-full min-w-[560px] text-left text-sm border-collapse">
+            <table className="w-full min-w-[560px] text-start text-sm border-collapse">
               <thead>
                 <tr className="border-b border-border bg-muted/40 font-bold text-foreground">
                   <th className="py-3 px-4">Feature</th>
@@ -223,7 +223,7 @@ export default function PricingClient() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link href="/create">
               <Button size="sm" className="font-bold text-sm bg-primary text-primary-foreground">
-                <FilePlus className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" /> Start Free Invoicing
+                <FilePlus className="w-3.5 h-3.5 me-1.5" aria-hidden="true" /> Start Free Invoicing
               </Button>
             </Link>
             <Link href="/templates">

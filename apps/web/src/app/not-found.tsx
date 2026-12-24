@@ -34,12 +34,12 @@ export default function NotFound() {
         <div className="flex flex-wrap items-center justify-center gap-3 mb-10">
           <Link href="/create">
             <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-sm">
-              <FilePlus className="h-4 w-4 mr-1.5" /> Create Invoice Free
+              <FilePlus className="h-4 w-4 me-1.5" /> Create Invoice Free
             </Button>
           </Link>
           <Link href="/dashboard">
             <Button variant="outline" size="sm" className="font-semibold">
-              <ArrowLeft className="h-4 w-4 mr-1.5" /> Go to Dashboard
+              <ArrowLeft className="h-4 w-4 me-1.5" /> Go to Dashboard
             </Button>
           </Link>
           <Link href="/features">
@@ -49,7 +49,7 @@ export default function NotFound() {
           </Link>
           <Link href="/">
             <Button variant="ghost" size="sm" className="font-semibold">
-              <Home className="h-4 w-4 mr-1.5" /> Return Home
+              <Home className="h-4 w-4 me-1.5" /> Return Home
             </Button>
           </Link>
         </div>

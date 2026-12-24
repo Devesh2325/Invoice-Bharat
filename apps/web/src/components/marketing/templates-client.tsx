@@ -187,9 +187,9 @@ export default function TemplateGalleryPage() {
                           <div className="h-1.5 w-14 bg-slate-300 rounded" />
                           <div className="h-1.5 w-10 bg-slate-200 rounded" />
                         </div>
-                        <div className="space-y-0.5 text-right">
-                          <div className="h-1.5 w-12 bg-slate-300 rounded ml-auto" />
-                          <div className="h-1.5 w-8 bg-slate-200 rounded ml-auto" />
+                        <div className="space-y-0.5 text-end">
+                          <div className="h-1.5 w-12 bg-slate-300 rounded ms-auto" />
+                          <div className="h-1.5 w-8 bg-slate-200 rounded ms-auto" />
                         </div>
                       </div>
                     </div>
@@ -228,7 +228,7 @@ export default function TemplateGalleryPage() {
                     </div>
 
                     {/* Plan Badge Overlay */}
-                    <div className="absolute top-2 right-2">
+                    <div className="absolute top-2 end-2">
                       {isFree ? (
                         <span className="bg-emerald-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-xs">
                           FREE
@@ -271,7 +271,7 @@ export default function TemplateGalleryPage() {
                           size="sm"
                           className="h-8 text-xs font-bold bg-primary text-primary-foreground shadow-xs cursor-pointer"
                         >
-                          Use Free <ArrowRight className="h-3 w-3 ml-1" />
+                          Use Free <ArrowRight className="h-3 w-3 ms-1" />
                         </Button>
                       </Link>
                     ) : (
@@ -281,7 +281,7 @@ export default function TemplateGalleryPage() {
                         onClick={() => handleUseTemplate(tmpl)}
                         className="h-8 text-xs font-bold border-indigo-300 text-indigo-600 dark:border-indigo-800 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 cursor-pointer"
                       >
-                        <Lock className="h-3 w-3 mr-1" /> Unlock Pro
+                        <Lock className="h-3 w-3 me-1" /> Unlock Pro
                       </Button>
                     )}
                   </div>

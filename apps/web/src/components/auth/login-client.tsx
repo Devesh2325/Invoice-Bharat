@@ -152,7 +152,7 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen flex flex-col justify-center items-center p-6 font-sans">
-      <div className="absolute right-4 top-4">
+      <div className="absolute end-4 top-4">
         <LanguageSwitcher />
       </div>
       <div className="w-full max-w-md space-y-6">
@@ -185,13 +185,13 @@ export default function LoginPage() {
               <div>
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">Email Address</label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <Mail className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
                   <Input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="pl-9 text-sm bg-transparent"
+                    className="ps-9 text-sm bg-transparent"
                     placeholder="you@company.in"
                   />
                 </div>
@@ -205,19 +205,19 @@ export default function LoginPage() {
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <Lock className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
                   <Input
                     type={showPassword ? 'text' : 'password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="pl-9 pr-10 text-sm bg-transparent"
+                    className="ps-9 pe-10 text-sm bg-transparent"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus:outline-none"
+                    className="absolute end-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors focus:outline-none"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

@@ -8,7 +8,6 @@ import { BrandWordmark } from '@/components/ui/brand-wordmark';
 import { useTenant } from '@/lib/auth/tenant-context';
 import { useHostBrand } from '@/lib/platform/platform-provider';
 import { useTheme } from '@/lib/theme/theme-provider';
-import { useTranslation } from '@/lib/i18n/i18n-context';
 import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/ui/language-switcher';
 import { Menu, X, Sun, Moon } from 'lucide-react';
@@ -22,7 +21,6 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
   const pathname = usePathname();
   const { brandSettings, user } = useTenant();
   const { resolvedTheme, toggleTheme } = useTheme();
-  const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const hostBrand = useHostBrand();
@@ -32,11 +30,11 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
   const brandLogo = tenantLabel ? brandSettings?.logoUrl : hostBrand?.logoUrl;
 
   const navLinks = [
-    { label: t('nav.features', 'Features'), href: '/features' },
+    { label: 'Features', href: '/features' },
     { label: 'Templates', href: '/templates' },
-    { label: t('nav.pricing', 'Pricing'), href: '/pricing' },
-    { label: t('nav.faq', 'FAQ'), href: '/faq' },
-    { label: t('nav.blog', 'Blog'), href: '/blog' },
+    { label: 'Pricing', href: '/pricing' },
+    { label: 'FAQ', href: '/faq' },
+    { label: 'Blog', href: '/blog' },
   ];
 
   return (
@@ -87,7 +85,7 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
             href={user ? '/dashboard' : '/login'}
             className="hidden rounded-md px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent sm:inline-flex"
           >
-            {user ? 'Dashboard' : t('common.signIn', 'Sign in')}
+            {user ? 'Dashboard' : 'Sign in'}
           </Link>
 
           <Link href="/create">
@@ -128,12 +126,12 @@ export function PublicHeader({ className = '', hideNavLinks = false }: PublicHea
               onClick={() => setMobileOpen(false)}
               className="rounded-md px-3 py-3 text-sm font-medium text-foreground hover:bg-accent"
             >
-              {user ? 'Dashboard' : t('common.signIn', 'Sign in')}
+              {user ? 'Dashboard' : 'Sign in'}
             </Link>
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex items-center gap-2 rounded-md px-3 py-3 text-left text-sm font-medium text-foreground hover:bg-accent sm:hidden"
+              className="flex items-center gap-2 rounded-md px-3 py-3 text-start text-sm font-medium text-foreground hover:bg-accent sm:hidden"
             >
               {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               {resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}

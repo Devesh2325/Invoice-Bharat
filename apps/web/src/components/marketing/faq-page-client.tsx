@@ -31,7 +31,7 @@ export default function FaqPageClient() {
         <h1 className="text-4xl font-semibold tracking-tight">Frequently asked questions</h1>
 
         <div className="relative mt-6">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <Search className="absolute start-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <Input
             aria-label="Search questions"
             placeholder="Search questions"
@@ -40,7 +40,7 @@ export default function FaqPageClient() {
               setSearch(e.target.value);
               setOpenIndex(null);
             }}
-            className="h-10 pl-9 text-sm"
+            className="h-10 ps-9 text-sm"
           />
         </div>
 
@@ -57,7 +57,7 @@ export default function FaqPageClient() {
                   type="button"
                   aria-expanded={open}
                   onClick={() => setOpenIndex(open ? null : index)}
-                  className="flex w-full items-center justify-between gap-4 py-4 text-left font-medium"
+                  className="flex w-full items-center justify-between gap-4 py-4 text-start font-medium"
                 >
                   <span>{item.q}</span>
                   <ChevronDown

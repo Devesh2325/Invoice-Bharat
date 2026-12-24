@@ -236,7 +236,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
             <div className="w-full max-w-md bg-white text-slate-900 rounded-xl p-6 md:p-8 shadow-2xl border border-slate-200/80 relative overflow-hidden transition-all">
               {/* Top Accent Strip */}
               <div
-                className="h-2.5 w-full absolute top-0 left-0"
+                className="h-2.5 w-full absolute top-0 start-0"
                 style={{ backgroundColor: primaryColor }}
               />
 
@@ -256,7 +256,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                   </div>
                   <div className="text-[11px] text-slate-500">Your Business / Studio Name</div>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <div className="font-mono text-xs font-bold text-slate-900">#INV-2026-001</div>
                   <div className="text-[10px] text-slate-400 mt-0.5">Date: {new Date().toISOString().split('T')[0]}</div>
                 </div>
@@ -272,7 +272,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                   <div className="text-slate-500 text-[11px]">742 Evergreen Terrace</div>
                   <div className="text-slate-500 text-[11px]">billing@acme.com</div>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <span className="text-[10px] font-bold text-slate-400 block mb-1">
                     Invoice Details:
                   </span>
@@ -288,22 +288,22 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                   style={{ backgroundColor: primaryColor }}
                 >
                   <span className="w-1/2">Description</span>
-                  <span className="w-1/6 text-right">Qty</span>
-                  <span className="w-1/6 text-right">Price</span>
-                  <span className="w-1/6 text-right">Amount</span>
+                  <span className="w-1/6 text-end">Qty</span>
+                  <span className="w-1/6 text-end">Price</span>
+                  <span className="w-1/6 text-end">Amount</span>
                 </div>
                 <div className="divide-y divide-slate-100 text-xs text-slate-700 px-1">
                   <div className="py-2 flex justify-between items-center">
                     <span className="w-1/2 font-medium">Design Retainer & Strategy</span>
-                    <span className="w-1/6 text-right font-mono">1</span>
-                    <span className="w-1/6 text-right font-mono">₹8,500</span>
-                    <span className="w-1/6 text-right font-mono font-bold">₹8,500</span>
+                    <span className="w-1/6 text-end font-mono">1</span>
+                    <span className="w-1/6 text-end font-mono">₹8,500</span>
+                    <span className="w-1/6 text-end font-mono font-bold">₹8,500</span>
                   </div>
                   <div className="py-2 flex justify-between items-center">
                     <span className="w-1/2 font-medium">Cloud Infrastructure Setup</span>
-                    <span className="w-1/6 text-right font-mono">1</span>
-                    <span className="w-1/6 text-right font-mono">₹3,950</span>
-                    <span className="w-1/6 text-right font-mono font-bold">₹3,950</span>
+                    <span className="w-1/6 text-end font-mono">1</span>
+                    <span className="w-1/6 text-end font-mono">₹3,950</span>
+                    <span className="w-1/6 text-end font-mono font-bold">₹3,950</span>
                   </div>
                 </div>
               </div>
@@ -368,7 +368,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadWord}
                 className="w-full text-xs font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Download .doc
+                <Download className="h-3.5 w-3.5 me-1.5" /> Download .doc
               </Button>
             </div>
 
@@ -394,7 +394,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadWord}
                 className="w-full text-xs font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Download for Google Docs
+                <Download className="h-3.5 w-3.5 me-1.5" /> Download for Google Docs
               </Button>
             </div>
 
@@ -420,7 +420,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadExcel}
                 className="w-full text-xs font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Download .csv
+                <Download className="h-3.5 w-3.5 me-1.5" /> Download .csv
               </Button>
             </div>
 
@@ -446,7 +446,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadExcel}
                 className="w-full text-xs font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Download for Google Sheets
+                <Download className="h-3.5 w-3.5 me-1.5" /> Download for Google Sheets
               </Button>
             </div>
 
@@ -471,7 +471,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadPdf}
                 className="w-full text-xs font-bold bg-primary text-primary-foreground cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Fill & Print
+                <Download className="h-3.5 w-3.5 me-1.5" /> Fill & Print
               </Button>
             </div>
 
@@ -496,7 +496,7 @@ function TemplateDetailView({ template, guideSlot }: { template: DocumentTemplat
                 onClick={handleDownloadPdf}
                 className="w-full text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
               >
-                <Download className="h-3.5 w-3.5 mr-1.5" /> Fill & Generate A4 PDF
+                <Download className="h-3.5 w-3.5 me-1.5" /> Fill & Generate A4 PDF
               </Button>
             </div>
           </div>

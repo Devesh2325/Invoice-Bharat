@@ -112,7 +112,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="relative min-h-screen flex flex-col justify-center items-center p-6 font-sans">
-      <div className="absolute right-4 top-4">
+      <div className="absolute end-4 top-4">
         <LanguageSwitcher />
       </div>
       <div className="w-full max-w-lg space-y-6">
@@ -290,7 +290,7 @@ export default function OnboardingPage() {
                   onClick={handleBack}
                   className="text-sm"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Back
+                  <ArrowLeft className="h-3.5 w-3.5 me-1" /> Back
                 </Button>
               ) : (
                 <span />
@@ -304,11 +304,11 @@ export default function OnboardingPage() {
               >
                 {step === 3 ? (
                   <>
-                    Complete & Enter Dashboard <CheckCircle2 className="h-3.5 w-3.5 ml-1.5" />
+                    Complete & Enter Dashboard <CheckCircle2 className="h-3.5 w-3.5 ms-1.5" />
                   </>
                 ) : (
                   <>
-                    Next Step <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                    Next Step <ArrowRight className="h-3.5 w-3.5 ms-1.5" />
                   </>
                 )}
               </Button>

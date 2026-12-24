@@ -202,12 +202,12 @@ export default function DocumentHistoryPage() {
         {/* Filter Controls Bar */}
         <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
             <Input
               placeholder="Search by invoice #, name, customer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 text-sm"
+              className="ps-9 text-sm"
             />
           </div>
 
@@ -315,7 +315,7 @@ export default function DocumentHistoryPage() {
                     <div className="flex items-center justify-end gap-1.5 pt-2">
                       <Link href={`/edit/${doc.id}`}>
                         <Button variant="outline" size="sm" className="h-8 px-2.5 text-sm">
-                          <Edit className="h-3.5 w-3.5 mr-1" /> Open Invoice
+                          <Edit className="h-3.5 w-3.5 me-1" /> Open Invoice
                         </Button>
                       </Link>
                       <Button

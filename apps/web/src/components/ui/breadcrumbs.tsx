@@ -19,7 +19,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items, className }) =>
   return (
     <nav
       aria-label="Breadcrumb"
-      className={cn('flex items-center space-x-1.5 text-xs text-muted-foreground', className)}
+      className={cn('flex items-center gap-1.5 text-xs text-muted-foreground', className)}
     >
       <Link
         href="/dashboard"

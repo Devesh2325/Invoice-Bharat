@@ -48,7 +48,7 @@ export const InvoiceOptionsBar: React.FC<InvoiceOptionsBarProps> = (props) => {
     <section aria-label="Invoice options" className="glass-card rounded-2xl p-4 sm:p-5">
       {freeTemplates.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <span className="me-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Free templates
           </span>
           {freeTemplates.map((template) => {
@@ -114,14 +114,14 @@ export const InvoiceOptionsBar: React.FC<InvoiceOptionsBarProps> = (props) => {
         <div>
           <span className={LABEL}>How to get paid</span>
           <Button type="button" variant="outline" className="h-10 w-full rounded-xl text-sm font-medium" onClick={props.onOpenPaymentSettings}>
-            <Landmark className="mr-1.5 h-4 w-4" /> {getCurrencyTaxProfile(props.currency).supportsUpi ? 'UPI and bank' : 'Bank details'}
+            <Landmark className="me-1.5 h-4 w-4" /> {getCurrencyTaxProfile(props.currency).supportsUpi ? 'UPI and bank' : 'Bank details'}
           </Button>
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Colour</span>
+          <span className="me-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Colour</span>
           {props.colorSwatches.map((swatch) => (
             <button
               key={swatch.hex}

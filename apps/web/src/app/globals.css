@@ -124,10 +124,13 @@
     background-color: #4f46e5 !important;
     color: #ffffff !important;
   }
-  /* Hindi vowel signs sit above and below the line, so tight English headings would cut them off. */
-  html[lang="hi"] :is(h1, h2, h3):not([translate="no"] *) {
+  /* These scripts are taller than English letters, so tight English headings would cut them off. */
+  html:is([lang="hi"], [lang="ar"], [lang="ja"]) :is(h1, h2, h3):not([translate="no"] *) {
     line-height: 1.35;
     letter-spacing: normal;
+  }
+  html[lang="ja"] :is(h1, h2, h3) {
+    word-break: auto-phrase;
   }
 
   body {
@@ -179,6 +182,17 @@
     }
   }
 }
+
+/* Right-to-left languages. Layout classes use start and end, so they flip by themselves. */
+/* Menus and tabs from Radix are marked left-to-right, so they need turning round too. */
+html[dir="rtl"] [dir="ltr"] { direction: rtl; }
+/* The invoice goes to the customer, so it keeps its own direction, like its language. */
+html[dir="rtl"] [translate="no"], html[dir="rtl"] [translate="no"] [dir="ltr"] { direction: ltr; }
+html[dir="rtl"] [translate="yes"] { direction: rtl; }
+html[dir="rtl"] :is(input[type="email"], input[type="tel"], input[type="url"]):not([translate="no"] *) { direction: ltr; text-align: right; }
+html[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left):not([translate="no"] *) { transform: scaleX(-1); }
+/* Arabic letters join up, and letter spacing would pull them apart. */
+html[lang="ar"] body :not([translate="no"], [translate="no"] *) { letter-spacing: normal; }
 
 @page {
   size: A4 portrait;

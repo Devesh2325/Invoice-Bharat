@@ -157,7 +157,7 @@ export const CommandPalette: React.FC = () => {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="p-0 overflow-hidden w-[92vw] sm:max-w-xl max-h-[85vh] border-border bg-card shadow-2xl z-[100] flex flex-col">
         <div className="flex items-center border-b border-border px-3.5 shrink-0">
-          <Search className="h-4 w-4 text-muted-foreground mr-2 shrink-0" />
+          <Search className="h-4 w-4 text-muted-foreground me-2 shrink-0" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -186,7 +186,7 @@ export const CommandPalette: React.FC = () => {
                     setOpen(false);
                     setQuery('');
                   }}
-                  className="w-full flex items-center justify-between p-2.5 rounded-lg text-left text-xs text-foreground hover:bg-accent/60 transition-colors group"
+                  className="w-full flex items-center justify-between p-2.5 rounded-lg text-start text-xs text-foreground hover:bg-accent/60 transition-colors group"
                 >
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-7 w-7 items-center justify-center rounded-md bg-muted text-muted-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">

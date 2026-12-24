@@ -55,7 +55,7 @@ export default function RefundPolicyPage() {
 
         <section className="space-y-3">
           <h2 className="text-base font-bold text-foreground">3. Refund Eligibility</h2>
-          <ul className="list-disc pl-6 space-y-1.5 text-muted-foreground">
+          <ul className="list-disc ps-6 space-y-1.5 text-muted-foreground">
             <li>
               <strong className="text-foreground">Duplicate charges or billing errors:</strong> Verified duplicate transactions or technical over-charges are eligible for a full refund back to the original payment method.
             </li>

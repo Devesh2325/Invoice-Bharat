@@ -20,7 +20,7 @@ export function FaqAccordion({
   items,
   className = 'divide-y divide-border border-y border-border rounded-xl bg-card overflow-hidden',
   itemClassName = 'p-4 sm:p-5',
-  questionClassName = 'flex w-full items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base text-foreground',
+  questionClassName = 'flex w-full items-center justify-between gap-4 text-start font-semibold text-sm sm:text-base text-foreground',
   answerClassName = 'text-xs sm:text-sm text-muted-foreground leading-relaxed',
 }: FaqAccordionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);

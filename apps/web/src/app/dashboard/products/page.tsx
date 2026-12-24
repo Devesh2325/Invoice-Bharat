@@ -486,18 +486,18 @@ export default function ProductsAndInventoryPage() {
         <div className="space-y-3">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Scan barcode or search name, SKU, HSN, category..."
-                className="pl-9 h-9 text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                className="ps-9 h-9 text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
               />
               {search && (
                 <button
                   type="button"
                   onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs"
+                  className="absolute end-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -529,7 +529,7 @@ export default function ProductsAndInventoryPage() {
                   showLowStockOnly ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''
                 }`}
               >
-                <AlertTriangle className="h-3.5 w-3.5 mr-1" />
+                <AlertTriangle className="h-3.5 w-3.5 me-1" />
                 {showLowStockOnly ? 'Showing Low Stock' : 'Low Stock Filter'}
               </Button>
             </div>
@@ -538,7 +538,7 @@ export default function ProductsAndInventoryPage() {
           {/* Quick Category Filter Pills */}
           {categories.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1 flex items-center gap-1">
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider me-1 flex items-center gap-1">
                 <Tag className="h-3 w-3" /> Categories:
               </span>
               <button
@@ -576,16 +576,16 @@ export default function ProductsAndInventoryPage() {
 
         {/* Product Catalog & Inventory Table */}
         <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-xs">
-          <table className="w-full min-w-[950px] text-left border-collapse text-xs">
+          <table className="w-full min-w-[950px] text-start border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 text-xs font-bold text-slate-500 dark:text-slate-400">
                 <th className="py-3 px-4 min-w-[220px]">Product / Service</th>
                 <th className="py-3 px-3 w-36">SKU & Barcode</th>
                 <th className="py-3 px-3 w-24">HSN / SAC</th>
-                <th className="py-3 px-3 w-28 text-right">Unit Price</th>
-                <th className="py-3 px-3 w-24 text-right">Tax Rate</th>
+                <th className="py-3 px-3 w-28 text-end">Unit Price</th>
+                <th className="py-3 px-3 w-24 text-end">Tax Rate</th>
                 <th className="py-3 px-4 w-36 text-center">Stock Level</th>
-                <th className="py-3 px-4 w-48 text-right">Actions</th>
+                <th className="py-3 px-4 w-48 text-end">Actions</th>
               </tr>
             </thead>
 
@@ -683,15 +683,15 @@ export default function ProductsAndInventoryPage() {
                       </td>
 
                       {/* Unit Price */}
-                      <td className="py-3 px-3 text-right tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                      <td className="py-3 px-3 text-end tabular-nums font-bold text-slate-900 dark:text-slate-100">
                         {formatCurrency(prod.unitPrice, tenantCurrency)}
-                        <span className="text-xs text-slate-400 font-normal ml-0.5">
+                        <span className="text-xs text-slate-400 font-normal ms-0.5">
                           / {prod.unit}
                         </span>
                       </td>
 
                       {/* Tax Rate */}
-                      <td className="py-3 px-3 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                      <td className="py-3 px-3 text-end tabular-nums text-slate-700 dark:text-slate-300">
                         {prod.taxRate}%
                         {prod.taxInclusive && (
                           <span className="text-xs block text-slate-400">Incl.</span>
@@ -732,7 +732,7 @@ export default function ProductsAndInventoryPage() {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 text-end">
                         <div className="flex items-center justify-end gap-1.5">
                           {/* Print Barcode Sticker Button */}
                           {prod.barcode && (
@@ -965,12 +965,12 @@ export default function ProductsAndInventoryPage() {
                     </div>
 
                     <div className="relative">
-                      <Barcode className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+                      <Barcode className="absolute start-2.5 top-2.5 h-4 w-4 text-slate-400" />
                       <Input
                         value={barcode}
                         onChange={(e) => setBarcode(e.target.value)}
                         placeholder="e.g. 890123456789 or scan with scanner gun"
-                        className="pl-8 tabular-nums font-mono text-xs"
+                        className="ps-8 tabular-nums font-mono text-xs"
                       />
                     </div>
 
@@ -1322,7 +1322,7 @@ export default function ProductsAndInventoryPage() {
                         </div>
                       </div>
 
-                      <div className="text-right tabular-nums shrink-0">
+                      <div className="text-end tabular-nums shrink-0">
                         <span className="text-slate-400 text-xs">Stock:</span>{' '}
                         <span className="text-slate-500">{move.previousStock}</span> &rarr;{' '}
                         <span className="font-bold text-slate-900 dark:text-slate-100">

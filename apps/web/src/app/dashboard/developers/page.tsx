@@ -170,7 +170,7 @@ function Guide({ tenantId }: { tenantId: string }) {
 
       <section>
         <h2 className="mb-4 text-2xl font-bold tracking-tight">Good to know</h2>
-        <ul className="list-disc space-y-2 pl-5 leading-relaxed text-muted-foreground">
+        <ul className="list-disc space-y-2 ps-5 leading-relaxed text-muted-foreground">
           {LIMITS.map((limit) => (
             <li key={limit}>{limit}</li>
           ))}
@@ -192,7 +192,7 @@ function Locked() {
       </p>
       <Link href="/dashboard/billing" className="mt-6 inline-block">
         <Button size="lg" className="brand-gradient h-12 px-6 text-base font-semibold text-white">
-          See plans <ArrowRight className="ml-2 h-4 w-4" />
+          See plans <ArrowRight className="ms-2 h-4 w-4" />
         </Button>
       </Link>
     </section>

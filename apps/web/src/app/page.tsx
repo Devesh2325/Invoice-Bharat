@@ -138,13 +138,13 @@ export default function LandingPage() {
             style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.18) 0%, rgba(168,85,247,0.12) 45%, transparent 72%)' }}
           />
           <div
-            className="absolute top-1/2 -right-40 w-[450px] h-[450px] pointer-events-none rounded-full opacity-65"
+            className="absolute top-1/2 -end-40 w-[450px] h-[450px] pointer-events-none rounded-full opacity-65"
             style={{ background: 'radial-gradient(circle, rgba(91,75,255,0.14) 0%, transparent 70%)' }}
           />
 
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
-              <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
+              <div className="lg:col-span-6 space-y-6 text-center lg:text-start">
                 <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary shadow-xs backdrop-blur-md">
                   <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>Start Free Without Signing In &bull; Instant PDF &amp; UPI QR</span>
@@ -261,8 +261,8 @@ export default function LandingPage() {
               </p>
               <div className="pt-2 flex flex-wrap gap-3">
                 <Link href="/create">
-                  <Button size="lg" className="h-12 bg-white text-slate-900 hover:bg-slate-100 font-bold px-6 shadow-md rounded-xl">
-                    Launch Invoice Studio Free <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+                  <Button size="lg" className="h-12 bg-white text-slate-900 hover:bg-slate-100 font-bold px-4 sm:px-6 shadow-md rounded-xl">
+                    Launch Invoice Studio Free <ArrowRight className="ms-2 h-4 w-4" aria-hidden="true" />
                   </Button>
                 </Link>
                 <Link href="/signup">
@@ -273,7 +273,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="absolute -bottom-20 -right-20 w-80 h-80 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+            <div className="absolute -bottom-20 -end-20 w-80 h-80 rounded-full bg-white/10 blur-2xl pointer-events-none" />
           </div>
         </section>
 
@@ -309,9 +309,9 @@ export default function LandingPage() {
                       <div className="h-1.5 w-3/4 rounded-full bg-slate-200 dark:bg-slate-700" />
                       <div className="h-4 rounded-md opacity-85" style={{ backgroundColor: accent }} />
                       <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700" />
-                      <div className="ml-auto h-2 w-1/3 rounded-full" style={{ backgroundColor: accent }} />
+                      <div className="ms-auto h-2 w-1/3 rounded-full" style={{ backgroundColor: accent }} />
                     </div>
-                    <div className="p-3 flex items-center justify-between">
+                    <div className="p-3 flex flex-wrap items-center justify-between gap-x-1 gap-y-1">
                       <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
                         {template.name}
                       </span>

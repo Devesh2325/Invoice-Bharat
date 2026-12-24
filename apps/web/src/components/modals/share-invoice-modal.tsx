@@ -226,11 +226,11 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 mr-1" /> Copied
+                  <Check className="h-3.5 w-3.5 me-1" /> Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5 mr-1" /> Copy Link
+                  <Copy className="h-3.5 w-3.5 me-1" /> Copy Link
                 </>
               )}
             </Button>
@@ -303,7 +303,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
             disabled={preparing}
             className="w-full text-xs font-bold border-border shadow-2xs"
           >
-            <Share2 className="h-4 w-4 mr-2 text-primary" />
+            <Share2 className="h-4 w-4 me-2 text-primary" />
             Share via Mobile Device Apps
           </Button>
         )}
@@ -318,7 +318,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
                 onClick={onDownloadPdf}
                 className="text-xs font-semibold"
               >
-                <Download className="h-3.5 w-3.5 mr-1 text-primary" /> Download PDF
+                <Download className="h-3.5 w-3.5 me-1 text-primary" /> Download PDF
               </Button>
             )}
 
@@ -334,7 +334,7 @@ export const ShareInvoiceModal: React.FC<ShareInvoiceModalProps> = ({
                 }}
                 className="text-xs font-semibold"
               >
-                <Printer className="h-3.5 w-3.5 mr-1" /> Print
+                <Printer className="h-3.5 w-3.5 me-1" /> Print
               </Button>
             )}
           </div>

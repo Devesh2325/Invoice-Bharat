@@ -149,7 +149,7 @@ export default function FeaturesPage() {
         <div className="mt-16 flex flex-col gap-3 sm:flex-row">
           <Link href="/create">
             <Button size="lg" className="h-12 w-full bg-primary px-6 text-base font-medium text-white hover:bg-primary-hover sm:w-auto">
-              Create an invoice <ArrowRight className="ml-2 h-4 w-4" />
+              Create an invoice <ArrowRight className="ms-2 h-4 w-4" />
             </Button>
           </Link>
           <Link href="/pricing">

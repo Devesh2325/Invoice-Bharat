@@ -787,12 +787,12 @@ export default function TenantPartiesPage() {
           </div>
 
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
+            <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500" />
             <Input
               placeholder={`Search ${activeTab}s by name, email, or tax ID...`}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 text-xs"
+              className="ps-9 text-xs"
             />
           </div>
         </div>
@@ -804,7 +804,7 @@ export default function TenantPartiesPage() {
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-12 text-center space-y-3">
             <Users className="h-10 w-10 text-slate-300 dark:text-slate-600 mx-auto" />
             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-              No {activeTab}s added yet
+              {activeTab === 'customer' ? 'No customers added yet' : 'No vendors added yet'}
             </h3>
             <p className="text-xs text-slate-400 dark:text-slate-400 max-w-sm mx-auto">
               Add customer contact and tax details or import from CSV / Excel to populate invoices automatically.
@@ -816,7 +816,7 @@ export default function TenantPartiesPage() {
                 onClick={() => setImportModalOpen(true)}
                 className="text-xs"
               >
-                <Upload className="h-3.5 w-3.5 mr-1.5" /> Import CSV / Excel
+                <Upload className="h-3.5 w-3.5 me-1.5" /> Import CSV / Excel
               </Button>
               <Button
                 size="sm"
@@ -898,7 +898,7 @@ export default function TenantPartiesPage() {
                             className="text-xs font-bold text-slate-800 dark:text-slate-200"
                           />
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                           <span className="text-xs font-semibold uppercase text-slate-400 dark:text-slate-500 block">
                             Outstanding Balance
                           </span>
@@ -1256,7 +1256,7 @@ export default function TenantPartiesPage() {
                     </div>
 
                     <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
-                      <table className="w-full text-left text-xs border-collapse">
+                      <table className="w-full text-start text-xs border-collapse">
                         <thead className="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 uppercase text-xs sticky top-0">
                           <tr>
                             <th className="py-2 px-3">Row</th>

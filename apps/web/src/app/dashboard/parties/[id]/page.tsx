@@ -324,7 +324,7 @@ export default function CustomerDetailPage() {
           <p className="text-xs text-slate-500">The customer profile you requested does not exist or belongs to another workspace.</p>
           <Link href="/dashboard/parties">
             <Button size="sm" variant="outline" className="text-xs">
-              <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Customers
+              <ArrowLeft className="h-4 w-4 me-1.5" /> Back to Customers
             </Button>
           </Link>
         </div>
@@ -351,7 +351,7 @@ export default function CustomerDetailPage() {
               onClick={() => setEditModalOpen(true)}
               className="text-xs font-semibold h-8"
             >
-              <Edit3 className="h-3.5 w-3.5 mr-1" /> Edit Profile
+              <Edit3 className="h-3.5 w-3.5 me-1" /> Edit Profile
             </Button>
             <Button
               size="sm"
@@ -359,7 +359,7 @@ export default function CustomerDetailPage() {
               onClick={() => setStatementModalOpen(true)}
               className="text-xs font-semibold h-8"
             >
-              <FileText className="h-3.5 w-3.5 mr-1" /> Statement
+              <FileText className="h-3.5 w-3.5 me-1" /> Statement
             </Button>
             <Button
               size="sm"
@@ -367,7 +367,7 @@ export default function CustomerDetailPage() {
               onClick={() => setReminderModalOpen(true)}
               className="text-xs font-semibold h-8 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-50"
             >
-              <Send className="h-3.5 w-3.5 mr-1" /> Send Reminder
+              <Send className="h-3.5 w-3.5 me-1" /> Send Reminder
             </Button>
             <Button
               size="sm"
@@ -384,11 +384,11 @@ export default function CustomerDetailPage() {
               }}
               className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold h-8 shadow-xs"
             >
-              <CreditCard className="h-3.5 w-3.5 mr-1" /> Record Payment
+              <CreditCard className="h-3.5 w-3.5 me-1" /> Record Payment
             </Button>
             <Link href={`/create?customerId=${encodeURIComponent(customer.id)}&customerName=${encodeURIComponent(customer.name)}`}>
               <Button size="sm" className="bg-primary hover:bg-primary-hover text-white text-xs font-semibold h-8 shadow-sm">
-                <Plus className="h-4 w-4 mr-1" /> Create Invoice
+                <Plus className="h-4 w-4 me-1" /> Create Invoice
               </Button>
             </Link>
           </div>
@@ -450,7 +450,7 @@ export default function CustomerDetailPage() {
             </div>
 
             {/* Quick Balance Pill */}
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-right min-w-[180px] shrink-0">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-end min-w-[180px] shrink-0">
               <span className="text-xs font-bold text-slate-400 block">
                 Outstanding Balance
               </span>
@@ -476,7 +476,7 @@ export default function CustomerDetailPage() {
                   }
                   setRecordPaymentModalOpen(true);
                 }}
-                className="text-xs font-bold text-primary hover:underline mt-1 block w-full text-right cursor-pointer"
+                className="text-xs font-bold text-primary hover:underline mt-1 block w-full text-end cursor-pointer"
               >
                 + Record Payment
               </button>
@@ -598,16 +598,16 @@ export default function CustomerDetailPage() {
             </div>
 
             <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-xs">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full text-start border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 text-xs font-bold text-slate-500 dark:text-slate-400">
                     <th className="py-3 px-4">Invoice No</th>
                     <th className="py-3 px-3">Issue Date</th>
                     <th className="py-3 px-3">Due Date</th>
                     <th className="py-3 px-3">Status</th>
-                    <th className="py-3 px-4 text-right">Grand Total</th>
-                    <th className="py-3 px-4 text-right">Balance Due</th>
-                    <th className="py-3 px-4 text-right">Action</th>
+                    <th className="py-3 px-4 text-end">Grand Total</th>
+                    <th className="py-3 px-4 text-end">Balance Due</th>
+                    <th className="py-3 px-4 text-end">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -645,10 +645,10 @@ export default function CustomerDetailPage() {
                               {formatInvoiceStatusLabel(effStatus)}
                             </Badge>
                           </td>
-                          <td className="py-3 px-4 text-right tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                          <td className="py-3 px-4 text-end tabular-nums font-bold text-slate-900 dark:text-slate-100">
                             {formatCurrency(doc.summary.grandTotal, doc.currency)}
                           </td>
-                          <td className="py-3 px-4 text-right tabular-nums font-bold">
+                          <td className="py-3 px-4 text-end tabular-nums font-bold">
                             <span
                               className={
                                 Number(doc.summary.balanceDue) > 0
@@ -659,7 +659,7 @@ export default function CustomerDetailPage() {
                               {formatCurrency(doc.summary.balanceDue, doc.currency)}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right">
+                          <td className="py-3 px-4 text-end">
                             <Link href={`/edit/${doc.id}`}>
                               <Button variant="ghost" size="sm" className="h-7 text-xs px-2">
                                 View / Edit
@@ -679,14 +679,14 @@ export default function CustomerDetailPage() {
         {/* TAB 2: PAYMENT HISTORY */}
         {activeTab === 'payments' && (
           <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-xs">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-start border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 text-xs font-bold text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-3">Against Invoice</th>
                   <th className="py-3 px-3">Payment Method</th>
                   <th className="py-3 px-3">Reference</th>
-                  <th className="py-3 px-4 text-right">Amount Paid</th>
+                  <th className="py-3 px-4 text-end">Amount Paid</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -706,7 +706,7 @@ export default function CustomerDetailPage() {
                           }}
                           className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs"
                         >
-                          <Plus className="h-3.5 w-3.5 mr-1" /> Record Direct / Advance Payment
+                          <Plus className="h-3.5 w-3.5 me-1" /> Record Direct / Advance Payment
                         </Button>
                       </div>
                     </td>
@@ -728,7 +728,7 @@ export default function CustomerDetailPage() {
                       <td className="py-3 px-3 tabular-nums text-slate-500">
                         {payment.reference || '—'}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums font-bold text-emerald-600">
+                      <td className="py-3 px-4 text-end tabular-nums font-bold text-emerald-600">
                         +{formatCurrency(payment.amount, doc.currency)}
                       </td>
                     </tr>
@@ -742,14 +742,14 @@ export default function CustomerDetailPage() {
         {/* TAB 3: QUOTES & ADJUSTMENTS */}
         {activeTab === 'quotes' && (
           <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 shadow-xs">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full text-start border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 text-xs font-bold text-slate-500 dark:text-slate-400">
                   <th className="py-3 px-4">Document Type</th>
                   <th className="py-3 px-3">Number</th>
                   <th className="py-3 px-3">Date</th>
-                  <th className="py-3 px-4 text-right">Total Amount</th>
-                  <th className="py-3 px-4 text-right">Action</th>
+                  <th className="py-3 px-4 text-end">Total Amount</th>
+                  <th className="py-3 px-4 text-end">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -771,10 +771,10 @@ export default function CustomerDetailPage() {
                       <td className="py-3 px-3 text-slate-600 dark:text-slate-400">
                         {doc.issueDate}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums font-bold text-slate-900 dark:text-slate-100">
+                      <td className="py-3 px-4 text-end tabular-nums font-bold text-slate-900 dark:text-slate-100">
                         {formatCurrency(doc.summary.grandTotal, doc.currency)}
                       </td>
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 text-end">
                         <Link href={`/edit/${doc.id}`}>
                           <Button variant="ghost" size="sm" className="h-7 text-xs px-2">
                             View / Edit
@@ -795,9 +795,9 @@ export default function CustomerDetailPage() {
             <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <History className="h-4 w-4 text-primary" /> Customer Activity Ledger
             </h3>
-            <div className="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
+            <div className="relative ps-6 space-y-6 before:absolute before:start-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-800">
               <div className="relative">
-                <span className="absolute -left-6 top-1 h-2.5 w-2.5 rounded-full bg-primary ring-4 ring-white dark:ring-slate-900" />
+                <span className="absolute -start-6 top-1 h-2.5 w-2.5 rounded-full bg-primary ring-4 ring-white dark:ring-slate-900" />
                 <div className="text-xs font-bold text-slate-900 dark:text-slate-100">Profile Initialized</div>
                 <div className="text-xs text-slate-500">Customer registered in workspace ledger.</div>
                 <div className="text-xs text-slate-400 mt-0.5 tabular-nums">
@@ -807,7 +807,7 @@ export default function CustomerDetailPage() {
 
               {invoices.map((doc) => (
                 <div key={doc.id} className="relative">
-                  <span className="absolute -left-6 top-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white dark:ring-slate-900" />
+                  <span className="absolute -start-6 top-1 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-white dark:ring-slate-900" />
                   <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
                     Invoice #{doc.documentNumber} Generated
                   </div>
@@ -1076,7 +1076,7 @@ export default function CustomerDetailPage() {
                     <h4 className="font-semibold text-base text-slate-900 dark:text-slate-100">{activeTenant?.name}</h4>
                     <p className="text-xs text-slate-500">Client Ledger Statement</p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <div className="font-bold text-slate-800 dark:text-slate-200">{customer.name}</div>
                     <div className="text-xs text-slate-400">{customer.email || customer.phone}</div>
                   </div>
@@ -1112,14 +1112,14 @@ export default function CustomerDetailPage() {
                   </div>
                 </div>
 
-                <table className="w-full text-left border-collapse text-xs tabular-nums">
+                <table className="w-full text-start border-collapse text-xs tabular-nums">
                   <thead>
                     <tr className="border-b text-slate-400">
                       <th className="py-2">Date</th>
                       <th className="py-2">Reference</th>
-                      <th className="py-2 text-right">Invoiced</th>
-                      <th className="py-2 text-right">Paid</th>
-                      <th className="py-2 text-right">Balance</th>
+                      <th className="py-2 text-end">Invoiced</th>
+                      <th className="py-2 text-end">Paid</th>
+                      <th className="py-2 text-end">Balance</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1127,9 +1127,9 @@ export default function CustomerDetailPage() {
                       <tr key={d.id}>
                         <td className="py-2 text-slate-600">{d.issueDate}</td>
                         <td className="py-2 font-bold text-slate-800 dark:text-slate-200">Invoice #{d.documentNumber}</td>
-                        <td className="py-2 text-right">{formatCurrency(d.summary.grandTotal, d.currency)}</td>
-                        <td className="py-2 text-right text-emerald-600">{formatCurrency(d.summary.amountPaid || 0, d.currency)}</td>
-                        <td className="py-2 text-right font-bold text-amber-600">{formatCurrency(d.summary.balanceDue, d.currency)}</td>
+                        <td className="py-2 text-end">{formatCurrency(d.summary.grandTotal, d.currency)}</td>
+                        <td className="py-2 text-end text-emerald-600">{formatCurrency(d.summary.amountPaid || 0, d.currency)}</td>
+                        <td className="py-2 text-end font-bold text-amber-600">{formatCurrency(d.summary.balanceDue, d.currency)}</td>
                       </tr>
                     ))}
                   </tbody>

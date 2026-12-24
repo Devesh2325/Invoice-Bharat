@@ -65,7 +65,7 @@ export default function TermsClient() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link href="/create">
               <Button size="sm" className="font-bold text-sm bg-primary text-primary-foreground">
-                <FilePlus className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" /> Start Free Invoicing
+                <FilePlus className="w-3.5 h-3.5 me-1.5" aria-hidden="true" /> Start Free Invoicing
               </Button>
             </Link>
             <Link href="/refund-policy">

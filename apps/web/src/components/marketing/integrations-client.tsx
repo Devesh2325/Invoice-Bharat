@@ -44,7 +44,7 @@ export default function IntegrationsPage() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/integrations/demo">
               <Button size="lg" className="brand-gradient h-12 w-full px-6 text-base font-semibold text-white sm:w-auto">
-                Try the live demo <ArrowRight className="ml-2 h-4 w-4" />
+                Try the live demo <ArrowRight className="ms-2 h-4 w-4" />
               </Button>
             </Link>
             <Link href="/pricing">
@@ -124,7 +124,7 @@ export default function IntegrationsPage() {
           </p>
           <Link href="/signup" className="mt-6 inline-block">
             <Button size="lg" className="brand-gradient h-12 px-6 text-base font-semibold text-white">
-              Get started <ArrowRight className="ml-2 h-4 w-4" />
+              Get started <ArrowRight className="ms-2 h-4 w-4" />
             </Button>
           </Link>
         </section>

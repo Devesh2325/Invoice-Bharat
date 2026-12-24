@@ -9,7 +9,7 @@ import { siteConfig } from '@/config/site';
 export function AuthPage({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   return (
     <main className="relative min-h-screen flex flex-col justify-center items-center p-6 font-sans">
-      <div className="absolute right-4 top-4">
+      <div className="absolute end-4 top-4">
         <LanguageSwitcher />
       </div>
       <div className="w-full max-w-md space-y-6">

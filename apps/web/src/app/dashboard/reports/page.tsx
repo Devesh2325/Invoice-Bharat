@@ -477,17 +477,17 @@ export default function TenantReportsPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-start text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-950/75 text-slate-500 dark:text-slate-400 font-semibold">
                       <th className="py-3 px-4">Invoice #</th>
                       <th className="py-3 px-4">Customer</th>
                       <th className="py-3 px-4">Issue Date</th>
                       <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Invoiced</th>
-                      <th className="py-3 px-4 text-right">Collected</th>
-                      <th className="py-3 px-4 text-right">Refunded</th>
-                      <th className="py-3 px-4 text-right">Balance Due</th>
+                      <th className="py-3 px-4 text-end">Invoiced</th>
+                      <th className="py-3 px-4 text-end">Collected</th>
+                      <th className="py-3 px-4 text-end">Refunded</th>
+                      <th className="py-3 px-4 text-end">Balance Due</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -509,16 +509,16 @@ export default function TenantReportsPage() {
                               {formatInvoiceStatusLabel(eff)}
                             </Badge>
                           </td>
-                          <td className="py-3 px-4 text-right font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                          <td className="py-3 px-4 text-end font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                             {formatCurrency(Number(doc.summary?.grandTotal || 0), curr)}
                           </td>
-                          <td className="py-3 px-4 text-right font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                          <td className="py-3 px-4 text-end font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
                             {formatCurrency(Number(doc.summary?.amountPaid || 0), curr)}
                           </td>
-                          <td className="py-3 px-4 text-right font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                          <td className="py-3 px-4 text-end font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                             {formatCurrency(Number(doc.summary?.refundedAmount || 0), curr)}
                           </td>
-                          <td className="py-3 px-4 text-right font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                          <td className="py-3 px-4 text-end font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                             {formatCurrency(Number(doc.summary?.balanceDue || 0), curr)}
                           </td>
                         </tr>

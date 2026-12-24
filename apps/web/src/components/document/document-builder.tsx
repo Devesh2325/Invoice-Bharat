@@ -1583,22 +1583,22 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
           {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved' : 'Not saved yet'}
         </span>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ms-auto flex shrink-0 items-center gap-2">
           {!embed && <LanguageSwitcher compact />}
           <Button
             variant="outline"
             onClick={() => setActiveView((view) => (view === 'editor' ? 'preview' : 'editor'))}
             className="hidden h-10 text-sm font-medium lg:inline-flex"
           >
-            {activeView === 'editor' ? <Eye className="mr-1.5 h-4 w-4" /> : <Edit3 className="mr-1.5 h-4 w-4" />}
+            {activeView === 'editor' ? <Eye className="me-1.5 h-4 w-4" /> : <Edit3 className="me-1.5 h-4 w-4" />}
             {activeView === 'editor' ? 'Preview' : 'Edit'}
           </Button>
           <div className="hidden lg:block">
             {downloadMenu(
               <Button variant="outline" disabled={isExportingPdf} className="h-10 text-sm font-medium">
-                <Download className="mr-1.5 h-4 w-4" />
+                <Download className="me-1.5 h-4 w-4" />
                 {isExportingPdf ? 'Preparing…' : 'Download'}
-                <ChevronDown className="ml-1.5 h-3.5 w-3.5 text-muted-foreground" />
+                <ChevronDown className="ms-1.5 h-3.5 w-3.5 text-muted-foreground" />
               </Button>
             )}
           </div>
@@ -1607,7 +1607,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
             disabled={saveStatus === 'saving'}
             className="brand-gradient hidden h-10 text-sm font-semibold text-white lg:inline-flex"
           >
-            <Save className="mr-1.5 h-4 w-4" />
+            <Save className="me-1.5 h-4 w-4" />
             {isPersisted ? 'Save changes' : 'Save invoice'}
           </Button>
 
@@ -1732,13 +1732,13 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
           onClick={() => setActiveView((view) => (view === 'editor' ? 'preview' : 'editor'))}
           className="h-11 flex-1 px-2 text-sm font-medium"
         >
-          {activeView === 'editor' ? <Eye className="mr-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> : <Edit3 className="mr-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" />}
+          {activeView === 'editor' ? <Eye className="me-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> : <Edit3 className="me-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" />}
           {activeView === 'editor' ? 'Preview' : 'Edit'}
         </Button>
         <div className="flex-1">
           {downloadMenu(
             <Button variant="outline" disabled={isExportingPdf} className="h-11 w-full px-2 text-sm font-medium">
-              <Download className="mr-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> Download
+              <Download className="me-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> Download
             </Button>
           )}
         </div>
@@ -1747,7 +1747,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
           disabled={saveStatus === 'saving'}
           className="brand-gradient h-11 flex-1 px-2 text-sm font-semibold text-white"
         >
-          <Save className="mr-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> Save
+          <Save className="me-1.5 h-4 w-4 [@media(max-width:340px)]:hidden" /> Save
         </Button>
       </div>
 
@@ -1889,7 +1889,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                     }}
                     className="h-7 text-xs font-semibold"
                   >
-                    <Plus className="h-3.5 w-3.5 mr-1" /> Add Bank Account
+                    <Plus className="h-3.5 w-3.5 me-1" /> Add Bank Account
                   </Button>
                 </div>
 
@@ -2484,7 +2484,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                         }}
                         className="h-7 text-xs text-rose-700 border-rose-200 hover:bg-rose-50"
                       >
-                        <Undo2 className="h-3 w-3 mr-1" /> Issue Refund
+                        <Undo2 className="h-3 w-3 me-1" /> Issue Refund
                       </Button>
                     )}
                     <Button
@@ -2496,7 +2496,7 @@ export const DocumentBuilder: React.FC<DocumentBuilderProps> = ({
                       }}
                       className="h-7 text-xs bg-emerald-600 text-white"
                     >
-                      <Plus className="h-3 w-3 mr-1" /> Record Payment
+                      <Plus className="h-3 w-3 me-1" /> Record Payment
                     </Button>
                   </div>
                 </div>

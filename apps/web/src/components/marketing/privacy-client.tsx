@@ -30,7 +30,7 @@ export default function PrivacyClient() {
           <p>
             You can create, preview, and download invoices in {siteConfig.brandName} without signing up or creating an account. When you create invoices without signing in:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5 text-muted-foreground">
+          <ul className="list-disc ps-6 space-y-1.5 text-muted-foreground">
             <li>
               <strong className="text-foreground">Local device storage:</strong> Your saved invoice drafts, customer entries, and recent sender preferences are stored locally in your browser (`IndexedDB` and `localStorage`) so only that browser retains them.
             </li>
@@ -48,7 +48,7 @@ export default function PrivacyClient() {
           <p>
             If you choose to register a workspace account, subscribe to a plan, or submit a support inquiry, we collect only the information needed to provide the service:
           </p>
-          <ul className="list-disc pl-6 space-y-1.5 text-muted-foreground">
+          <ul className="list-disc ps-6 space-y-1.5 text-muted-foreground">
             <li><strong className="text-foreground">Account &amp; Workspace Info:</strong> Full name, business name, work email address, encrypted password hash, business address, GSTIN/Tax ID, and optional logo or payment display settings you upload.</li>
             <li><strong className="text-foreground">Saved Workspace Records:</strong> Customers, catalog products, invoices, payment records, and team member invitations stored in your tenant workspace so you can access them across devices.</li>
             <li><strong className="text-foreground">Support &amp; Plan Requests:</strong> Messages sent via our <Link href="/contact" className="text-primary underline">Contact form</Link> or plan change inquiries.</li>
@@ -119,7 +119,7 @@ export default function PrivacyClient() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link href="/create">
               <Button size="sm" className="font-bold text-sm bg-primary text-primary-foreground">
-                <FilePlus className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" /> Start Free Invoicing
+                <FilePlus className="w-3.5 h-3.5 me-1.5" aria-hidden="true" /> Start Free Invoicing
               </Button>
             </Link>
             <Link href="/terms">

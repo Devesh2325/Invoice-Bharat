@@ -73,7 +73,7 @@ export default function InvoiceNumberGeneratorPage() {
             </p>
           </div>
 
-          <ul className="list-disc pl-6 space-y-2.5 text-sm text-muted-foreground leading-relaxed">
+          <ul className="list-disc ps-6 space-y-2.5 text-sm text-muted-foreground leading-relaxed">
             <li>
               <strong className="text-foreground">Keep tax series consecutive:</strong> Avoid deleting a issued Tax Invoice to reuse its serial—use a linked Credit Note when reversing charges.
             </li>

@@ -91,7 +91,7 @@ export const NotificationCenter: React.FC = () => {
         >
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
+            <span className="absolute top-1.5 end-1.5 flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
             </span>
@@ -137,7 +137,7 @@ export const NotificationCenter: React.FC = () => {
                   }`}
                 >
                   <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-500" />
-                  <Link href={`/edit/${doc.id}`} className="flex-1 pr-4 hover:underline">
+                  <Link href={`/edit/${doc.id}`} className="flex-1 pe-4 hover:underline">
                     <div className="text-foreground font-semibold text-[11px] leading-normal">
                       {`Invoice #${doc.documentNumber} for ${doc.client?.name || 'Customer'} is past due.`}
                     </div>
@@ -145,7 +145,7 @@ export const NotificationCenter: React.FC = () => {
                   </Link>
                   <button
                     onClick={() => dismiss(id)}
-                    className="text-muted-foreground/50 hover:text-foreground text-[10px] p-0.5 absolute top-2 right-2"
+                    className="text-muted-foreground/50 hover:text-foreground text-[10px] p-0.5 absolute top-2 end-2"
                     title="Dismiss"
                   >
                     <X className="h-3 w-3" />

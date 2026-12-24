@@ -299,7 +299,7 @@ export default function TenantDashboardPage() {
                       </div>
                       <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex gap-0.5">
                         <div
-                          className="h-full bg-indigo-600 rounded-l-full"
+                          className="h-full bg-indigo-600 rounded-s-full"
                           style={{ width: `${Math.min(100, (m.invoiced / maxMonthlyVal) * 100)}%` }}
                         />
                       </div>
@@ -426,7 +426,7 @@ export default function TenantDashboardPage() {
                           </div>
                         </div>
 
-                        <div className="text-right">
+                        <div className="text-end">
                           <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                             {formatCurrency(Number(doc.summary?.grandTotal || 0), docCurr)}
                           </div>

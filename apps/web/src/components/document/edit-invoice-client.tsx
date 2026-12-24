@@ -90,7 +90,7 @@ export default function EditInvoicePage() {
         <div className="flex items-center gap-3">
           <Link href="/dashboard/documents">
             <Button variant="outline" size="sm" className="text-xs font-semibold">
-              <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Back to Invoices
+              <ArrowLeft className="h-3.5 w-3.5 me-1.5" /> Back to Invoices
             </Button>
           </Link>
           <Link href="/create">

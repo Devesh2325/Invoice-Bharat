@@ -81,7 +81,7 @@ export function CookieConsentBanner() {
       role="dialog"
       aria-modal="false"
       aria-label="Cookie and privacy preferences"
-      className="no-print fixed bottom-4 right-4 left-4 sm:left-auto z-50 sm:max-w-md rounded-2xl border border-border bg-card/95 backdrop-blur-md shadow-2xl p-4 sm:p-5 text-sm text-foreground"
+      className="no-print fixed bottom-4 end-4 start-4 sm:start-auto z-50 sm:max-w-md rounded-2xl border border-border bg-card/95 backdrop-blur-md shadow-2xl p-4 sm:p-5 text-sm text-foreground"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 font-semibold text-foreground">
